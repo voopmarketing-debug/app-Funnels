@@ -202,6 +202,10 @@ export async function transcribeAssistantAudio(formData: FormData): Promise<{ ok
     text = chargeBusinessId ? await withAiUsage(chargeBusinessId, "VOICE_IN", transcribe) : await transcribe();
   } catch (err) {
     console.error("[assistant] transcription failed", err);
+    // The audio itself was empty or unreadable (a silent or cut clip), not a service problem.
+    if (err instanceof Error && /could not be decoded|not supported/i.test(err.message)) {
+      return { ok: false, error: "No se escuchó nada en la grabación. Revisa tu micrófono e intenta de nuevo." };
+    }
     return { ok: false, error: "No pude entender el audio ahora. Intenta de nuevo o escribe tu mensaje." };
   }
   await recordRateLimitEvent(limitKey);

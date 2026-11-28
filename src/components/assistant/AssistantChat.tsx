@@ -101,6 +101,31 @@ function setHidden(hidden: boolean) {
   hiddenListeners.forEach((l) => l());
 }
 
+/**
+ * Opens the microphone. On a computer that means the computer's own one: with an iPhone nearby, Chrome on a Mac can
+ * pick the PHONE's microphone by itself and record silence. On a phone it is simply the phone's.
+ */
+async function openMicrophone(): Promise<MediaStream> {
+  const first = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (window.matchMedia("(pointer: coarse)").matches) return first;
+  try {
+    // Names are only readable once the permission is granted, which it is by now.
+    const mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    const phoneLike = /iphone|ipad|continuity|tel[eé]fono|phone/i;
+    const currentId = first.getAudioTracks()[0]?.getSettings().deviceId;
+    const current = mics.find((m) => m.deviceId === currentId);
+    if (current && !phoneLike.test(current.label)) return first;
+    const own =
+      mics.find((m) => /built-?in|integrad|macbook|imac|internal|interno|studio display/i.test(m.label) && !phoneLike.test(m.label)) ??
+      mics.find((m) => !phoneLike.test(m.label) && m.deviceId !== "default" && m.deviceId !== "communications");
+    if (!own) return first;
+    first.getTracks().forEach((t) => t.stop());
+    return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: own.deviceId } } });
+  } catch {
+    return first;
+  }
+}
+
 function formatClock(totalSeconds: number): string {
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 }
@@ -310,6 +335,8 @@ export function AssistantChat() {
   const chunksRef = useRef<Blob[]>([]);
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const discardRef = useRef(false);
+  const loudestRef = useRef(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const sendRef = useRef<(text: string) => void>(() => {});
 
   const valid = useCallback(
@@ -384,6 +411,11 @@ export function AssistantChat() {
     recTimerRef.current = null;
   }
 
+  function closeAudioMeter() {
+    audioCtxRef.current?.close().catch(() => {});
+    audioCtxRef.current = null;
+  }
+
   function cancelRecording() {
     discardRef.current = true;
     stopTimer();
@@ -400,7 +432,7 @@ export function AssistantChat() {
     if (!scope || pending || rec !== "idle") return;
     setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await openMicrophone();
       const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
       const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunksRef.current = [];
@@ -410,9 +442,16 @@ export function AssistantChat() {
       };
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        closeAudioMeter();
         if (discardRef.current || chunksRef.current.length === 0) {
           discardRef.current = false;
           setRec("idle");
+          return;
+        }
+        // Nothing but silence (wrong or muted microphone): don't send it, a silent clip would come back as made-up words.
+        if (loudestRef.current < 0.015) {
+          setRec("idle");
+          setError("No se escuchó nada. Revisa que tu micrófono esté activo y habla un poco más fuerte.");
           return;
         }
         setRec("transcribing");
@@ -426,15 +465,35 @@ export function AssistantChat() {
         else setError(res.error);
       };
       recorderRef.current = recorder;
+      // A level meter, only to know whether anything was said.
+      loudestRef.current = 0;
+      let analyser: AnalyserNode | null = null;
+      try {
+        const ctx = new AudioContext();
+        audioCtxRef.current = ctx;
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+      } catch {
+        // No meter: the check is skipped (treated as loud enough).
+        loudestRef.current = 1;
+      }
+      const samples = new Uint8Array(analyser?.fftSize ?? 0);
       recorder.start();
       setRec("recording");
       setRecSeconds(0);
       const startedAt = Date.now();
       recTimerRef.current = setInterval(() => {
+        if (analyser) {
+          analyser.getByteTimeDomainData(samples);
+          let peak = 0;
+          for (const v of samples) peak = Math.max(peak, Math.abs(v - 128) / 128);
+          loudestRef.current = Math.max(loudestRef.current, peak);
+        }
         const elapsed = Math.floor((Date.now() - startedAt) / 1000);
         setRecSeconds(elapsed);
         if (elapsed >= MAX_RECORDING_SECONDS) stopRecording();
-      }, 500);
+      }, 120);
     } catch {
       setError("No se pudo usar el micrófono. Revisa el permiso del navegador.");
     }
