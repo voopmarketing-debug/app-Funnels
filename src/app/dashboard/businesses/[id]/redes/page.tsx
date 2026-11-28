@@ -16,7 +16,7 @@ import { DateRangePicker } from "./DateRangePicker";
 import { RedesTabs } from "./RedesTabs";
 import { PostsTable } from "./tables";
 import { ContentDiagnosisPanel } from "./ContentDiagnosisPanel";
-import { OrganicInsights } from "./OrganicInsights";
+import { FormatReactionCard, OrganicInsights } from "./OrganicInsights";
 import { EyeIcon, GridIcon, HeartIcon, PercentIcon, UsersIcon } from "./icons";
 import { SectionError, dec, fmt } from "./ui";
 
@@ -196,6 +196,8 @@ async function Dashboard({
               <AudienceCard audience={showAudience} />
             </Card>
           )}
+
+          {data.posts?.ok && <FormatReactionCard posts={posts} />}
         </>
       )}
 
