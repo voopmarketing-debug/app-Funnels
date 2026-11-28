@@ -126,6 +126,11 @@ export function ManualMessageForm({
     }
   }, [isPending, state.sentCount, state.error]);
 
+  function clearTemplate() {
+    setPicked(null);
+    setTimeout(() => textareaRef.current?.focus(), 0);
+  }
+
   function clearPickedFile() {
     if (fileInputRef.current) fileInputRef.current.value = "";
     setPendingFileName(null);
@@ -339,9 +344,35 @@ export function ManualMessageForm({
           <div className="px-3 py-2">
             <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-accent">
               <BoltIcon className="h-3.5 w-3.5" />
-              {template.name}
+              <span className="min-w-0 truncate">{template.name}</span>
+              <button type="button" onClick={clearTemplate} aria-label="Quitar plantilla" title="Quitar plantilla" className="flex h-5 w-5 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
             </p>
-            <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-base text-ink md:text-sm">{template.bodyText}</p>
+            {/* The text of a template is fixed by Meta, so it can't be edited — but deleting it (Borrar, Suprimir, cortar, Esc) removes the template. */}
+            <textarea
+              readOnly
+              autoFocus
+              rows={Math.min(6, Math.max(2, Math.ceil(template.bodyText.length / 90)))}
+              value={template.bodyText}
+              aria-label="Texto de la plantilla"
+              onKeyDown={(e) => {
+                if (e.key === "Backspace" || e.key === "Delete" || e.key === "Escape" || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "x")) {
+                  e.preventDefault();
+                  clearTemplate();
+                } else if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              onCut={(e) => {
+                e.preventDefault();
+                clearTemplate();
+              }}
+              className="block max-h-40 w-full resize-none bg-transparent text-base text-ink outline-none md:text-sm"
+            />
           </div>
         ) : (
           <textarea
