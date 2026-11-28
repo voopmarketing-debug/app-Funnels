@@ -351,7 +351,7 @@ export function ManualMessageForm({
               caretRef.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd };
             }}
             rows={2}
-            placeholder={windowClosed ? "Sesión cerrada: elige una plantilla con ⚡" : "Escribe un mensaje…"}
+            placeholder={windowClosed ? "" : "Escribe un mensaje…"}
             disabled={windowClosed}
             // text-base (16px) on phones: iOS Safari auto-zooms the whole
             // page into any focused field smaller than that.
