@@ -848,11 +848,19 @@ model Broadcast {
   ctaUrl     String? @db.Text
   clickCount Int     @default(0)
 
+  // "SCHEDULED" (waits for scheduledAt; the scheduled job sends it), "SENDING", "SENT" or "FAILED".
+  // Everything created before scheduling existed is "SENT". scheduleParams = who and what to send
+  // ({templateId, stageId, pipelineId, conversationIds}), read when it actually goes out.
+  status         String    @default("SENT")
+  scheduledAt    DateTime?
+  scheduleParams Json?
+
   business Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
   messages Message[]
   clicks   BroadcastClick[]
 
   @@index([businessId, createdAt])
+  @@index([status, scheduledAt])
 }
 
 // One person (conversation) clicking a broadcast's tracked link — see

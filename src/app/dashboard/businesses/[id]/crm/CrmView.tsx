@@ -192,13 +192,15 @@ export async function CrmView({
     createdAt: Date;
     completedAt: Date | null;
     creatorName: string | null;
+    status: string;
+    scheduledAt: Date | null;
   }[] = [];
   if (tab === "broadcasts") {
     const stageNameById = new Map(allPipelines.flatMap((p) => p.stages).map((s) => [s.id, s.name]));
     const broadcasts = await prisma.broadcast.findMany({
       where: { businessId: id },
       orderBy: { createdAt: "desc" },
-      take: 30,
+      take: 50,
       select: {
         id: true,
         message: true,
@@ -212,6 +214,8 @@ export async function CrmView({
         createdAt: true,
         completedAt: true,
         createdByUserId: true,
+        status: true,
+        scheduledAt: true,
       },
     });
     const creators = await prisma.user.findMany({
@@ -253,6 +257,8 @@ export async function CrmView({
       createdAt: b.createdAt,
       completedAt: b.completedAt,
       creatorName: creatorById.get(b.createdByUserId) ?? null,
+      status: b.status,
+      scheduledAt: b.scheduledAt,
     }));
   }
 
@@ -375,7 +381,8 @@ export async function CrmView({
               <BroadcastDialog
                 businessId={id}
                 businessName={business.name}
-                stages={stages}
+                pipelines={pipelineOptions}
+                defaultPipelineId={selectedPipeline.id}
                 templates={approvedTemplates}
                 stageCounts={stageCountMap}
                 totalConversations={totalConversations}

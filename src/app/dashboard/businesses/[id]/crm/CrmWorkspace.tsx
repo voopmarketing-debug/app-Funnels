@@ -203,7 +203,8 @@ export function CrmWorkspace({
             {isFiltered && filtered.length > 0 && (
               <BroadcastDialog
                 businessId={businessId}
-                stages={stages}
+                pipelines={pipelines}
+                defaultPipelineId={currentPipelineId}
                 templates={templates}
                 stageCounts={stageCounts}
                 totalConversations={totalConversations}

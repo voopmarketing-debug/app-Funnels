@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CancelScheduledButton } from "./CancelScheduledButton";
 
 export type BroadcastRow = {
   id: string;
@@ -15,6 +16,8 @@ export type BroadcastRow = {
   createdAt: Date;
   completedAt: Date | null;
   creatorName: string | null;
+  status: string;
+  scheduledAt: Date | null;
 };
 
 const TZ = "America/Bogota";
@@ -39,54 +42,102 @@ function duration(from: Date, to: Date | null): string {
   return m < 60 ? `${m} min ${s % 60 ? `${s % 60} s` : ""}`.trim() : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
-// Kommo-style list: one row per broadcast; the name opens its report (who got it, who read it, who answered).
+// Kommo-style lists: the ones waiting for their time, then the ones already sent; the name opens the report.
 export function BroadcastHistory({ businessId, broadcasts }: { businessId: string; broadcasts: BroadcastRow[] }) {
+  const scheduled = broadcasts.filter((b) => b.status === "SCHEDULED").sort((a, b) => (a.scheduledAt?.getTime() ?? 0) - (b.scheduledAt?.getTime() ?? 0));
+  const done = broadcasts.filter((b) => b.status !== "SCHEDULED");
+
   if (broadcasts.length === 0) {
     return (
       <div className="fl-card p-6 text-center text-sm text-ink-muted">
-        Todavía no has enviado ninguna difusión — usa el botón &quot;Difusión&quot; de arriba para mandar la primera.
+        Todavía no has enviado ninguna difusión — usa el botón &quot;Nueva difusión&quot; de arriba para mandar la primera.
       </div>
     );
   }
 
   return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="text-base font-bold text-ink">Difusiones completadas</h2>
-        <p className="text-sm text-ink-muted">Para abrir el informe de una difusión, haz clic en su nombre.</p>
-      </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-        <table className="w-full min-w-[44rem] text-left text-sm">
-          <thead>
-            <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              <th className="px-4 py-3">Nombre de la difusión</th>
-              <th className="px-4 py-3">Resultado</th>
-              <th className="px-4 py-3">Duración</th>
-              <th className="px-4 py-3">Fecha de inicio</th>
-              <th className="px-4 py-3">Creador</th>
-            </tr>
-          </thead>
-          <tbody>
-            {broadcasts.map((b) => (
-              <tr key={b.id} className="border-b border-border/70 transition last:border-0 hover:bg-surface-2/60">
-                <td className="max-w-[22rem] px-4 py-3">
-                  <Link href={`/dashboard/businesses/${businessId}/difusiones/${b.id}`} className="block truncate font-semibold text-accent hover:underline">
-                    {broadcastName(b.createdAt)}
-                  </Link>
-                  <span className="block truncate text-xs text-ink-faint">{b.message}</span>
-                </td>
-                <td className="fl-mono whitespace-nowrap px-4 py-3 text-ink">
-                  {b.sentCount}/{b.totalRecipients}
-                  {b.failedCount + b.failedAfterSend > 0 && <span className="ml-2 text-xs text-error">{b.failedCount + b.failedAfterSend} fallidos</span>}
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{duration(b.createdAt, b.completedAt)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatBroadcastDateTime(b.createdAt)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <div className="space-y-8">
+      {scheduled.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-base font-bold text-ink">Difusiones programadas</h2>
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+            <table className="w-full min-w-[40rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  <th className="px-4 py-3">Nombre de la difusión</th>
+                  <th className="px-4 py-3">Contactos</th>
+                  <th className="px-4 py-3">Fecha de inicio</th>
+                  <th className="px-4 py-3">Creador</th>
+                  <th className="w-24 px-4 py-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {scheduled.map((b) => (
+                  <tr key={b.id} className="border-b border-border/70 last:border-0 hover:bg-surface-2/60">
+                    <td className="max-w-[22rem] px-4 py-3">
+                      <Link href={`/dashboard/businesses/${businessId}/difusiones/${b.id}`} className="block truncate font-semibold text-accent hover:underline">
+                        {broadcastName(b.createdAt)}
+                      </Link>
+                      <span className="block truncate text-xs text-ink-faint">{b.stageName ?? "Todos los contactos"} · {b.message}</span>
+                    </td>
+                    <td className="fl-mono whitespace-nowrap px-4 py-3 text-ink">{b.totalRecipients}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.scheduledAt ? formatBroadcastDateTime(b.scheduledAt) : "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <CancelScheduledButton businessId={businessId} broadcastId={b.id} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {done.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-base font-bold text-ink">Difusiones completadas</h2>
+            <p className="text-sm text-ink-muted">Para abrir el informe de una difusión, haz clic en su nombre.</p>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+            <table className="w-full min-w-[44rem] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  <th className="px-4 py-3">Nombre de la difusión</th>
+                  <th className="px-4 py-3">Resultado</th>
+                  <th className="px-4 py-3">Duración</th>
+                  <th className="px-4 py-3">Fecha de inicio</th>
+                  <th className="px-4 py-3">Creador</th>
+                </tr>
+              </thead>
+              <tbody>
+                {done.map((b) => (
+                  <tr key={b.id} className="border-b border-border/70 transition last:border-0 hover:bg-surface-2/60">
+                    <td className="max-w-[22rem] px-4 py-3">
+                      <Link href={`/dashboard/businesses/${businessId}/difusiones/${b.id}`} className="block truncate font-semibold text-accent hover:underline">
+                        {broadcastName(b.createdAt)}
+                      </Link>
+                      <span className="block truncate text-xs text-ink-faint">{b.message}</span>
+                    </td>
+                    <td className="fl-mono whitespace-nowrap px-4 py-3 text-ink">
+                      {b.sentCount}/{b.totalRecipients}
+                      {b.status === "FAILED" ? (
+                        <span className="ml-2 text-xs text-error">falló</span>
+                      ) : (
+                        b.failedCount + b.failedAfterSend > 0 && <span className="ml-2 text-xs text-error">{b.failedCount + b.failedAfterSend} fallidos</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{duration(b.createdAt, b.completedAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatBroadcastDateTime(b.createdAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

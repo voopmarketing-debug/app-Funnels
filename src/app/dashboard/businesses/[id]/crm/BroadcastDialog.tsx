@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { getBroadcastUsageForDialog, sendBroadcast, type BroadcastResult } from "@/lib/actions";
 import { WHATSAPP_MARKETING_MESSAGE_COST_USD } from "@/lib/constants";
+import type { PipelineOption } from "@/lib/crmPipelines";
 
 type DialogState = { error: string | null; result: Exclude<BroadcastResult, { error: string }> | null };
 const INITIAL_STATE: DialogState = { error: null, result: null };
@@ -18,7 +19,8 @@ export type BroadcastAudience = { ids: string[]; label: string };
 export function BroadcastDialog({
   businessId,
   businessName,
-  stages,
+  pipelines,
+  defaultPipelineId,
   templates,
   stageCounts,
   totalConversations,
@@ -28,7 +30,9 @@ export function BroadcastDialog({
 }: {
   businessId: string;
   businessName?: string;
-  stages: { id: string; name: string }[];
+  pipelines: PipelineOption[];
+  /** The funnel being looked at in the CRM: the one offered first. */
+  defaultPipelineId?: string;
   templates: BroadcastTemplate[];
   stageCounts: Record<string, number>;
   totalConversations: number;
@@ -58,7 +62,8 @@ export function BroadcastDialog({
           key={formKey}
           businessId={businessId}
           businessName={businessName}
-          stages={stages}
+          pipelines={pipelines}
+          defaultPipelineId={defaultPipelineId}
           templates={templates}
           stageCounts={stageCounts}
           totalConversations={totalConversations}
@@ -68,6 +73,13 @@ export function BroadcastDialog({
       </dialog>
     </>
   );
+}
+
+// "2026-11-30T10:00" in the browser's own time zone, the format a datetime-local field wants.
+function toLocalInput(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 type Step = "dest" | "canal" | "contenido" | "launch";
@@ -101,7 +113,8 @@ function StepCard({ step, open, onToggle, title, summary, done, children }: { st
 function BroadcastDialogContent({
   businessId,
   businessName,
-  stages,
+  pipelines,
+  defaultPipelineId,
   templates,
   stageCounts,
   totalConversations,
@@ -110,7 +123,8 @@ function BroadcastDialogContent({
 }: {
   businessId: string;
   businessName?: string;
-  stages: { id: string; name: string }[];
+  pipelines: PipelineOption[];
+  defaultPipelineId?: string;
   templates: BroadcastTemplate[];
   stageCounts: Record<string, number>;
   totalConversations: number;
@@ -119,11 +133,26 @@ function BroadcastDialogContent({
 }) {
   const [open, setOpen] = useState<Step>("dest");
   const [templateId, setTemplateId] = useState<string>("");
+  const [pipelineId, setPipelineId] = useState(defaultPipelineId && pipelines.some((p) => p.id === defaultPipelineId) ? defaultPipelineId : "all");
   const [stageId, setStageId] = useState("all");
+  const [when, setWhen] = useState<"now" | "later">("now");
+  const [minLocal] = useState(() => toLocalInput(Date.now() + 5 * 60_000));
+  const [scheduledLocal, setScheduledLocal] = useState("");
   const template = templates.find((t) => t.id === templateId) ?? null;
-  const recipientCount = audience ? audience.ids.length : stageId === "all" ? totalConversations : (stageCounts[stageId] ?? 0);
+  const pipeline = pipelines.find((p) => p.id === pipelineId) ?? null;
+  const stageCount = (id: string) => stageCounts[id] ?? 0;
+  const pipelineCount = (p: PipelineOption) => p.stages.reduce((n, st) => n + stageCount(st.id), 0);
+  const recipientCount = audience ? audience.ids.length : pipeline ? (stageId === "all" ? pipelineCount(pipeline) : stageCount(stageId)) : totalConversations;
   const estimatedCost = recipientCount * WHATSAPP_MARKETING_MESSAGE_COST_USD;
-  const audienceName = audience ? audience.label : stageId === "all" ? "Todos los contactos" : (stages.find((s) => s.id === stageId)?.name ?? "");
+  const audienceName = audience
+    ? audience.label
+    : pipeline
+      ? stageId === "all"
+        ? pipeline.name
+        : `${pipeline.name} · ${pipeline.stages.find((st) => st.id === stageId)?.name ?? ""}`
+      : "Todos los embudos";
+  const scheduledDate = when === "later" && scheduledLocal ? new Date(scheduledLocal) : null;
+  const scheduledValid = !!scheduledDate && !Number.isNaN(scheduledDate.getTime()) && scheduledDate.getTime() > new Date(minLocal).getTime() - 4 * 60_000;
   const [usage, setUsage] = useState<{ used: number; limit: number | null } | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -145,17 +174,18 @@ function BroadcastDialogContent({
       return { error: err instanceof Error ? err.message : "No se pudo enviar la difusión", result: null };
     }
   }, INITIAL_STATE);
-  const canSend = !!template && recipientCount > 0 && !overQuota && !isPending;
+  const canSend = !!template && recipientCount > 0 && !overQuota && !isPending && (when === "now" || scheduledValid);
   const today = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date());
 
   if (state.result) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
         <Check done />
-        <h2 className="text-xl font-bold text-ink">Difusión enviada</h2>
+        <h2 className="text-xl font-bold text-ink">{state.result.scheduledAt ? "Difusión programada" : "Difusión enviada"}</h2>
         <p className="max-w-md text-sm text-ink-muted">
-          {state.result.sentCount} de {state.result.totalRecipients} mensajes enviados.
-          {state.result.failedCount > 0 && ` ${state.result.failedCount} no se pudieron enviar.`}
+          {state.result.scheduledAt
+            ? `Se enviará a ${state.result.totalRecipients} contactos el ${new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(state.result.scheduledAt))}. La encuentras en «Difusiones programadas».`
+            : `${state.result.sentCount} de ${state.result.totalRecipients} mensajes enviados.${state.result.failedCount > 0 ? ` ${state.result.failedCount} no se pudieron enviar.` : ""}`}
         </p>
         <button type="button" onClick={onClose} className="rounded-md bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
           Listo
@@ -166,6 +196,20 @@ function BroadcastDialogContent({
 
   return (
     <form action={formAction} className="flex h-full flex-col">
+      {/* The steps fold away (and their fields with them), so what is sent is kept in these. */}
+      <input type="hidden" name="templateId" value={templateId} />
+      {when === "later" && scheduledValid && scheduledDate && <input type="hidden" name="scheduledAt" value={scheduledDate.toISOString()} />}
+      {audience ? (
+        <>
+          <input type="hidden" name="conversationIds" value={JSON.stringify(audience.ids)} />
+          <input type="hidden" name="audienceLabel" value={audience.label} />
+        </>
+      ) : (
+        <>
+          <input type="hidden" name="pipelineId" value={pipelineId} />
+          <input type="hidden" name="stageId" value={pipeline ? stageId : "all"} />
+        </>
+      )}
       <header className="flex flex-none items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-ink">Difusión ({today})</h2>
         <button type="button" onClick={onClose} className="rounded-md px-3 py-2 text-sm font-medium text-ink-muted transition hover:text-ink">
@@ -176,7 +220,7 @@ function BroadcastDialogContent({
           disabled={!canSend}
           className="rounded-md bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
         >
-          {isPending ? "Enviando..." : "Enviar ahora"}
+          {isPending ? (when === "later" ? "Programando..." : "Enviando...") : when === "later" ? "Programar envío" : "Enviar ahora"}
         </button>
         <button type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar" className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
@@ -191,26 +235,45 @@ function BroadcastDialogContent({
             <StepCard step="dest" open={open === "dest"} onToggle={setOpen} title="Destinatarios" summary={`${audienceName} · ${recipientCount}`} done={recipientCount > 0}>
               {audience ? (
                 <div className="rounded-md border border-accent/40 bg-accent/5 px-3 py-2 text-sm text-ink">
-                  <input type="hidden" name="conversationIds" value={JSON.stringify(audience.ids)} />
-                  <input type="hidden" name="audienceLabel" value={audience.label} />
                   Contactos filtrados: <span className="font-semibold">{audience.label}</span>
                 </div>
               ) : (
-                <select
-                  id="stageId"
-                  name="stageId"
-                  aria-label="Destinatarios"
-                  value={stageId}
-                  onChange={(e) => setStageId(e.target.value)}
-                  className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
-                >
-                  <option value="all">Todos los contactos ({totalConversations})</option>
-                  {stages.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({stageCounts[s.id] ?? 0})
-                    </option>
-                  ))}
-                </select>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="space-y-1">
+                    <span className="text-xs text-ink-muted">Embudo</span>
+                    <select
+                      value={pipelineId}
+                      onChange={(e) => {
+                        setPipelineId(e.target.value);
+                        setStageId("all");
+                      }}
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
+                    >
+                      <option value="all">Todos los embudos ({totalConversations})</option>
+                      {pipelines.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({pipelineCount(p)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs text-ink-muted">Etapa</span>
+                    <select
+                      value={pipeline ? stageId : "all"}
+                      onChange={(e) => setStageId(e.target.value)}
+                      disabled={!pipeline}
+                      className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent disabled:opacity-60"
+                    >
+                      <option value="all">{pipeline ? `Todas las etapas (${pipelineCount(pipeline)})` : "Todas las etapas"}</option>
+                      {pipeline?.stages.map((st) => (
+                        <option key={st.id} value={st.id}>
+                          {st.name} ({stageCount(st.id)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
               )}
               <p className="text-sm text-ink-muted">
                 {recipientCount} {recipientCount === 1 ? "destinatario" : "destinatarios"}
@@ -253,8 +316,6 @@ function BroadcastDialogContent({
                   </label>
                   <select
                     id="templateId"
-                    name="templateId"
-                    required
                     value={templateId}
                     onChange={(e) => setTemplateId(e.target.value)}
                     className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
@@ -272,8 +333,31 @@ function BroadcastDialogContent({
               )}
             </StepCard>
 
-            <StepCard step="launch" open={open === "launch"} onToggle={setOpen} title="Lanzamiento" summary="Inmediatamente" done>
-              <p className="text-sm text-ink-muted">Se envía en cuanto toques «Enviar ahora».</p>
+            <StepCard step="launch" open={open === "launch"} onToggle={setOpen} title="Lanzamiento" summary={when === "later" && scheduledValid && scheduledDate ? `Programada: ${scheduledDate.toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" })}` : "Inmediatamente"} done={when === "now" || scheduledValid}>
+              <div className="space-y-2" role="radiogroup" aria-label="Cuándo enviar">
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input type="radio" name="when" checked={when === "now"} onChange={() => setWhen("now")} className="h-4 w-4 accent-[var(--accent)]" />
+                  Inmediatamente
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+                  <input type="radio" name="when" checked={when === "later"} onChange={() => setWhen("later")} className="h-4 w-4 accent-[var(--accent)]" />
+                  Programar envío
+                </label>
+                {when === "later" && (
+                  <div className="space-y-1 pl-6">
+                    <input
+                      type="datetime-local"
+                      aria-label="Fecha y hora del envío"
+                      value={scheduledLocal}
+                      min={minLocal}
+                      onChange={(e) => setScheduledLocal(e.target.value)}
+                      className="w-full max-w-xs rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
+                    />
+                    {scheduledLocal && !scheduledValid && <p className="text-xs text-error">Elige una hora que aún no haya pasado.</p>}
+                    <p className="text-xs text-ink-faint">Sale dentro de los 10 minutos siguientes a esa hora.</p>
+                  </div>
+                )}
+              </div>
             </StepCard>
 
             {state.error && <p className="text-sm text-error">{state.error}</p>}

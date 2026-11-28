@@ -75,7 +75,8 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
   });
 
   const audience = broadcast.audienceLabel ?? (broadcast.stageId ? (stageById.get(broadcast.stageId)?.name ?? "Una etapa") : "Todos los contactos");
-  const done = !!broadcast.completedAt;
+  const statusLabel = { SCHEDULED: "Programada", SENDING: "Enviándose", FAILED: "Falló", SENT: "Terminado" }[broadcast.status] ?? "Terminado";
+  const failReason = broadcast.status === "FAILED" && broadcast.scheduleParams && typeof broadcast.scheduleParams === "object" ? String((broadcast.scheduleParams as Record<string, unknown>).error ?? "") : "";
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
@@ -85,7 +86,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-bold">{broadcastName(broadcast.createdAt)}</h1>
-          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${done ? "bg-accent/15 text-ink" : "bg-surface-2 text-ink-muted"}`}>{done ? "Terminado" : "Enviándose"}</span>
+          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${broadcast.status === "SENT" ? "bg-accent/15 text-ink" : broadcast.status === "FAILED" ? "bg-error/15 text-error" : "bg-surface-2 text-ink-muted"}`}>{statusLabel}</span>
         </div>
       </div>
 
@@ -93,7 +94,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
         <h2 className="mb-4 text-base font-bold text-ink">Vista general</h2>
         <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
           <Item label="Horario de envío">
-            {formatBroadcastDateTime(broadcast.createdAt)}
+            {broadcast.status === "SCHEDULED" && broadcast.scheduledAt ? formatBroadcastDateTime(broadcast.scheduledAt) : formatBroadcastDateTime(broadcast.createdAt)}
             {broadcast.completedAt ? ` – ${formatBroadcastDateTime(broadcast.completedAt)}` : ""}
           </Item>
           <Item label="Destinatarios">{audience}</Item>
@@ -110,6 +111,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
           <p className="text-xs text-ink-muted">Mensaje</p>
           <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{broadcast.message}</p>
           {broadcast.mediaFilename && <p className="mt-2 text-xs text-ink-muted">Adjunto: {broadcast.mediaFilename}</p>}
+          {failReason && <p className="mt-3 text-sm text-error">No se envió: {failReason}</p>}
         </div>
       </section>
 

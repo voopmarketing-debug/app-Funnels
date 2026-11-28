@@ -16,7 +16,7 @@ import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { checkCustomDomain } from "@/lib/customDomain";
 import { normalizeButtons } from "@/lib/templateButtons";
 import { passwordProblem } from "@/lib/passwordPolicy";
-import { buildTrackedLink } from "@/lib/broadcastTracking";
+import { recipientsWhere, runBroadcast, type BroadcastParams } from "@/lib/broadcastRunner";
 import {
   sendWhatsAppTextMessage,
   sendWhatsAppMediaMessage,
@@ -1272,7 +1272,7 @@ export async function retryConversationReply(
   return result;
 }
 
-export type BroadcastResult = { totalRecipients: number; sentCount: number; failedCount: number } | { error: string };
+export type BroadcastResult = { totalRecipients: number; sentCount: number; failedCount: number; scheduledAt?: string } | { error: string };
 
 /** This month's mass-message usage for the broadcast dialog's counter. */
 export async function getBroadcastUsageForDialog(businessId: string): Promise<{ used: number; limit: number | null }> {
@@ -1284,17 +1284,10 @@ export async function getBroadcastUsageForDialog(businessId: string): Promise<{ 
 }
 
 /**
- * Sends one message to every conversation in a business, or just the ones in
- * one pipeline stage. Meta only allows a free-form message to a customer
- * within 24h of their last message to us — outside that window the send
- * fails for that one recipient instead of blocking the batch, which shows up
- * as part of `failedCount`.
- *
- * Runs inline (no queue), in small concurrent batches so a pipeline of a few
- * hundred contacts finishes in one request instead of one giant burst — for
- * very large pipelines a background job would be safer against serverless
- * timeouts, but there's no queue infra in this app yet (see the same
- * tradeoff noted on the inbound webhook in api/webhooks/whatsapp/route.ts).
+ * Sends an approved WhatsApp template to the contacts of a whole business, of one funnel (embudo), of one stage, or
+ * of a filtered selection — right now, or programmed for later (`scheduledAt`; the scheduled job sends it, see
+ * lib/broadcastRunner.ts). Only approved templates: a free-form message would reach just those who wrote in the last
+ * 24 h. A contact whose send fails does not stop the batch; it shows up in `failedCount`.
  */
 export async function sendBroadcast(businessId: string, formData: FormData): Promise<BroadcastResult> {
   const session = await auth();
@@ -1302,71 +1295,43 @@ export async function sendBroadcast(businessId: string, formData: FormData): Pro
   await requireBusinessMembership(session.user.id, businessId);
   await requireActiveAccount(session.user.id, businessId);
 
+  const templateId = String(formData.get("templateId") ?? "").trim();
+  if (!templateId) return { error: "Elige una plantilla aprobada por Meta." };
   const stageIdRaw = String(formData.get("stageId") ?? "");
-  const stageId = stageIdRaw && stageIdRaw !== "all" ? stageIdRaw : null;
-  const templateId = String(formData.get("templateId") ?? "").trim() || null;
-  // Broadcasts go out with a Meta-approved template only: a free message reaches just those who wrote in the last 24 h.
-  if (!templateId) return { error: "Las difusiones se envían solo con una plantilla aprobada por Meta." };
+  const pipelineIdRaw = String(formData.get("pipelineId") ?? "");
+  let stageId = stageIdRaw && stageIdRaw !== "all" ? stageIdRaw : null;
+  let pipelineId = pipelineIdRaw && pipelineIdRaw !== "all" ? pipelineIdRaw : null;
+
+  // When to go out: now, or a moment from 1 minute to 60 days ahead.
+  let scheduledAt: Date | null = null;
+  const scheduledRaw = String(formData.get("scheduledAt") ?? "").trim();
+  if (scheduledRaw) {
+    scheduledAt = new Date(scheduledRaw);
+    if (Number.isNaN(scheduledAt.getTime())) return { error: "La fecha del envío no es válida." };
+    if (scheduledAt.getTime() < Date.now() + 60_000) return { error: "Programa el envío para dentro de al menos 1 minuto." };
+    if (scheduledAt.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return { error: "Se puede programar hasta con 60 días de anticipación." };
+  }
 
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
   if (!business.wabaAccessToken || !business.wabaPhoneNumberId) {
     throw new Error("This business has no WhatsApp credentials configured");
   }
-  const accessToken = decryptSecret(business.wabaAccessToken);
-  const phoneNumberId = business.wabaPhoneNumberId;
+  const template = await prisma.messageTemplate.findFirst({ where: { id: templateId, businessId, status: "APPROVED" } });
+  if (!template) return { error: "Plantilla no encontrada o todavía no está aprobada." };
 
-  // Two ways to send: a free-text message (only reaches contacts who wrote
-  // in the last 24h — Meta rejects the rest) or an approved template
-  // (works anytime, but its body is fixed — see /templates). Exactly one
-  // of these resolves per call. An attached image/document is only offered
-  // for the free-text path — a template's own image header (if any) is
-  // carried on `template.headerImageUrl` instead.
-  let message: string;
-  let template: { name: string; language: string; headerImageUrl?: string; bodyText: string; variableTags: unknown } | null = null;
-  let media: { url: string; type: "image" | "document"; filename?: string } | null = null;
-  // Only offered on the free-text path — an approved template's body is
-  // fixed by Meta, so a link can't be appended into it. See
-  // buildTrackedLink below for how this gets turned into a real link.
-  let ctaUrl: string | null = null;
-  if (templateId) {
-    const approvedTemplate = await prisma.messageTemplate.findFirst({
-      where: { id: templateId, businessId, status: "APPROVED" },
-    });
-    if (!approvedTemplate) throw new Error("Plantilla no encontrada o todavía no está aprobada");
-    message = approvedTemplate.bodyText;
-    template = {
-      name: approvedTemplate.name,
-      language: approvedTemplate.language,
-      headerImageUrl: approvedTemplate.headerImageUrl ?? undefined,
-      bodyText: approvedTemplate.bodyText,
-      variableTags: approvedTemplate.variableTags,
-    };
-  } else {
-    message = String(formData.get("message") ?? "").trim();
-    const fileEntry = formData.get("file");
-    const file = fileEntry instanceof File && fileEntry.size > 0 ? fileEntry : null;
-    if (!message && !file) throw new Error("message is required");
-
-    const ctaUrlRaw = String(formData.get("ctaUrl") ?? "").trim();
-    if (ctaUrlRaw) ctaUrl = /^https?:\/\//i.test(ctaUrlRaw) ? ctaUrlRaw : `https://${ctaUrlRaw}`;
-
-    if (file) {
-      const mediaType = resolveMediaType(file.type);
-      if (mediaType !== "image" && mediaType !== "document") {
-        throw new Error("Solo se aceptan fotos o documentos (PDF) como adjunto de difusión");
-      }
-      if (file.size > MAX_ATTACHMENT_BYTES[mediaType]) {
-        throw new Error(`El archivo supera el máximo permitido (${maxMbFor(mediaType)} MB)`);
-      }
-      const bytes = Buffer.from(await file.arrayBuffer());
-      const { url } = await uploadAttachment({ bytes, filename: file.name, contentType: file.type });
-      media = { url, type: mediaType, filename: file.name };
-    }
+  // A stage or funnel must belong to this business (and a stage fixes its funnel).
+  if (stageId) {
+    const stage = await prisma.pipelineStage.findFirst({ where: { id: stageId, businessId }, select: { pipelineId: true } });
+    if (!stage) return { error: "La etapa elegida no existe." };
+    pipelineId = null;
+  } else if (pipelineId) {
+    const pipeline = await prisma.pipeline.findFirst({ where: { id: pipelineId, businessId }, select: { id: true } });
+    if (!pipeline) return { error: "El embudo elegido no existe." };
   }
+  stageId = stageId ?? null;
 
-  // A filtered selection from the CRM (search + filters) arrives as an
-  // explicit id list; it's re-scoped to this business so a tampered list
-  // can't reach anyone else's contacts.
+  // A filtered selection from the CRM (search + filters) arrives as an explicit id list; it is re-scoped to this
+  // business by the query itself, so a tampered list can't reach anyone else's contacts.
   let selectedIds: string[] | null = null;
   const idsRaw = String(formData.get("conversationIds") ?? "").trim();
   if (idsRaw) {
@@ -1376,128 +1341,60 @@ export async function sendBroadcast(businessId: string, formData: FormData): Pro
     if (parsed.length > 5000) throw new Error("Máximo 5.000 contactos por difusión");
     selectedIds = parsed as string[];
   }
-  const audienceLabel = selectedIds ? String(formData.get("audienceLabel") ?? "").trim().slice(0, 200) || "Selección filtrada" : null;
+  const params: BroadcastParams = { templateId, stageId: selectedIds ? null : stageId, pipelineId: selectedIds ? null : pipelineId, conversationIds: selectedIds };
 
-  const conversations = await prisma.conversation.findMany({
-    where: { businessId, ...(selectedIds ? { id: { in: selectedIds } } : stageId ? { stageId } : {}) },
-    select: { id: true, customerPhone: true, customerName: true, appointmentAt: true },
-  });
-  // Tags like [enlace de agenda] need the business's agenda link; looked up once for the whole send.
-  const agendaUrl = template ? await agendaUrlForBusiness(businessId) : null;
+  const total = await prisma.conversation.count({ where: recipientsWhere(businessId, params) });
+  if (total === 0) return { error: "No hay contactos para esta difusión." };
 
   const broadcastUsage = await getBroadcastUsage(businessId);
   const left = remaining(broadcastUsage);
-  if (conversations.length > left) {
+  if (total > left) {
     const limit = broadcastUsage.limit?.toLocaleString("es-CO");
     return {
       error:
         left <= 0
           ? `Ya usaste los ${limit} envíos masivos de este mes. Se renuevan el día 1; si necesitas más, escríbenos.`
-          : `Esta difusión va a ${conversations.length.toLocaleString("es-CO")} contactos y te quedan ${left.toLocaleString("es-CO")} envíos este mes (de ${limit}). Filtra un grupo más pequeño o escríbenos para ampliarlo.`,
+          : `Esta difusión va a ${total.toLocaleString("es-CO")} contactos y te quedan ${left.toLocaleString("es-CO")} envíos este mes (de ${limit}). Filtra un grupo más pequeño o escríbenos para ampliarlo.`,
     };
   }
+
+  let audienceLabel: string | null = null;
+  if (selectedIds) audienceLabel = String(formData.get("audienceLabel") ?? "").trim().slice(0, 200) || "Selección filtrada";
+  else if (pipelineId) audienceLabel = (await prisma.pipeline.findUnique({ where: { id: pipelineId }, select: { name: true } }))?.name ?? null;
 
   const broadcast = await prisma.broadcast.create({
     data: {
       businessId,
-      stageId: selectedIds ? null : stageId,
+      stageId: params.stageId,
       audienceLabel,
-      message,
-      mediaUrl: media?.url,
-      mediaType: media?.type,
-      mediaFilename: media?.filename,
+      message: template.bodyText,
       createdByUserId: session.user.id,
-      totalRecipients: conversations.length,
-      ctaUrl,
+      totalRecipients: total,
+      status: scheduledAt ? "SCHEDULED" : "SENDING",
+      scheduledAt,
+      scheduleParams: params,
     },
   });
 
-  const resultLog: { conversationId: string; ok: boolean; error?: string }[] = [];
-  let sentCount = 0;
-
-  const BATCH_SIZE = 5;
-  for (let i = 0; i < conversations.length; i += BATCH_SIZE) {
-    const batch = conversations.slice(i, i + BATCH_SIZE);
-    const outcomes = await Promise.allSettled(
-      batch.map(async (conv) => {
-        // A per-recipient tracked link, appended below whatever message
-        // text actually goes out — lets a click be attributed back to this
-        // exact conversation (see lib/broadcastTracking.ts). Only possible
-        // outside template mode; ctaUrl is always null there already.
-        const trackedLink = ctaUrl ? buildTrackedLink(broadcast.id, conv.id) : null;
-        const textForRecipient = trackedLink ? `${message}\n\n${trackedLink}` : message;
-
-        // A template's tags are filled with this person's own data; someone
-        // missing a piece (a date they never booked) is reported, not sent a half message.
-        let filledBody = message;
-        let templateParams: string[] | undefined;
-        if (template) {
-          const filled = templateBodyParams(template, { name: conv.customerName, appointmentAt: conv.appointmentAt, agendaUrl, businessName: business.name });
-          if (!filled.ok) throw new Error(filled.error);
-          templateParams = filled.params;
-          filledBody = filled.filledBody;
-        }
-
-        const { messageId } = template
-          ? await sendWhatsAppTemplateMessage({
-              phoneNumberId,
-              accessToken,
-              to: conv.customerPhone,
-              templateName: template.name,
-              language: template.language,
-              headerImageUrl: template.headerImageUrl,
-              bodyParams: templateParams,
-            })
-          : media
-            ? await sendWhatsAppMediaMessage({
-                phoneNumberId,
-                accessToken,
-                to: conv.customerPhone,
-                type: media.type,
-                link: media.url,
-                caption: textForRecipient || undefined,
-                filename: media.type === "document" ? media.filename : undefined,
-              })
-            : await sendWhatsAppTextMessage({ phoneNumberId, accessToken, to: conv.customerPhone, text: textForRecipient });
-        await prisma.message.create({
-          data: {
-            conversationId: conv.id,
-            role: "AGENT",
-            content: template ? filledBody : textForRecipient,
-            whatsappMsgId: messageId,
-            sentByHuman: true,
-            broadcastId: broadcast.id,
-            ...(media && {
-              mediaUrl: media.url,
-              mediaType: media.type,
-              mediaFilename: media.filename,
-            }),
-          },
-        });
-      }),
-    );
-
-    outcomes.forEach((outcome, idx) => {
-      const conversationId = batch[idx].id;
-      if (outcome.status === "fulfilled") {
-        sentCount++;
-        resultLog.push({ conversationId, ok: true });
-      } else {
-        resultLog.push({ conversationId, ok: false, error: String(outcome.reason).slice(0, 300) });
-      }
-    });
+  if (scheduledAt) {
+    revalidateCrmPages(businessId);
+    return { totalRecipients: total, sentCount: 0, failedCount: 0, scheduledAt: scheduledAt.toISOString() };
   }
 
-  const failedCount = conversations.length - sentCount;
-
-  await prisma.broadcast.update({
-    where: { id: broadcast.id },
-    data: { sentCount, failedCount, resultLog, completedAt: new Date() },
-  });
-
+  const outcome = await runBroadcast(broadcast.id);
   revalidateCrmPages(businessId);
+  if (outcome.error) return { error: outcome.error };
+  return { totalRecipients: outcome.totalRecipients, sentCount: outcome.sentCount, failedCount: outcome.failedCount };
+}
 
-  return { totalRecipients: conversations.length, sentCount, failedCount };
+/** Cancels a broadcast that is still waiting for its time (once it started going out it can't be stopped). */
+export async function cancelScheduledBroadcast(businessId: string, broadcastId: string): Promise<{ ok: boolean }> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+  const removed = await prisma.broadcast.deleteMany({ where: { id: broadcastId, businessId, status: "SCHEDULED" } });
+  revalidateCrmPages(businessId);
+  return { ok: removed.count === 1 };
 }
 
 // A business's own funnels (see the Pipeline model) — e.g. one per
