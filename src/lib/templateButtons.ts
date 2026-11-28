@@ -6,19 +6,20 @@
 //    their answer (the AI agent then replies to it);
 //  - URL: opens a link;
 //  - PHONE_NUMBER: starts a call.
-// Up to 3 in total here (Meta allows more, but three is what fits a bubble
-// and what people actually use). Meta also requires the quick replies to sit
-// together, so they are always put first.
+// Each kind has its own limit, like Kommo's: up to 3 quick replies, up to 2
+// link buttons and 1 call button (6 in all, within Meta's 10). Meta also
+// requires the quick replies to sit together, so they are always put first.
 
 export type TemplateButton =
   | { type: "QUICK_REPLY"; text: string }
   | { type: "URL"; text: string; url: string }
   | { type: "PHONE_NUMBER"; text: string; phone: string };
 
-export const MAX_TEMPLATE_BUTTONS = 3;
+export const MAX_QUICK_REPLY_BUTTONS = 3;
+export const MAX_URL_BUTTONS = 2;
+export const MAX_PHONE_BUTTONS = 1;
+export const MAX_TEMPLATE_BUTTONS = MAX_QUICK_REPLY_BUTTONS + MAX_URL_BUTTONS + MAX_PHONE_BUTTONS;
 export const MAX_BUTTON_TEXT = 25;
-const MAX_URL_BUTTONS = 2;
-const MAX_PHONE_BUTTONS = 1;
 
 export type ButtonsCheck = { ok: true; buttons: TemplateButton[] } | { ok: false; error: string };
 
@@ -55,7 +56,7 @@ export function normalizeButtons(raw: { type: string; text?: string; url?: strin
     }
   }
 
-  if (buttons.length > MAX_TEMPLATE_BUTTONS) return { ok: false, error: `Puedes poner hasta ${MAX_TEMPLATE_BUTTONS} botones.` };
+  if (buttons.filter((b) => b.type === "QUICK_REPLY").length > MAX_QUICK_REPLY_BUTTONS) return { ok: false, error: `Solo caben ${MAX_QUICK_REPLY_BUTTONS} respuestas rápidas.` };
   if (buttons.filter((b) => b.type === "URL").length > MAX_URL_BUTTONS) return { ok: false, error: `Solo caben ${MAX_URL_BUTTONS} botones con enlace.` };
   if (buttons.filter((b) => b.type === "PHONE_NUMBER").length > MAX_PHONE_BUTTONS) return { ok: false, error: "Solo cabe 1 botón de llamada." };
   const seen = new Set<string>();

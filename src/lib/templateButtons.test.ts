@@ -25,7 +25,18 @@ describe("normalizeButtons", () => {
   });
   it("enforces the limits", () => {
     expect(normalizeButtons([{ type: "QUICK_REPLY", text: "x".repeat(26) }])).toMatchObject({ ok: false });
-    expect(normalizeButtons(["a", "b", "c", "d"].map((t) => ({ type: "QUICK_REPLY", text: t })))).toMatchObject({ ok: false, error: expect.stringMatching(/hasta 3/) });
+    expect(normalizeButtons(["a", "b", "c", "d"].map((t) => ({ type: "QUICK_REPLY", text: t })))).toMatchObject({ ok: false, error: expect.stringMatching(/3 respuestas rápidas/) });
+    // The limits are per kind: 3 quick replies and 2 links fit together.
+    expect(
+      normalizeButtons([
+        ...["a", "b", "c"].map((t) => ({ type: "QUICK_REPLY", text: t })),
+        { type: "URL", text: "Uno", url: "https://ejemplo.com/uno" },
+        { type: "URL", text: "Dos", url: "https://ejemplo.com/dos" },
+      ]),
+    ).toMatchObject({ ok: true });
+    expect(
+      normalizeButtons(["Uno", "Dos", "Tres"].map((t) => ({ type: "URL", text: t, url: `https://ejemplo.com/${t}` }))),
+    ).toMatchObject({ ok: false, error: expect.stringMatching(/2 botones con enlace/) });
     expect(normalizeButtons([{ type: "QUICK_REPLY", text: "Sí" }, { type: "QUICK_REPLY", text: "sí" }])).toMatchObject({ ok: false, error: expect.stringMatching(/distinto/) });
     expect(
       normalizeButtons([

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createMessageTemplate } from "@/lib/actions";
-import { MAX_BUTTON_TEXT, MAX_TEMPLATE_BUTTONS, normalizeButtons, type TemplateButton } from "@/lib/templateButtons";
+import { MAX_BUTTON_TEXT, MAX_PHONE_BUTTONS, MAX_QUICK_REPLY_BUTTONS, MAX_URL_BUTTONS, normalizeButtons, type TemplateButton } from "@/lib/templateButtons";
 import { APPOINTMENT_TEMPLATE_PRESETS } from "@/lib/appointmentTemplatePresets";
 import { checkExamples, checkTemplateVariables, fillTemplateExamples, variableCount } from "@/lib/templateVariables";
 import { TAGS, convertTags } from "@/lib/templateTags";
@@ -20,10 +20,10 @@ type Category = "MARKETING" | "UTILITY";
 type DraftType = "QUICK_REPLY" | "URL" | "PHONE_NUMBER";
 type DraftButton = { key: number; type: DraftType; text: string; url: string; phone: string };
 
-const BUTTON_KINDS: { type: DraftType; icon: string; title: string; help: string; example: string }[] = [
-  { type: "QUICK_REPLY", icon: "↩", title: "Respuesta rápida", help: "El cliente la toca y esa frase te llega al chat como su respuesta. Tu agente le contesta.", example: "Sí, me interesa" },
-  { type: "URL", icon: "🔗", title: "Abrir un enlace", help: "Lleva a tu página, tu agenda o tu catálogo.", example: "Ver oferta" },
-  { type: "PHONE_NUMBER", icon: "📞", title: "Llamar", help: "Abre la llamada a un número que tú elijas.", example: "Llamar ahora" },
+const BUTTON_KINDS: { type: DraftType; icon: string; title: string; add: string; max: number; help: string; example: string }[] = [
+  { type: "QUICK_REPLY", icon: "↩", title: "Respuesta rápida", add: "Respuesta rápida", max: MAX_QUICK_REPLY_BUTTONS, help: "El cliente la toca y esa frase te llega al chat como su respuesta. Tu agente le contesta.", example: "Sí, me interesa" },
+  { type: "URL", icon: "🔗", title: "Llamado a la acción: enlace", add: "Llamado a la acción", max: MAX_URL_BUTTONS, help: "Abre tu página, tu agenda o tu catálogo.", example: "Ver oferta" },
+  { type: "PHONE_NUMBER", icon: "📞", title: "Llamada", add: "Llamada", max: MAX_PHONE_BUTTONS, help: "Abre la llamada a un número que tú elijas.", example: "Llamar ahora" },
 ];
 
 // Starting points: a message already written, with its buttons, so nobody has
@@ -149,7 +149,6 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
   const [name, setName] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [buttons, setButtons] = useState<DraftButton[]>([]);
-  const [adding, setAdding] = useState(false);
   const [headerImagePreviewUrl, setHeaderImagePreviewUrl] = useState<string | null>(null);
   const [headerImageName, setHeaderImageName] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -209,8 +208,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
   }
 
   function addButton(type: DraftType) {
-    setButtons((prev) => (prev.length >= MAX_TEMPLATE_BUTTONS ? prev : [...prev, { key: ++keySeq.current, type, text: "", url: "", phone: "" }]));
-    setAdding(false);
+    setButtons((prev) => (prev.filter((b) => b.type === type).length >= (BUTTON_KINDS.find((k) => k.type === type)?.max ?? 0) ? prev : [...prev, { key: ++keySeq.current, type, text: "", url: "", phone: "" }]));
   }
 
   function patchButton(key: number, patch: Partial<DraftButton>) {
@@ -229,10 +227,8 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
     setButtons(ex.buttons.map((b) => ({ ...b, key: ++keySeq.current })));
   }
 
-  // What each kind may still be added: at most 2 links and 1 call, 3 buttons in all.
-  const urlCount = buttons.filter((b) => b.type === "URL").length;
-  const phoneCount = buttons.filter((b) => b.type === "PHONE_NUMBER").length;
-  const canAdd = (type: DraftType) => buttons.length < MAX_TEMPLATE_BUTTONS && (type !== "URL" || urlCount < 2) && (type !== "PHONE_NUMBER" || phoneCount < 1);
+  // Each kind has its own limit: 3 quick replies, 2 links, 1 call.
+  const countOf = (type: DraftType) => buttons.filter((b) => b.type === type).length;
 
   if (state.done) {
     return (
@@ -459,9 +455,9 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
           </section>
 
           <section className="space-y-3">
-            <SectionTitle n={4} title="Botones" optional hint={`Hasta ${MAX_TEMPLATE_BUTTONS}. Mezcla respuestas rápidas y botones de acción como quieras.`} />
+            <SectionTitle n={4} title="Botones" optional hint={`Hasta ${MAX_QUICK_REPLY_BUTTONS} respuestas rápidas y ${MAX_URL_BUTTONS} botones con enlace.`} />
 
-            {buttons.length === 0 && <p className="rounded-xl border border-dashed border-border px-3 py-3 text-[13px] text-ink-muted">Sin botones. El cliente solo verá el mensaje. Agrega uno si quieres que te responda con un toque o que abra un enlace.</p>}
+            {buttons.length === 0 && <p className="rounded-xl border border-dashed border-border px-3 py-3 text-[13px] text-ink-muted">Sin botones. El cliente solo verá el mensaje.</p>}
 
             <ul className="space-y-2">
               {buttons.map((b, i) => {
@@ -511,29 +507,24 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
               })}
             </ul>
 
-            {buttons.length < MAX_TEMPLATE_BUTTONS && (
-              <div className="space-y-2">
-                {!adding ? (
-                  <button type="button" onClick={() => setAdding(true)} className="rounded-lg border border-accent/60 bg-accent/10 px-4 py-2 text-sm font-semibold text-ink transition hover:bg-accent/20">
-                    + Agregar un botón
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Agregar un botón">
+              {BUTTON_KINDS.map((k) => {
+                const used = countOf(k.type);
+                const full = used >= k.max;
+                return (
+                  <button
+                    key={k.type}
+                    type="button"
+                    disabled={full}
+                    onClick={() => addButton(k.type)}
+                    title={full ? `Ya usaste los ${k.max} permitidos.` : k.help}
+                    className="rounded-lg border border-border-strong px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border-strong disabled:hover:text-ink"
+                  >
+                    <span aria-hidden="true">{k.icon}</span> + {k.add} <span className="ml-1 text-xs font-medium text-ink-faint">{used}/{k.max}</span>
                   </button>
-                ) : (
-                  <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Tipo de botón">
-                    {BUTTON_KINDS.map((k) => {
-                      const allowed = canAdd(k.type);
-                      return (
-                        <button key={k.type} type="button" disabled={!allowed} onClick={() => addButton(k.type)} className="rounded-xl border border-border p-3 text-left transition hover:border-accent disabled:cursor-not-allowed disabled:opacity-45">
-                          <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                            <span aria-hidden="true">{k.icon}</span> {k.title}
-                          </span>
-                          <span className="mt-1 block text-[12px] leading-snug text-ink-muted">{allowed ? k.help : k.type === "URL" ? "Ya pusiste 2 enlaces." : "Ya hay un botón de llamada."}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
+                );
+              })}
+            </div>
 
             {!checked.ok && buttons.length > 0 && (
               <p role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[13px] text-ink">
