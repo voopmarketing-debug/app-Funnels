@@ -1305,6 +1305,8 @@ export async function sendBroadcast(businessId: string, formData: FormData): Pro
   const stageIdRaw = String(formData.get("stageId") ?? "");
   const stageId = stageIdRaw && stageIdRaw !== "all" ? stageIdRaw : null;
   const templateId = String(formData.get("templateId") ?? "").trim() || null;
+  // Broadcasts go out with a Meta-approved template only: a free message reaches just those who wrote in the last 24 h.
+  if (!templateId) return { error: "Las difusiones se envían solo con una plantilla aprobada por Meta." };
 
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
   if (!business.wabaAccessToken || !business.wabaPhoneNumberId) {

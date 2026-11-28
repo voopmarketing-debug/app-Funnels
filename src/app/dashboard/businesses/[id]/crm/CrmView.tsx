@@ -374,6 +374,7 @@ export async function CrmView({
             {section !== "conversaciones" && (
               <BroadcastDialog
                 businessId={id}
+                businessName={business.name}
                 stages={stages}
                 templates={approvedTemplates}
                 stageCounts={stageCountMap}
