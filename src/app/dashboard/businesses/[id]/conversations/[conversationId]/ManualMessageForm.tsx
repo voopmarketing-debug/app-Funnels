@@ -2,9 +2,10 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { upload } from "@vercel/blob/client";
-import { sendManualMessage } from "@/lib/actions";
+import { sendManualMessage, sendTemplateMessage } from "@/lib/actions";
 import { MAX_ATTACHMENT_BYTES, maxMbFor, resolveMediaType } from "@/lib/attachmentLimits";
 import { EmojiPicker } from "@/components/EmojiPicker";
+import { TemplateMenu, type TemplateOption } from "./TemplateMenu";
 
 type SendState = { sentCount: number; error: string | null };
 
@@ -37,6 +38,21 @@ function subscribeClock(onChange: () => void) {
 }
 const getMinuteNow = () => Math.floor(Date.now() / 60_000) * 60_000;
 
+function formatRemaining(ms: number): string {
+  const totalMinutes = Math.max(0, Math.floor(ms / 60_000));
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return h > 0 ? `${h} h ${m} min` : `${m} min`;
+}
+
+function BoltIcon({ className }: { className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12l1-8z" />
+    </svg>
+  );
+}
+
 const ICON_BUTTON =
   "flex h-9 w-9 flex-none items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-50";
 
@@ -45,15 +61,15 @@ export function ManualMessageForm({
   conversationId,
   windowOpen,
   windowExpiresAt = null,
-  reopenSlot = null,
+  templates = [],
   recipientLabel,
 }: {
   businessId: string;
   conversationId: string;
   windowOpen: boolean;
   windowExpiresAt?: string | null;
-  /** A button that reopens the chat with a template (shown in the 24h notice, where it is needed). */
-  reopenSlot?: React.ReactNode;
+  /** Approved templates, offered from the ⚡ button of the box (the way to write once the 24 h window closed). */
+  templates?: TemplateOption[];
   recipientLabel?: string;
 }) {
   // The 24h window can run out while the chat is open: the template notice then appears by itself.
@@ -73,7 +89,8 @@ export function ManualMessageForm({
   const [state, formAction, isPending] = useActionState<SendState, FormData>(
     async (prevState, formData) => {
       try {
-        await sendManualMessage(businessId, conversationId, formData);
+        if (formData.get("templateId")) await sendTemplateMessage(businessId, conversationId, formData);
+        else await sendManualMessage(businessId, conversationId, formData);
         return { sentCount: prevState.sentCount + 1, error: null };
       } catch (err) {
         // Meta's own rejection reason (token vencido, número fuera de la
@@ -89,9 +106,11 @@ export function ManualMessageForm({
     { sentCount: 0, error: null },
   );
 
+  // The chosen template stays until it is sent (a new send makes `state.sentCount` move on, which clears it).
+  const [picked, setPicked] = useState<{ template: TemplateOption; at: number } | null>(null);
+  const template = picked && picked.at === state.sentCount ? picked.template : null;
   const [isRecording, setIsRecording] = useState(false);
   const [pendingFileName, setPendingFileName] = useState<string | null>(null);
-  const [micDevices, setMicDevices] = useState<MediaDeviceInfo[]>([]);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [uploadPercent, setUploadPercent] = useState<number | null>(null);
@@ -125,6 +144,13 @@ export function ManualMessageForm({
     const formData = new FormData(e.currentTarget);
     const fileEntry = formData.get("file");
     const file = fileEntry instanceof File && fileEntry.size > 0 ? fileEntry : null;
+    if (template) {
+      formData.set("templateId", template.id);
+      formData.delete("text");
+      formData.delete("file");
+      startTransition(() => formAction(formData));
+      return;
+    }
     if (!file && !String(formData.get("text") ?? "").trim()) return;
 
     if (file) {
@@ -198,7 +224,6 @@ export function ManualMessageForm({
         const devices = await navigator.mediaDevices.enumerateDevices();
         if (cancelled) return;
         const mics = devices.filter((d) => d.kind === "audioinput");
-        setMicDevices(mics);
         const saved = localStorage.getItem("funnels-preferred-mic");
         if (saved && mics.some((m) => m.deviceId === saved)) setSelectedMicId(saved);
       } catch {
@@ -219,15 +244,6 @@ export function ManualMessageForm({
       if (recordingIntervalRef.current) clearInterval(recordingIntervalRef.current);
     };
   }, []);
-
-  function handleMicChange(deviceId: string) {
-    setSelectedMicId(deviceId);
-    try {
-      localStorage.setItem("funnels-preferred-mic", deviceId);
-    } catch {
-      // Private browsing or storage disabled — the choice just won't persist across reloads.
-    }
-  }
 
   function handleFilePicked() {
     const file = fileInputRef.current?.files?.[0];
@@ -294,12 +310,6 @@ export function ManualMessageForm({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="border-t border-border bg-surface p-2 md:p-3">
-      {windowClosed && reopenSlot && (
-        <div className="mb-2 flex items-center gap-2 text-[13px] text-ink-muted md:hidden">
-          <span className="min-w-0 flex-1">Chat cerrado (24 h)</span>
-          <span className="flex-none">{reopenSlot}</span>
-        </div>
-      )}
       <input ref={fileInputRef} type="file" name="file" hidden onChange={handleFilePicked} />
       {/* Kommo-style composer: the text gets the full width, tools sit in a
           quiet row underneath with the 24h window countdown and Enviar. */}
@@ -325,6 +335,14 @@ export function ManualMessageForm({
               Cancelar
             </button>
           </div>
+        ) : template ? (
+          <div className="px-3 py-2">
+            <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-accent">
+              <BoltIcon className="h-3.5 w-3.5" />
+              {template.name}
+            </p>
+            <p className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words text-base text-ink md:text-sm">{template.bodyText}</p>
+          </div>
         ) : (
           <textarea
             ref={textareaRef}
@@ -333,7 +351,8 @@ export function ManualMessageForm({
               caretRef.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd };
             }}
             rows={2}
-            placeholder="Escribe un mensaje…"
+            placeholder={windowClosed ? "Sesión cerrada: elige una plantilla con ⚡" : "Escribe un mensaje…"}
+            disabled={windowClosed}
             // text-base (16px) on phones: iOS Safari auto-zooms the whole
             // page into any focused field smaller than that.
             className="block max-h-40 min-h-[2.75rem] w-full resize-none bg-transparent px-3 py-2 text-base text-ink outline-none placeholder:text-ink-faint md:min-h-[3.5rem] md:text-sm"
@@ -380,30 +399,35 @@ export function ManualMessageForm({
             )}
           </button>
           {!isRecording && <EmojiPicker onPick={insertEmoji} disabled={isBusy} buttonClassName={ICON_BUTTON} />}
-          {micDevices.length > 1 && !isRecording && (
-            <select
-              value={selectedMicId}
-              onChange={(e) => handleMicChange(e.target.value)}
-              title="Micrófono para las notas de voz"
-              aria-label="Micrófono para las notas de voz"
-              className="fl-mono ml-1 hidden max-w-[150px] truncate bg-transparent text-[12px] text-ink-faint outline-none hover:text-ink-muted md:block"
+          {!isRecording && (
+            <TemplateMenu
+              templates={templates}
+              onPick={(t) => setPicked({ template: t, at: state.sentCount })}
+              disabled={isBusy}
+              highlight={windowClosed && !template}
+              className={ICON_BUTTON}
             >
-              <option value="">🎙️ Micrófono por defecto</option>
-              {micDevices.map((d) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  🎙️ {d.label || `Micrófono ${d.deviceId.slice(0, 6)}`}
-                </option>
-              ))}
-            </select>
+              <BoltIcon className="h-5 w-5" />
+            </TemplateMenu>
           )}
-          <div className="ml-auto flex min-w-0 items-center gap-2 pl-2">
+          <div className="ml-auto flex min-w-0 items-center gap-3 pl-2">
+            {template && (
+              <button type="button" onClick={() => setPicked(null)} className="text-sm font-medium text-ink-muted transition hover:text-ink">
+                Cancelar
+              </button>
+            )}
+            {!windowClosed && windowExpiresAt && clock !== null && (
+              <span className="hidden truncate text-xs text-ink-faint md:inline" title="Tiempo para escribir mensajes libres">
+                Sesión: {formatRemaining(new Date(windowExpiresAt).getTime() - clock)}
+              </span>
+            )}
             {!isRecording && (
               <button
                 type="submit"
-                disabled={isBusy}
+                disabled={isBusy || (windowClosed && !template)}
                 className="flex h-9 flex-none items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
               >
-                {isUploading ? `${uploadPercent}%` : isPending ? "Enviando…" : "Enviar"}
+                {isUploading ? `${uploadPercent}%` : isPending ? "Enviando…" : template ? "Enviar plantilla" : "Enviar"}
                 {!isBusy && (
                   <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
                     <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />

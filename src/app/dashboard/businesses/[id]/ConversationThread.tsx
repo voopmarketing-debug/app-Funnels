@@ -4,7 +4,6 @@ import type { PipelineOption } from "@/lib/crmPipelines";
 import { StageSelector } from "./conversations/[conversationId]/StageSelector";
 import { SaleButton } from "./SaleDialog";
 import { AiPauseButton, HumanAttentionBanner } from "./conversations/[conversationId]/AiPauseButton";
-import { TemplateSendButton } from "./conversations/[conversationId]/TemplateSendButton";
 import { MessageScrollArea } from "./MessageScrollArea";
 import { contactInitial, contactLabel, formatPhone } from "@/lib/contactDisplay";
 import { ContactFormDialog } from "./ContactFormDialog";
@@ -181,7 +180,6 @@ export function ConversationThread({
           <AiPauseButton businessId={businessId} conversationId={conversationId} aiPaused={aiPaused} compact />
         </div>
         <ThreadActions>
-          <TemplateSendButton businessId={businessId} conversationId={conversationId} templates={templates} windowOpen={windowOpen} />
           <StageSelector businessId={businessId} conversationId={conversationId} stageId={stageId} pipelines={pipelines} />
           {/* Phones don't get the lead panel (desktop-only third column), so
               the contact's name/email and sales are handled from here instead. */}
@@ -312,7 +310,7 @@ export function ConversationThread({
         windowOpen={windowOpen}
         windowExpiresAt={windowExpiresAt}
         recipientLabel={label}
-        reopenSlot={<TemplateSendButton businessId={businessId} conversationId={conversationId} templates={templates} windowOpen={windowOpen} />}
+        templates={templates}
       />
     </div>
   );
