@@ -143,7 +143,7 @@ export async function generateContentDiagnosis(businessId: string): Promise<Cont
 
 // ---- Mensajes (Messenger + Instagram Direct, answered by people) ----
 
-const inboxPath = (businessId: string) => `/dashboard/businesses/${businessId}/redes/mensajes`;
+const inboxPath = (businessId: string) => `/dashboard/businesses/${businessId}/conversaciones`;
 const NETWORKS = new Set(["facebook", "instagram"]);
 
 export async function sendSocialReply(

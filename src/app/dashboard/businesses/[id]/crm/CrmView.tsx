@@ -11,6 +11,7 @@ import { CrmTabs } from "./CrmTabs";
 import { PipelineSwitcher } from "./PipelineSwitcher";
 import { ConversationSplitView } from "./ConversationSplitView";
 import { BroadcastDialog } from "./BroadcastDialog";
+import { ChannelSwitch } from "../conversaciones/ChannelSwitch";
 import { getContactUsage } from "@/lib/crmLimits";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { ImportContactsDialog } from "./ImportContactsDialog";
@@ -58,6 +59,8 @@ export async function CrmView({
     allPipelines.find((p) => p.id === pipelineParam) ?? allPipelines.find((p) => p.isDefault) ?? allPipelines[0];
 
   const contactUsage = await getContactUsage(id);
+  // Which social channels can be picked next to WhatsApp (Conversaciones).
+  const social = section === "conversaciones" ? await prisma.socialConnection.findUnique({ where: { businessId: id }, select: { fbPageId: true, igUserId: true } }) : null;
   const [business, conversations, accessibleBusinesses, approvedTemplates, stageCounts, totalConversations] = await Promise.all([
     prisma.business.findUniqueOrThrow({ where: { id }, select: { name: true } }),
     prisma.conversation.findMany({
@@ -414,6 +417,7 @@ export async function CrmView({
             listHeader={
               <>
                 <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="conversaciones" />
+                <ChannelSwitch businessId={id} active="whatsapp" facebook={!!social?.fbPageId} instagram={!!social?.igUserId} />
                 {allPipelines.length > 1 && (
                   <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
                 )}

@@ -52,7 +52,6 @@ const SECTION_LABELS: [RegExp, string][] = [
   [/\/inventario/, "Inventario"],
   [/\/redes\/comentarios\/automaticas/, "Redes sociales → Respuestas automáticas"],
   [/\/redes\/comentarios/, "Redes sociales → Comentarios"],
-  [/\/redes\/mensajes/, "Redes sociales → Mensajes"],
   [/\/redes/, "Redes sociales → Métricas"],
   [/\/conversations\//, "una conversación del CRM"],
   [/\/dashboard\/businesses\/[^/]+$/, "Agente de IA (prompt y configuración)"],
@@ -591,7 +590,7 @@ export function AssistantChat() {
   // On a phone, an open WhatsApp/Messenger chat owns the bottom of the screen.
   // Inside a page's editor (it has its own ✦ IA tab and a bottom bar) the phone has no floating button.
   const inPageEditor = /\/website\/[^/]+$/.test(pathname) && !pathname.endsWith("/website/muestra");
-  const chatOpenOnPhone = inPageEditor || !!searchParams.get("conv") || (pathname.includes("/redes/mensajes") && !!searchParams.get("c"));
+  const chatOpenOnPhone = inPageEditor || !!searchParams.get("conv") || (pathname.includes("/conversaciones") && !!searchParams.get("c"));
   const agencyScope = scope === AGENCY_SCOPE;
   const showPicker = !!ctx && (!scope || choosing);
 
