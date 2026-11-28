@@ -22,7 +22,7 @@ export function BroadcastDialog({
   stageCounts,
   totalConversations,
   audience = null,
-  triggerLabel = "📢 Difusión",
+  triggerLabel = "Difusión",
   triggerClassName = "rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent",
 }: {
   businessId: string;
@@ -50,7 +50,11 @@ export function BroadcastDialog({
         {triggerLabel}
       </button>
 
-      <dialog ref={dialogRef} className="fl-card-hero w-full max-w-md p-0">
+      <dialog
+        ref={dialogRef}
+        onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
+        className="fl-card-hero w-full max-w-md p-0"
+      >
         <BroadcastDialogContent
           key={formKey}
           businessId={businessId}
@@ -63,6 +67,22 @@ export function BroadcastDialog({
         />
       </dialog>
     </>
+  );
+}
+
+function CloseX({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Cerrar"
+      title="Cerrar"
+      className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink"
+    >
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
   );
 }
 
@@ -112,8 +132,9 @@ function BroadcastDialogContent({
 
   if (state.result) {
     return (
-      <div className="space-y-4 p-6">
-        <div className="space-y-1">
+      <div className="relative space-y-4 p-6">
+        <CloseX onClose={onClose} />
+        <div className="space-y-1 pr-8">
           <h2 className="text-lg font-bold text-ink">Difusión enviada</h2>
           <p className="text-sm text-ink-muted">
             {state.result.sentCount} de {state.result.totalRecipients} mensajes entregados.
@@ -141,8 +162,9 @@ function BroadcastDialogContent({
   }
 
   return (
-    <form action={formAction} className="space-y-4 p-6">
-      <div className="space-y-1">
+    <form action={formAction} className="relative space-y-4 p-6">
+      <CloseX onClose={onClose} />
+      <div className="space-y-1 pr-8">
         <h2 className="text-lg font-bold text-ink">Mensaje de difusión</h2>
         <p className="text-sm text-ink-muted">
           {audience ? "Se envía a los contactos que filtraste." : "Se envía a todos los contactos de la etapa que elijas, o de todo el pipeline."} WhatsApp solo permite

@@ -1,4 +1,6 @@
-type BroadcastRow = {
+import Link from "next/link";
+
+export type BroadcastRow = {
   id: string;
   message: string;
   stageName: string | null;
@@ -11,78 +13,80 @@ type BroadcastRow = {
   ctaUrl: string | null;
   clickCount: number;
   createdAt: Date;
+  completedAt: Date | null;
+  creatorName: string | null;
 };
 
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("es-CO", {
-    timeZone: "America/Bogota",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
+const TZ = "America/Bogota";
+
+export function formatBroadcastDate(date: Date): string {
+  return new Intl.DateTimeFormat("es-CO", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
 }
 
-function Metric({ label, value, tone }: { label: string; value: number | string; tone?: "good" | "bad" }) {
-  return (
-    <div className="rounded-md border border-border bg-background px-3 py-2">
-      <p className="fl-mono text-[12px] uppercase tracking-wide text-ink-faint">{label}</p>
-      <p className={`text-lg font-bold ${tone === "bad" ? "text-error" : tone === "good" ? "text-accent" : "text-ink"}`}>
-        {value}
-      </p>
-    </div>
-  );
+export function formatBroadcastDateTime(date: Date): string {
+  return new Intl.DateTimeFormat("es-CO", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(date);
 }
 
-// A read receipt (or delivery) never arrives for every single accepted send —
-// some contacts have read receipts turned off in WhatsApp, so 100% is not a
-// realistic bar. Shown as a plain count, not a percentage, to avoid implying
-// a target that Meta itself can't guarantee.
-export function BroadcastHistory({ broadcasts }: { broadcasts: BroadcastRow[] }) {
+export function broadcastName(createdAt: Date): string {
+  return `Difusión (${formatBroadcastDate(createdAt)})`;
+}
+
+function duration(from: Date, to: Date | null): string {
+  if (!to) return "—";
+  const s = Math.max(0, Math.round((to.getTime() - from.getTime()) / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m} min ${s % 60 ? `${s % 60} s` : ""}`.trim() : `${Math.floor(m / 60)} h ${m % 60} min`;
+}
+
+// Kommo-style list: one row per broadcast; the name opens its report (who got it, who read it, who answered).
+export function BroadcastHistory({ businessId, broadcasts }: { businessId: string; broadcasts: BroadcastRow[] }) {
   if (broadcasts.length === 0) {
     return (
       <div className="fl-card p-6 text-center text-sm text-ink-muted">
-        Todavía no has enviado ninguna difusión — usa el botón &quot;📢 Difusión&quot; de arriba para mandar la primera.
+        Todavía no has enviado ninguna difusión — usa el botón &quot;Difusión&quot; de arriba para mandar la primera.
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {broadcasts.map((b) => (
-        <div key={b.id} className="fl-card space-y-3 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-ink">{b.message}</p>
-              <p className="fl-mono mt-0.5 text-[13px] text-ink-faint">
-                {formatDate(b.createdAt)} · {b.stageName ?? "Todo el pipeline"}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <Metric label="Destinatarios" value={b.totalRecipients} />
-            <Metric label="Enviados" value={b.sentCount} />
-            <Metric label="No enviados" value={b.failedCount} tone={b.failedCount > 0 ? "bad" : undefined} />
-            <Metric label="Entregados" value={b.delivered} />
-            <Metric label="Leídos" value={b.read} tone="good" />
-            {b.ctaUrl ? (
-              <Metric label="Clics al link" value={b.clickCount} tone="good" />
-            ) : (
-              <Metric label="Clics al link" value="—" />
-            )}
-          </div>
-
-          {b.failedAfterSend > 0 && (
-            <p className="text-[13px] text-error">
-              {b.failedAfterSend} {b.failedAfterSend === 1 ? "mensaje falló" : "mensajes fallaron"} después de
-              aceptarse (número inválido, WhatsApp desinstalado, etc.) — no cuenta como &quot;no enviado&quot;
-              porque Meta sí lo intentó entregar.
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
+    <section className="space-y-3">
+      <div>
+        <h2 className="text-base font-bold text-ink">Difusiones completadas</h2>
+        <p className="text-sm text-ink-muted">Para abrir el informe de una difusión, haz clic en su nombre.</p>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+        <table className="w-full min-w-[44rem] text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              <th className="px-4 py-3">Nombre de la difusión</th>
+              <th className="px-4 py-3">Resultado</th>
+              <th className="px-4 py-3">Duración</th>
+              <th className="px-4 py-3">Fecha de inicio</th>
+              <th className="px-4 py-3">Creador</th>
+            </tr>
+          </thead>
+          <tbody>
+            {broadcasts.map((b) => (
+              <tr key={b.id} className="border-b border-border/70 transition last:border-0 hover:bg-surface-2/60">
+                <td className="max-w-[22rem] px-4 py-3">
+                  <Link href={`/dashboard/businesses/${businessId}/difusiones/${b.id}`} className="block truncate font-semibold text-accent hover:underline">
+                    {broadcastName(b.createdAt)}
+                  </Link>
+                  <span className="block truncate text-xs text-ink-faint">{b.message}</span>
+                </td>
+                <td className="fl-mono whitespace-nowrap px-4 py-3 text-ink">
+                  {b.sentCount}/{b.totalRecipients}
+                  {b.failedCount + b.failedAfterSend > 0 && <span className="ml-2 text-xs text-error">{b.failedCount + b.failedAfterSend} fallidos</span>}
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{duration(b.createdAt, b.completedAt)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatBroadcastDateTime(b.createdAt)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

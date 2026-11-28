@@ -190,6 +190,8 @@ export async function CrmView({
     ctaUrl: string | null;
     clickCount: number;
     createdAt: Date;
+    completedAt: Date | null;
+    creatorName: string | null;
   }[] = [];
   if (tab === "broadcasts") {
     const stageNameById = new Map(allPipelines.flatMap((p) => p.stages).map((s) => [s.id, s.name]));
@@ -208,8 +210,15 @@ export async function CrmView({
         ctaUrl: true,
         clickCount: true,
         createdAt: true,
+        completedAt: true,
+        createdByUserId: true,
       },
     });
+    const creators = await prisma.user.findMany({
+      where: { id: { in: Array.from(new Set(broadcasts.map((b) => b.createdByUserId))) } },
+      select: { id: true, name: true, email: true },
+    });
+    const creatorById = new Map(creators.map((u) => [u.id, u.name?.trim() || u.email]));
     const deliveryStats = await prisma.message.groupBy({
       by: ["broadcastId", "deliveryStatus"],
       where: { broadcastId: { in: broadcasts.map((b) => b.id) } },
@@ -242,6 +251,8 @@ export async function CrmView({
       ctaUrl: b.ctaUrl,
       clickCount: b.clickCount,
       createdAt: b.createdAt,
+      completedAt: b.completedAt,
+      creatorName: creatorById.get(b.createdByUserId) ?? null,
     }));
   }
 
@@ -377,7 +388,7 @@ export async function CrmView({
             totalConversations={totalConversations}
           />
         )}
-        {tab === "broadcasts" && <BroadcastHistory broadcasts={broadcastsView} />}
+        {tab === "broadcasts" && <BroadcastHistory businessId={id} broadcasts={broadcastsView} />}
         {tab === "chat" && (
           <ConversationSplitView
             businessId={id}

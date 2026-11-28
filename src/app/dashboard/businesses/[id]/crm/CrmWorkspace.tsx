@@ -208,7 +208,7 @@ export function CrmWorkspace({
                 stageCounts={stageCounts}
                 totalConversations={totalConversations}
                 audience={{ ids: filtered.map((c) => c.id), label: audienceLabel }}
-                triggerLabel={`📢 Difusión a ${filtered.length}`}
+                triggerLabel={`Difusión a ${filtered.length}`}
                 triggerClassName="whitespace-nowrap rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover"
               />
             )}
