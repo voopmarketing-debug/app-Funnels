@@ -25,7 +25,7 @@ export function PipelineSwitcher({
         params.delete("conv");
         router.push(`${pathname}?${params.toString()}`);
       }}
-      className="rounded-md border border-border-strong bg-surface px-3 py-2 text-sm font-semibold text-ink outline-none focus:border-accent"
+      className="fl-select-key py-2 pl-3 text-xs font-semibold text-ink outline-none"
       title="Cambiar de embudo"
     >
       {pipelines.map((p) => (
