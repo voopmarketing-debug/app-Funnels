@@ -382,6 +382,13 @@ function NavLinks({
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-border px-3 pt-3">
+        {/* The floating button can be hidden; this always opens the assistant. */}
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fl-assistant-open"))} className="fl-nav-item">
+          <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center text-[15px] leading-none">
+            ✦
+          </span>
+          Asistente
+        </button>
         {isAgencyAdmin && (
           <Link href="/dashboard/novedades" className="fl-nav-item" data-active={isActive("/dashboard/novedades")}>
             <MegaphoneIcon />

@@ -45,7 +45,18 @@ export async function synthesizeVoiceNote(text: string): Promise<Buffer> {
  * the customer actually said — it would just see an empty message.
  */
 export async function transcribeVoiceNote(params: { bytes: Buffer; mimeType: string }): Promise<string | null> {
-  const extension = params.mimeType.includes("ogg") ? "ogg" : params.mimeType.includes("mpeg") ? "mp3" : "bin";
+  const mime = params.mimeType.toLowerCase();
+  const extension = mime.includes("ogg")
+    ? "ogg"
+    : mime.includes("webm")
+      ? "webm"
+      : mime.includes("mp4") || mime.includes("m4a") || mime.includes("aac")
+        ? "m4a"
+        : mime.includes("wav")
+          ? "wav"
+          : mime.includes("mpeg") || mime.includes("mp3")
+            ? "mp3"
+            : "bin";
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(params.bytes)], { type: params.mimeType }), `voice-note.${extension}`);
   form.append("model", "whisper-1");

@@ -9,6 +9,8 @@ import { accessibleBusinesses, contextNote, runAssistant } from "@/lib/assistant
 import { READ_TOOL_LABELS, isProposeTool, type ProposalPreview } from "@/lib/assistant/tools";
 import { executeProposal } from "@/lib/assistant/apply";
 import { AGENCY_SCOPE, type ChatScope } from "@/lib/assistant/scope";
+import { withAiUsage } from "@/lib/aiUsage";
+import { transcribeVoiceNote } from "@/lib/tts";
 
 // Server actions behind the Asistente Funnels chat (components/assistant).
 
@@ -164,6 +166,47 @@ export async function sendAssistantMessage(input: {
   await prisma.assistantThread.update({ where: { id: thread.id }, data: { messages: messages as unknown as object[] } });
   const view = await viewOf(thread.id, uid);
   return error ? { ok: false, error, view } : { ok: true, view };
+}
+
+/**
+ * Turns a voice note spoken to the assistant into text (Whisper), which the chat then sends like a typed message.
+ * Same idea as ChatGPT or Claude's voice input; what the assistant proposes still waits for «Aplicar».
+ */
+export async function transcribeAssistantAudio(formData: FormData): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
+  const uid = await userId();
+  const file = formData.get("audio");
+  if (!(file instanceof File) || file.size === 0) return { ok: false, error: "No se escuchó nada. Intenta de nuevo." };
+  if (file.size > 8 * 1024 * 1024) return { ok: false, error: "La grabación es muy larga. Máximo 2 minutos." };
+
+  const isAgency = await isAgencyAdmin(uid);
+  const limitKey = `assistant-voice:${uid}`;
+  const limit = isAgency ? 100 : 30;
+  if (await isRateLimited(limitKey, limit, DAY_MS)) return { ok: false, error: `Llegaste al límite de ${limit} notas de voz por hoy. Puedes escribir.` };
+
+  const businesses = await accessibleBusinesses(uid);
+  const scope = String(formData.get("scope") ?? "");
+  const business = businesses.find((b) => b.id === scope) ?? null;
+  if (business && !isAgency) {
+    try {
+      await requireActiveAccount(uid, business.id);
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Tu cuenta no puede usar el asistente ahora." };
+    }
+  }
+  const chargeBusinessId = business?.id ?? businesses.find((b) => b.role === "OWNER")?.id ?? businesses[0]?.id ?? null;
+
+  let text: string | null = null;
+  try {
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const transcribe = () => transcribeVoiceNote({ bytes, mimeType: file.type || "audio/webm" });
+    text = chargeBusinessId ? await withAiUsage(chargeBusinessId, "VOICE_IN", transcribe) : await transcribe();
+  } catch (err) {
+    console.error("[assistant] transcription failed", err);
+    return { ok: false, error: "No pude entender el audio ahora. Intenta de nuevo o escribe tu mensaje." };
+  }
+  await recordRateLimitEvent(limitKey);
+  if (!text) return { ok: false, error: "No te alcancé a escuchar. Acércate al micrófono e intenta de nuevo." };
+  return { ok: true, text: text.slice(0, MAX_INPUT_CHARS) };
 }
 
 export async function getAssistantThread(threadId: string): Promise<ChatView | null> {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   applyAssistantAction,
@@ -9,6 +9,7 @@ import {
   getAssistantThread,
   listAssistantThreads,
   sendAssistantMessage,
+  transcribeAssistantAudio,
   type ChatAction,
   type ChatItem,
   type ChatView,
@@ -20,9 +21,11 @@ import { AGENCY_SCOPE } from "@/lib/assistant/scope";
 //   window.dispatchEvent(new CustomEvent("fl-assistant-open", { detail: { text } }))
 
 export const ASSISTANT_OPEN_EVENT = "fl-assistant-open";
-// Last conversation per scope, and the scope picked last (per browser).
-const threadKey = (scope: string) => `fl-assistant-thread:${scope}`;
+// The scope picked last (per browser). A conversation is NOT restored on its own: each visit starts clean, and the
+// clock button lists the earlier ones.
 const SCOPE_KEY = "fl-assistant-scope";
+// Whether the floating button is hidden (it can cover parts of a screen); the sidebar's «Asistente» always opens the chat.
+const HIDDEN_KEY = "fl-assistant-hidden";
 
 const AGENCY_SUGGESTIONS = [
   "¿Quiénes están en prueba gratis y cuándo les cobran?",
@@ -79,6 +82,28 @@ const write = (k: string, v: string | null) => {
     // Storage blocked: the chat just starts fresh next time.
   }
 };
+
+const hiddenListeners = new Set<() => void>();
+function subscribeHidden(onChange: () => void) {
+  hiddenListeners.add(onChange);
+  const onStorage = (e: StorageEvent) => e.key === HIDDEN_KEY && onChange();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    hiddenListeners.delete(onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+const getHidden = () => read(HIDDEN_KEY) === "1";
+// On the server the button is left out; it appears after load unless it was hidden.
+const getHiddenOnServer = () => true;
+function setHidden(hidden: boolean) {
+  write(HIDDEN_KEY, hidden ? "1" : null);
+  hiddenListeners.forEach((l) => l());
+}
+
+function formatClock(totalSeconds: number): string {
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+}
 
 // ---- Minimal, safe Markdown (bold, lists, paragraphs) for the replies ----
 
@@ -276,6 +301,16 @@ export function AssistantChat() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const { businessId, pageLabel } = pageContext(pathname);
+  const hidden = useSyncExternalStore(subscribeHidden, getHidden, getHiddenOnServer);
+
+  // Voice: record, turn it into text on the server and send it like a typed message.
+  const [rec, setRec] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const discardRef = useRef(false);
+  const sendRef = useRef<(text: string) => void>(() => {});
 
   const valid = useCallback(
     (s: string | null | undefined): s is string => !!s && !!ctx && (s === AGENCY_SCOPE ? ctx.isAgency : ctx.businesses.some((b) => b.id === s)),
@@ -309,20 +344,6 @@ export function AssistantChat() {
     [pathname],
   );
 
-  const loadThread = useCallback(
-    (id: string, forScope: string | null) => {
-      start(async () => {
-        const v = await getAssistantThread(id).catch(() => null);
-        const key = v?.scope ?? forScope;
-        if (!key) return;
-        setViews((all) => ({ ...all, [key]: v }));
-        if (v) write(threadKey(v.scope), v.threadId);
-        else write(threadKey(key), null);
-      });
-    },
-    [],
-  );
-
   const send = useCallback(
     (raw: string) => {
       const body = raw.trim();
@@ -345,13 +366,98 @@ export function AssistantChat() {
         if (res.view) {
           const v = res.view;
           setViews((all) => ({ ...all, [v.scope]: v }));
-          write(threadKey(v.scope), v.threadId);
         }
         if (!res.ok) setError(res.error);
       });
     },
     [pageLabel, pending, scope, view?.threadId],
   );
+
+  useEffect(() => {
+    sendRef.current = send;
+  });
+
+  const MAX_RECORDING_SECONDS = 120;
+
+  function stopTimer() {
+    if (recTimerRef.current) clearInterval(recTimerRef.current);
+    recTimerRef.current = null;
+  }
+
+  function cancelRecording() {
+    discardRef.current = true;
+    stopTimer();
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    else setRec("idle");
+  }
+
+  function stopRecording() {
+    stopTimer();
+    if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+  }
+
+  async function startRecording() {
+    if (!scope || pending || rec !== "idle") return;
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      chunksRef.current = [];
+      discardRef.current = false;
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (discardRef.current || chunksRef.current.length === 0) {
+          discardRef.current = false;
+          setRec("idle");
+          return;
+        }
+        setRec("transcribing");
+        const type = recorder.mimeType || "audio/webm";
+        const form = new FormData();
+        form.set("audio", new File(chunksRef.current, "nota-de-voz", { type }));
+        form.set("scope", scope);
+        const res = await transcribeAssistantAudio(form).catch(() => ({ ok: false as const, error: "No hubo conexión. Intenta de nuevo." }));
+        setRec("idle");
+        if (res.ok) sendRef.current(res.text);
+        else setError(res.error);
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRec("recording");
+      setRecSeconds(0);
+      const startedAt = Date.now();
+      recTimerRef.current = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+        setRecSeconds(elapsed);
+        if (elapsed >= MAX_RECORDING_SECONDS) stopRecording();
+      }, 500);
+    } catch {
+      setError("No se pudo usar el micrófono. Revisa el permiso del navegador.");
+    }
+  }
+
+  // Leaving while recording throws the recording away.
+  useEffect(
+    () => () => {
+      discardRef.current = true;
+      if (recTimerRef.current) clearInterval(recTimerRef.current);
+      if (recorderRef.current && recorderRef.current.state !== "inactive") recorderRef.current.stop();
+    },
+    [],
+  );
+
+  function closePanel() {
+    if (recorderRef.current && recorderRef.current.state === "recording") cancelRecording();
+    setOpen(false);
+  }
+  const closeRef = useRef(closePanel);
+  useEffect(() => {
+    closeRef.current = closePanel;
+  });
 
   // Open from anywhere (e.g. the agent's prompt editor), optionally with a question.
   useEffect(() => {
@@ -373,20 +479,13 @@ export function AssistantChat() {
       .catch(() => setCtx({ isAgency: false, businesses: [] }));
   }, [open, ctx]);
 
-  // Pick up the last conversation of this business the first time it's shown.
-  useEffect(() => {
-    if (!open || !scope || scope in views) return;
-    const saved = read(threadKey(scope));
-    if (saved) loadThread(saved, scope);
-  }, [open, scope, views, loadThread]);
-
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [view?.items.length, pending, open, scope]);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
@@ -407,23 +506,34 @@ export function AssistantChat() {
 
   return (
     <>
-      {!open && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-            setTimeout(() => inputRef.current?.focus(), 50);
-          }}
-          aria-label="Abrir el Asistente Funnels"
-          className={`fl-raised fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-40 items-center gap-2 rounded-full bg-surface p-2.5 text-sm font-semibold text-ink shadow-lg transition hover:-translate-y-0.5 md:bottom-6 md:right-6 md:px-4 md:py-3 ${
-            chatOpenOnPhone ? "hidden md:flex" : "flex"
-          }`}
-        >
-          <span className="fl-ai-badge flex h-8 w-8 items-center justify-center rounded-full text-base text-white md:h-7 md:w-7 md:text-sm" aria-hidden="true">
-            ✦
-          </span>
-          <span className="hidden md:inline">Asistente</span>
-        </button>
+      {!open && !hidden && (
+        <div className={`group fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-40 md:bottom-6 md:right-6 ${chatOpenOnPhone ? "hidden md:block" : ""}`}>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              setTimeout(() => inputRef.current?.focus(), 50);
+            }}
+            aria-label="Abrir el Asistente Funnels"
+            className="fl-raised flex items-center gap-2 rounded-full bg-surface p-2.5 text-sm font-semibold text-ink shadow-lg transition hover:-translate-y-0.5 md:px-4 md:py-3"
+          >
+            <span className="fl-ai-badge flex h-8 w-8 items-center justify-center rounded-full text-base text-white md:h-7 md:w-7 md:text-sm" aria-hidden="true">
+              ✦
+            </span>
+            <span className="hidden md:inline">Asistente</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setHidden(true)}
+            aria-label="Ocultar el botón del asistente"
+            title="Ocultar (lo abres desde «Asistente» en el menú)"
+            className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border-strong bg-surface text-ink-muted shadow transition hover:text-ink md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          >
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
       )}
 
       {open && (
@@ -476,7 +586,6 @@ export function AssistantChat() {
                 setViews((all) => ({ ...all, [scope]: null }));
                 setHistory(null);
                 setError(null);
-                write(threadKey(scope), null);
                 inputRef.current?.focus();
               }}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-40"
@@ -488,7 +597,7 @@ export function AssistantChat() {
             <button
               type="button"
               aria-label="Cerrar el asistente"
-              onClick={() => setOpen(false)}
+              onClick={closePanel}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-xl text-ink-muted transition hover:bg-surface-2 hover:text-ink"
             >
               ×
@@ -508,7 +617,6 @@ export function AssistantChat() {
                       const v = await getAssistantThread(h.id).catch(() => null);
                       if (!v) return;
                       setViews((all) => ({ ...all, [v.scope]: v }));
-                      write(threadKey(v.scope), v.threadId);
                       choose(v.scope);
                     });
                   }}
@@ -583,44 +691,91 @@ export function AssistantChat() {
             {error && <p className="rounded-lg bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
           </div>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(text);
-            }}
-            className="flex items-end gap-2 border-t border-border p-3"
-          >
-            <label htmlFor="assistant-input" className="sr-only">
-              Escribe tu mensaje al asistente
-            </label>
-            <textarea
-              id="assistant-input"
-              ref={inputRef}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  send(text);
-                }
+          {rec === "idle" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(text);
               }}
-              rows={1}
-              maxLength={4000}
-              disabled={!scope}
-              placeholder={scope ? "Escribe lo que necesitas" : "Elige una opción arriba"}
-              className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none disabled:opacity-60 md:text-sm"
-            />
-            <button
-              type="submit"
-              disabled={pending || !text.trim() || !scope}
-              aria-label="Enviar"
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+              className="flex items-end gap-2 border-t border-border p-3"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </button>
-          </form>
+              <label htmlFor="assistant-input" className="sr-only">
+                Escribe tu mensaje al asistente
+              </label>
+              <textarea
+                id="assistant-input"
+                ref={inputRef}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    send(text);
+                  }
+                }}
+                rows={1}
+                maxLength={4000}
+                disabled={!scope}
+                placeholder={scope ? "Escribe lo que necesitas" : "Elige una opción arriba"}
+                className="max-h-32 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none disabled:opacity-60 md:text-sm"
+              />
+              <button
+                type="button"
+                onClick={startRecording}
+                disabled={pending || !scope}
+                aria-label="Hablarle al asistente"
+                title="Hablarle al asistente (nota de voz)"
+                className="flex h-11 w-11 flex-none items-center justify-center rounded-xl border border-border text-ink-muted transition hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="h-5 w-5" aria-hidden="true">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+                </svg>
+              </button>
+              <button
+                type="submit"
+                disabled={pending || !text.trim() || !scope}
+                aria-label="Enviar"
+                className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </form>
+          ) : (
+            <div className="flex items-center gap-3 border-t border-border p-3" role="status">
+              {rec === "recording" ? (
+                <>
+                  <span className="relative flex h-2.5 w-2.5 flex-none">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-error opacity-75" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-error" />
+                  </span>
+                  <span className="text-sm font-semibold text-ink">Escuchándote</span>
+                  <span className="fl-mono text-xs text-ink-muted">{formatClock(recSeconds)}</span>
+                  <button type="button" onClick={cancelRecording} className="ml-auto text-sm font-medium text-ink-muted transition hover:text-error">
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={stopRecording}
+                    aria-label="Terminar y enviar"
+                    title="Terminar y enviar"
+                    className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent text-accent-ink transition hover:bg-accent-hover"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="fl-ai-badge h-2 w-2 animate-ping rounded-full" />
+                  <span className="text-sm text-ink-muted">Entendiendo tu nota de voz…</span>
+                </>
+              )}
+            </div>
+          )}
         </section>
       )}
     </>
