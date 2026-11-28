@@ -976,6 +976,31 @@ export async function updateConversationStage(
   revalidatePath(`/dashboard/businesses/${businessId}/conversations/${conversationId}`);
 }
 
+/**
+ * Moves several contacts to one stage (of any funnel of the business) in a single step: the "Mover a…" of the list.
+ * Same rules as moving one: the stage must belong to this business, and each real move starts its flows.
+ */
+export async function moveConversationsToStage(businessId: string, conversationIds: string[], stageId: string): Promise<{ moved: number }> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+
+  const ids = Array.from(new Set(conversationIds)).slice(0, 500);
+  if (ids.length === 0) return { moved: 0 };
+  const stage = await prisma.pipelineStage.findFirst({ where: { id: stageId, businessId } });
+  if (!stage) throw new Error("Invalid stage");
+
+  const before = await prisma.conversation.findMany({ where: { id: { in: ids }, businessId }, select: { id: true, stageId: true } });
+  const toMove = before.filter((c) => c.stageId !== stageId);
+  if (toMove.length > 0) {
+    await prisma.conversation.updateMany({ where: { id: { in: toMove.map((c) => c.id) }, businessId }, data: { stageId } });
+    for (const c of toMove) fireFlowEventInBackground({ businessId, conversationId: c.id, event: { type: "stage_changed", stageId } });
+  }
+
+  revalidatePath(`/dashboard/businesses/${businessId}`);
+  return { moved: toMove.length };
+}
+
 /** Updates the lead detail panel's freeform fields — each one is optional so a caller can patch just one. */
 export async function updateConversationDetails(
   businessId: string,

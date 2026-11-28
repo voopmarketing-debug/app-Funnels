@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { stageStyle } from "@/lib/crmStages";
+import type { PipelineOption } from "@/lib/crmPipelines";
 import { CrmBoard, type CrmStage, type CrmConversation } from "../CrmBoard";
 import { ContactsTable } from "../ContactsTable";
 import { BroadcastDialog } from "./BroadcastDialog";
@@ -58,6 +59,8 @@ export function CrmWorkspace({
   view,
   businessId,
   stages,
+  pipelines,
+  currentPipelineId,
   conversations,
   templates,
   stageCounts,
@@ -66,6 +69,8 @@ export function CrmWorkspace({
   view: "board" | "list";
   businessId: string;
   stages: CrmStage[];
+  pipelines: PipelineOption[];
+  currentPipelineId: string;
   conversations: CrmConversation[];
   templates: { id: string; name: string; bodyText: string }[];
   stageCounts: Record<string, number>;
@@ -350,9 +355,9 @@ export function CrmWorkspace({
       )}
 
       {view === "board" ? (
-        <CrmBoard businessId={businessId} stages={stages} conversations={filtered} />
+        <CrmBoard businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
       ) : (
-        <ContactsTable businessId={businessId} stages={stages} conversations={filtered} />
+        <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
       )}
     </div>
   );

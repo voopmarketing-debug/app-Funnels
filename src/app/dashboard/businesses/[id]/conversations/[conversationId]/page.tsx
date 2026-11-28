@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isReplyWindowOpen } from "@/lib/messageWindow";
+import type { PipelineOption } from "@/lib/crmPipelines";
 import { ConversationThread } from "../../ConversationThread";
 import { LeadDetailPanel } from "../../LeadDetailPanel";
 
@@ -30,7 +31,7 @@ export default async function ConversationPage({
     prisma.pipelineStage.findMany({
       where: { businessId: id },
       orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }],
-      include: { pipeline: { select: { name: true } } },
+      include: { pipeline: { select: { name: true, isDefault: true } } },
     }),
     prisma.messageTemplate.findMany({
       where: { businessId: id, status: "APPROVED" },
@@ -41,7 +42,13 @@ export default async function ConversationPage({
   // Every stage across every embudo (funnel) this business has — grouped by
   // embudo in the dropdown (see StageSelector) since two different embudos
   // can have same-named stages (e.g. both have "Nuevo").
-  const stages = stagesRaw.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }));
+  const pipelineMap = new Map<string, PipelineOption>();
+  for (const s of stagesRaw) {
+    const p = pipelineMap.get(s.pipelineId) ?? { id: s.pipelineId, name: s.pipeline.name, isDefault: s.pipeline.isDefault, stages: [] };
+    p.stages.push({ id: s.id, name: s.name, position: s.position });
+    pipelineMap.set(s.pipelineId, p);
+  }
+  const pipelines = Array.from(pipelineMap.values());
   const current = stagesRaw.find((s) => s.id === conversation.stageId);
   const sameFunnel = current ? stagesRaw.filter((s) => s.pipelineId === current.pipelineId) : [];
   const stageProgress = current
@@ -66,7 +73,7 @@ export default async function ConversationPage({
           aiPaused={conversation.aiPaused}
           needsHuman={!!conversation.needsHumanAt}
           stageId={conversation.stageId}
-          stages={stages}
+          pipelines={pipelines}
           messages={conversation.messages}
           templates={approvedTemplates}
           windowOpen={isReplyWindowOpen(conversation.messages)}

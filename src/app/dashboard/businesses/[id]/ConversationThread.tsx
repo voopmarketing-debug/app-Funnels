@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ManualMessageForm } from "./conversations/[conversationId]/ManualMessageForm";
+import type { PipelineOption } from "@/lib/crmPipelines";
 import { StageSelector } from "./conversations/[conversationId]/StageSelector";
 import { SaleButton } from "./SaleDialog";
 import { AiPauseButton, HumanAttentionBanner } from "./conversations/[conversationId]/AiPauseButton";
@@ -99,7 +100,7 @@ export function ConversationThread({
   aiPaused,
   needsHuman = false,
   stageId,
-  stages,
+  pipelines,
   messages,
   templates,
   windowOpen,
@@ -115,7 +116,7 @@ export function ConversationThread({
   // The customer sent something the AI couldn't read (Conversation.needsHumanAt).
   needsHuman?: boolean;
   stageId: string;
-  stages: { id: string; name: string; pipelineName?: string }[];
+  pipelines: PipelineOption[];
   messages: ThreadMessage[];
   templates: { id: string; name: string; bodyText: string }[];
   windowOpen: boolean;
@@ -168,7 +169,7 @@ export function ConversationThread({
         </div>
         <ThreadActions>
           <TemplateSendButton businessId={businessId} conversationId={conversationId} templates={templates} windowOpen={windowOpen} />
-          <StageSelector businessId={businessId} conversationId={conversationId} stageId={stageId} stages={stages} />
+          <StageSelector businessId={businessId} conversationId={conversationId} stageId={stageId} pipelines={pipelines} />
           {/* Phones don't get the lead panel (desktop-only third column), so
               the contact's name/email and sales are handled from here instead. */}
           <div className="flex flex-none gap-2 md:hidden">

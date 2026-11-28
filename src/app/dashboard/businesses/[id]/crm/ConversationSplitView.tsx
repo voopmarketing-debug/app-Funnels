@@ -2,6 +2,7 @@ import { ConversationThread } from "../ConversationThread";
 import { LeadDetailPanel } from "../LeadDetailPanel";
 import { ConversationList } from "./ConversationList";
 import type { CrmStage, CrmConversation } from "../CrmBoard";
+import type { PipelineOption } from "@/lib/crmPipelines";
 
 // WhatsApp-Web-style split inbox: every conversation on the left, the
 // selected one's full thread on the right. Selection is a URL param
@@ -11,6 +12,7 @@ export function ConversationSplitView({
   businessId,
   businessName,
   stages,
+  pipelines,
   conversations,
   selectedConversationId,
   selectedConversation,
@@ -19,6 +21,7 @@ export function ConversationSplitView({
   businessId: string;
   businessName: string;
   stages: CrmStage[];
+  pipelines: PipelineOption[];
   conversations: CrmConversation[];
   selectedConversationId: string | null;
   templates: { id: string; name: string; bodyText: string }[];
@@ -90,7 +93,7 @@ export function ConversationSplitView({
             aiPaused={selectedConversation.aiPaused}
             needsHuman={selectedConversation.needsHuman}
             stageId={selectedConversation.stageId}
-            stages={stages}
+            pipelines={pipelines}
             messages={selectedConversation.messages}
             templates={templates}
             windowOpen={selectedConversation.windowOpen}

@@ -107,6 +107,13 @@ export async function CrmView({
     prisma.conversation.count({ where: { businessId: id } }),
   ]);
   const stages = selectedPipeline.stages;
+  // Every embudo with its stages, so a contact can be moved to any of them.
+  const pipelineOptions = allPipelines.map((p) => ({
+    id: p.id,
+    name: p.name,
+    isDefault: p.isDefault,
+    stages: p.stages.map((s) => ({ id: s.id, name: s.name, position: s.position })),
+  }));
   const stageCountMap = Object.fromEntries(stageCounts.map((s) => [s.stageId, s._count._all]));
 
   // WhatsApp-style unread badge: count each conversation's CUSTOMER
@@ -362,6 +369,8 @@ export async function CrmView({
             view={tab}
             businessId={id}
             stages={stages}
+            pipelines={pipelineOptions}
+            currentPipelineId={selectedPipeline.id}
             conversations={conversationSummaries}
             templates={approvedTemplates}
             stageCounts={stageCountMap}
@@ -374,6 +383,7 @@ export async function CrmView({
             businessId={id}
             businessName={business.name}
             stages={stages}
+            pipelines={pipelineOptions}
             conversations={conversationSummaries}
             selectedConversationId={conv ?? null}
             selectedConversation={selectedConversation}

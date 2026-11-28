@@ -1,14 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { updateConversationStage } from "@/lib/actions";
 import { stageStyle } from "@/lib/crmStages";
 import { contactInitial, contactLabel } from "@/lib/contactDisplay";
 import { previewText, useListTimeFormatter } from "./crm/crmDisplay";
-import { isWonStageName } from "@/lib/sales";
-import { SaleDialog } from "./SaleDialog";
+import type { PipelineOption } from "@/lib/crmPipelines";
+import { StagePicker } from "./StagePicker";
+import { useStageMove } from "./useStageMove";
 
 export type CrmStage = { id: string; name: string; position: number };
 
@@ -34,32 +33,34 @@ export function CrmBoard({
   businessId,
   stages,
   conversations,
+  pipelines,
+  currentPipelineId,
 }: {
   businessId: string;
   stages: CrmStage[];
   conversations: CrmConversation[];
+  pipelines: PipelineOption[];
+  currentPipelineId: string;
 }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
   // Optimistic stage per card, so a dropped card lands instantly instead of
   // jumping back until the server refresh arrives.
   const [movedTo, setMovedTo] = useState<Record<string, string>>({});
   const formatTime = useListTimeFormatter();
-  // A card dropped on a "Ganado"-type column offers to register the sale.
-  const [wonDrop, setWonDrop] = useState<{ conversationId: string; stageName: string } | null>(null);
-
-  function moveToStage(conversationId: string, newStageId: string) {
-    const previous = movedTo[conversationId] ?? conversations.find((c) => c.id === conversationId)?.stageId;
-    setMovedTo((prev) => ({ ...prev, [conversationId]: newStageId }));
-    startTransition(async () => {
-      await updateConversationStage(businessId, conversationId, newStageId);
-      router.refresh();
+  const onOptimistic = useCallback((id: string, stageId: string | null) => {
+    setMovedTo((prev) => {
+      const next = { ...prev };
+      if (stageId) next[id] = stageId;
+      else delete next[id];
+      return next;
     });
-    const stage = stages.find((s) => s.id === newStageId);
-    if (stage && previous !== newStageId && isWonStageName(stage.name)) setWonDrop({ conversationId, stageName: stage.name });
-  }
+  }, []);
+  const { move, pending: isPending, overlay } = useStageMove({ businessId, pipelines, currentPipelineId, onOptimistic });
+  const moveToStage = (conversationId: string, newStageId: string) => {
+    const from = movedTo[conversationId] ?? conversations.find((c) => c.id === conversationId)?.stageId;
+    if (from !== newStageId) move(conversationId, newStageId, from);
+  };
 
   const stageOf = (c: CrmConversation) => movedTo[c.id] ?? c.stageId;
 
@@ -161,29 +162,19 @@ export function CrmBoard({
                           )}
                         </div>
                       </div>
-                      {/* Moving without drag & drop (phones, keyboards): an icon
-                          with an invisible native select laid over it. */}
-                      <label
-                        title="Mover a otra etapa"
-                        className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-ink-faint transition hover:bg-surface-2 hover:text-ink md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100"
+                      {/* Moving without drag & drop (phones, keyboards) and to another embudo. */}
+                      <StagePicker
+                        pipelines={pipelines}
+                        currentStageId={stageOf(c)}
+                        onPick={(stageId) => moveToStage(c.id, stageId)}
+                        disabled={isPending}
+                        title={`Mover ${contactLabel(c.customerName, c.customerPhone)} a otra etapa o embudo`}
+                        className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-ink-faint transition hover:bg-surface-2 hover:text-ink md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
                           <path d="M7 7h11l-3-3M17 17H6l3 3" />
                         </svg>
-                        <select
-                          value={stageOf(c)}
-                          disabled={isPending}
-                          onChange={(e) => moveToStage(c.id, e.target.value)}
-                          aria-label={`Mover ${contactLabel(c.customerName, c.customerPhone)} a otra etapa`}
-                          className="absolute inset-0 cursor-pointer opacity-0"
-                        >
-                          {stages.map((opt) => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      </StagePicker>
                     </article>
                   );
                 })}
@@ -198,16 +189,7 @@ export function CrmBoard({
           );
         })}
       </div>
-      {wonDrop && (
-        <SaleDialog
-          key={wonDrop.conversationId}
-          businessId={businessId}
-          conversationId={wonDrop.conversationId}
-          open
-          onClose={() => setWonDrop(null)}
-          reason={`Lo pasaste a "${wonDrop.stageName}". ¿Cuánto compró? Así queda en tus KPIs de ventas.`}
-        />
-      )}
+      {overlay}
     </>
   );
 }
