@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -33,17 +32,7 @@ export default async function TemplatesPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← {membership.business.name}
-        </Link>
-        <h1 className="mt-1 text-xl font-bold">Plantillas de mensaje</h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-          Meta solo permite mandar mensajes libres a quien te escribió en las últimas 24 horas. Para llegarle a todo
-          el pipeline en una difusión (incluyendo contactos "fríos"), el mensaje tiene que ser una plantilla
-          aprobada por Meta — la aprobación puede tardar desde minutos hasta 1-2 días, y no depende de nosotros.
-        </p>
-      </div>
+      <h1 className="text-xl font-bold">Plantillas</h1>
 
       <AutoBookingLinkCard
         businessId={id}

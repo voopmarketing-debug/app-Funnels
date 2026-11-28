@@ -38,13 +38,11 @@ export function AutoBookingLinkCard({
   }
 
   return (
-    <div className="fl-card space-y-3 p-4">
+    <div className="rounded-xl border border-border bg-surface space-y-3 p-4">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-ink">Enviar el enlace de agenda automáticamente</h2>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            A quien dejó sus datos en tu página y <strong className="text-ink">no agendó en 24 horas</strong>, le enviamos <strong className="text-ink">una sola vez</strong> el enlace de tu agenda con la plantilla <span className="fl-mono">link_agendamiento</span>.
-          </p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-muted">Una sola vez a quien dejó sus datos y no agendó en 24 h (de 9 a. m. a 7 p. m., máx. 30 al día).</p>
         </div>
         <button
           type="button"
@@ -58,12 +56,6 @@ export function AutoBookingLinkCard({
           <span className={`absolute top-0.5 h-5.5 w-5.5 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
         </button>
       </div>
-
-      <ul className="space-y-1 text-[13px] text-ink-muted">
-        <li>✓ Solo entre las 9 a. m. y las 7 p. m. de tu agenda.</li>
-        <li>✓ No se envía a quien ya agendó, ya te escribió o ya está siendo atendido por una persona.</li>
-        <li>✓ Máximo 30 mensajes por día.</li>
-      </ul>
 
       {on && !hasAgendaPage && <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm text-ink">Falta una página de agenda: sin ella no hay enlace que enviar. Crea una en <strong>Sitio web</strong>.</p>}
       {on && hasAgendaPage && !templateReady && (
