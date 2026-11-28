@@ -1,7 +1,7 @@
-import type { InstagramAudience, SocialPost } from "@/lib/metaSocial";
+import type { SocialPost } from "@/lib/metaSocial";
 import { formatPerformance, organicHighlights, readOrganicVideos } from "@/lib/contentKpis";
 import { shortDateTime } from "./format";
-import { BarList, Note, ToneList, type BarRow } from "./kpiParts";
+import { BarList, ToneList, type BarRow } from "./kpiParts";
 import { ChartCard, Section, dec, fmt } from "./ui";
 
 // Métricas, under "Tu contenido": what kind of content works and why (formats,
@@ -11,7 +11,6 @@ import { ChartCard, Section, dec, fmt } from "./ui";
 
 const NETWORK_LABEL = { facebook: "Facebook", instagram: "Instagram" } as const;
 const VERSUS = { above: { text: "Retiene más que tus otros videos", tone: "good" }, similar: { text: "Retiene como tus otros videos", tone: "warn" }, below: { text: "Retiene menos que tus otros videos", tone: "bad" } } as const;
-const BASIS = { reached: "las personas que ven tu contenido", engaged: "las personas que interactúan con tu contenido", followers: "tus seguidores" } as const;
 
 export function OrganicInsights({ posts }: { posts: SocialPost[] }) {
   if (posts.length === 0) return null;
@@ -32,7 +31,7 @@ export function OrganicInsights({ posts }: { posts: SocialPost[] }) {
   }));
 
   return (
-    <Section title="Qué contenido funciona y por qué" subtitle="Compara tus publicaciones entre sí para saber qué repetir y qué dejar de hacer.">
+    <Section title="Qué contenido funciona">
       {highlights.length > 0 && (
         <div className="fl-card-hero space-y-3 p-5">
           <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Lo primero que haría</p>
@@ -42,7 +41,7 @@ export function OrganicInsights({ posts }: { posts: SocialPost[] }) {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {formatRows.length > 0 && (
-          <ChartCard title="Reacción por tipo de publicación" subtitle="De cada 100 veces que se vio, cuántas veces alguien reaccionó (me gusta, comentarios, guardados, compartidos).">
+          <ChartCard title="Reacción por tipo de publicación">
             <BarList rows={formatRows} color="var(--series-ig)" />
           </ChartCard>
         )}
@@ -50,7 +49,7 @@ export function OrganicInsights({ posts }: { posts: SocialPost[] }) {
         {videos.length > 0 && (
           <ChartCard
             title="Cuánto ve la gente tus videos"
-            subtitle={medianWatch != null ? `Tiempo promedio que se ve cada video. Tu promedio es ${dec(medianWatch, 1)} segundos.` : "Tiempo promedio que se ve cada video."}
+            subtitle={medianWatch != null ? `Promedio: ${dec(medianWatch, 1)} segundos por video` : undefined}
           >
             <ul className="space-y-4">
               {videos.slice(0, 5).map(({ post, watchSeconds, versus, savesPer1000, sharesPer1000, tips }) => (
@@ -85,36 +84,6 @@ export function OrganicInsights({ posts }: { posts: SocialPost[] }) {
         )}
       </div>
 
-      <Note>
-        Para videos publicados sin pagar, Meta solo informa cuánto tiempo se ven en promedio, el alcance, los guardados y los compartidos. No entrega el gancho de 3 segundos ni el porcentaje del video que se vio: eso sí aparece en tus anuncios en video, en la pestaña Anuncios.
-      </Note>
-    </Section>
-  );
-}
-
-const PCT = (value: number, total: number) => (total > 0 ? (value / total) * 100 : 0);
-
-function AudienceBars({ title, subtitle, buckets }: { title: string; subtitle: string; buckets: { label: string; value: number }[] }) {
-  if (buckets.length === 0) return null;
-  const total = buckets.reduce((a, b) => a + b.value, 0);
-  const rows: BarRow[] = buckets.map((b) => ({ key: b.label, label: b.label, pct: PCT(b.value, total), value: `${Math.round(PCT(b.value, total))}%`, note: fmt(b.value) }));
-  return (
-    <ChartCard title={title} subtitle={subtitle}>
-      <BarList rows={rows} color="var(--series-ig)" />
-    </ChartCard>
-  );
-}
-
-export function AudienceSection({ audience }: { audience: InstagramAudience | null }) {
-  if (!audience) return null;
-  return (
-    <Section title="¿Quién ve tu Instagram?" subtitle={`Edad, género y ciudades de ${BASIS[audience.basis]}, en los últimos 30 días. Sirve para decidir a quién le hablas y desde dónde publicas.`}>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <AudienceBars title="Por edad" subtitle="Qué parte de tu audiencia tiene cada edad." buckets={audience.age} />
-        <AudienceBars title="Por género" subtitle="Mujeres y hombres que te ven." buckets={audience.gender} />
-        <AudienceBars title="Ciudades principales" subtitle="De dónde viene tu audiencia." buckets={audience.cities} />
-      </div>
-      <Note>Instagram solo comparte estas cifras de cuentas con 100 seguidores o más y las agrupa, así que no muestra personas concretas. Si tu negocio es local, revisa que tus ciudades principales sean las que atiendes.</Note>
     </Section>
   );
 }

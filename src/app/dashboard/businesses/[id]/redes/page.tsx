@@ -6,74 +6,19 @@ import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { daysIn, listAdAccounts, listPages, type SocialPost } from "@/lib/metaSocial";
-import { getSocialDashboard, type NetworkSummary, type SectionResult } from "@/lib/socialDashboard";
+import { getSocialDashboard, type NetworkSummary } from "@/lib/socialDashboard";
 import { parseRange, todayInColombia, type DayRange } from "@/lib/socialRanges";
 import type { ContentDiagnosis } from "@/lib/contentDiagnosis";
-import { StatTile } from "../analytics/StatTile";
 import { AccountPicker, DisconnectButton, NetworkChart, RefreshButton } from "./controls";
+import { AudienceCard, BestPosts, Card, Change, EngagementCard, FollowersBanner, KpiTile, SummaryList } from "./DashboardParts";
+import { NetworkSwitch, type NetworkFilter } from "./NetworkSwitch";
 import { DateRangePicker } from "./DateRangePicker";
 import { RedesTabs } from "./RedesTabs";
 import { PostsTable } from "./tables";
 import { ContentDiagnosisPanel } from "./ContentDiagnosisPanel";
-import { AudienceSection, OrganicInsights } from "./OrganicInsights";
-import { shortDateTime } from "./format";
-import { EyeIcon, FacebookGlyph, GridIcon, HeartIcon, InstagramGlyph, PercentIcon } from "./icons";
-import { ChartCard, Delta, Section, SectionError, dec, fmt, previousText, type Status } from "./ui";
-
-const NETWORK = {
-  facebook: { label: "Facebook", tone: "facebook" as const, glyph: <FacebookGlyph /> },
-  instagram: { label: "Instagram", tone: "instagram" as const, glyph: <InstagramGlyph /> },
-};
-
-function NetworkTiles({ network, result, period }: { network: "facebook" | "instagram"; result: SectionResult<NetworkSummary>; period: string }) {
-  const meta = NETWORK[network];
-  if (!result.ok) {
-    return (
-      <div className="col-span-2 lg:col-span-3">
-        <SectionError error={`${meta.label}: ${result.error}`} />
-      </div>
-    );
-  }
-  const n = result.data;
-  const isIg = network === "instagram";
-  return (
-    <>
-      <StatTile
-        label={`Seguidores en ${meta.label}`}
-        hint="Personas que siguen tu cuenta hoy"
-        value={fmt(n.followers)}
-        sublabel={n.followersDelta != null ? `${n.followersDelta >= 0 ? "+" : ""}${fmt(n.followersDelta)} en el período` : undefined}
-        description={`Cuántas personas siguen tu ${isIg ? "cuenta de Instagram" : "página de Facebook"} hoy. El número pequeño es cuántos ganaste (o perdiste) en el período: seguidores nuevos menos los que dejaron de seguirte.`}
-        tone={meta.tone}
-        icon={meta.glyph}
-      />
-      <StatTile
-        label={isIg ? "Visualizaciones" : "Visualizaciones"}
-        hint="Veces que se vio tu contenido"
-        value={fmt(n.views)}
-        description={
-          isIg
-            ? "Cuántas veces se vieron tus publicaciones, reels e historias de Instagram, contando cada vez que alguien las vio (una persona puede sumar varias). Sirve para saber cuánto se está moviendo tu contenido."
-            : "Cuántas veces se vio el contenido de tu página de Facebook (publicaciones, fotos, videos), contando cada vez que apareció en pantalla."
-        }
-        tone={meta.tone}
-        icon={<EyeIcon />}
-      >
-        <Delta now={n.views} before={n.viewsPrev} period={period} />
-      </StatTile>
-      <StatTile
-        label="Interacciones"
-        hint="Reacciones, comentarios y compartidos"
-        value={fmt(n.engagement)}
-        description={`Todas las veces que alguien hizo algo con tu contenido: ${isIg ? "me gusta, comentarios, guardados y compartidos" : "reacciones, comentarios, compartidos y clics"}. Es la mejor señal de que tu contenido le interesa a tu audiencia, más que las visualizaciones.`}
-        tone={meta.tone}
-        icon={<HeartIcon />}
-      >
-        <Delta now={n.engagement} before={n.engagementPrev} period={period} />
-      </StatTile>
-    </>
-  );
-}
+import { OrganicInsights } from "./OrganicInsights";
+import { EyeIcon, GridIcon, HeartIcon, PercentIcon, UsersIcon } from "./icons";
+import { SectionError, dec, fmt } from "./ui";
 
 /** Day-over-day change of a running total: "new followers per day". */
 function dailyChange(series: Record<string, number>, days: string[]): Record<string, number | null> {
@@ -91,54 +36,6 @@ function engagementRate(posts: SocialPost[]): number | null {
   return views > 0 ? (withViews.reduce((a, p) => a + p.interactions, 0) / views) * 100 : null;
 }
 
-const rateStatus = (r: number | null): Status => (r == null ? "neutral" : r >= 3 ? "good" : r >= 1 ? "warning" : "critical");
-
-function TopPosts({ posts }: { posts: SocialPost[] }) {
-  const top = [...posts].sort((a, b) => b.interactions - a.interactions).slice(0, 3);
-  if (top.length === 0) return null;
-  return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-ink">Tus publicaciones que mejor funcionaron</h3>
-      <div className="grid gap-3 md:grid-cols-3">
-        {top.map((p, i) => (
-          <article key={p.id} className="fl-card flex min-w-0 gap-3 p-3">
-            <div className="relative flex-none">
-              {p.thumbnail ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={p.thumbnail} alt="" className="h-20 w-20 rounded-xl object-cover" loading="lazy" />
-              ) : (
-                <span className="flex h-20 w-20 items-center justify-center rounded-xl bg-surface-2 text-xs text-ink-faint">{p.type}</span>
-              )}
-              <span className="absolute -left-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">{i + 1}</span>
-            </div>
-            <div className="min-w-0 space-y-1">
-              <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                <span className="h-2 w-2 rounded-full" style={{ background: p.network === "facebook" ? "var(--series-fb)" : "var(--series-ig)" }} />
-                {p.network === "facebook" ? "Facebook" : "Instagram"} · {p.type} · {shortDateTime(p.publishedAt)}
-              </p>
-              <p className="line-clamp-2 text-sm text-ink">{p.text || <span className="text-ink-faint">Sin texto</span>}</p>
-              <p className="text-xs text-ink-muted">
-                <span className="font-semibold text-ink">{fmt(p.interactions)}</span> interacciones
-                {p.views != null && (
-                  <>
-                    {" "}
-                    · <span className="font-semibold text-ink">{fmt(p.views)}</span> visualizaciones
-                  </>
-                )}
-              </p>
-              {p.permalink && (
-                <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">
-                  Ver publicación
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function updatedLabel(iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   if (minutes < 1) return "Actualizado ahora";
@@ -152,20 +49,20 @@ async function Dashboard({
   range,
   canManage,
   initialDiagnosis,
+  red,
 }: {
   businessId: string;
   range: DayRange;
   canManage: boolean;
   initialDiagnosis: InitialDiagnosis;
+  red: NetworkFilter;
 }) {
   const data = await getSocialDashboard(businessId, range);
   if (data.throttled) {
     return (
-      <div className="fl-card space-y-2 p-5">
+      <div className="fl-card space-y-1 p-5">
         <h2 className="text-base font-semibold">Consultaste muchos periodos seguidos</h2>
-        <p className="text-sm text-ink-muted">
-          Para no agotar el límite de consultas que Meta da a tu página, espera unos minutos o vuelve a un periodo que ya hayas visto (esos abren al instante).
-        </p>
+        <p className="text-sm text-ink-muted">Espera unos minutos o vuelve a un periodo que ya viste.</p>
       </div>
     );
   }
@@ -173,7 +70,6 @@ async function Dashboard({
     return (
       <div className="fl-card-hero space-y-3 p-5">
         <h2 className="text-base font-semibold">Tu conexión con Facebook venció</h2>
-        <p className="text-sm text-ink-muted">Meta pide volver a iniciar sesión cada cierto tiempo o cuando cambias la contraseña. Reconecta y las métricas vuelven solas.</p>
         {canManage && (
           <a href={`/api/social/meta/connect?businessId=${businessId}`} className="inline-block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
             Reconectar con Facebook
@@ -183,112 +79,134 @@ async function Dashboard({
     );
   }
 
-  const period = previousText(range);
   const days = daysIn(data.range);
-  const networks = (["facebook", "instagram"] as const).filter((n) => data[n]);
-  const posts = data.posts?.ok ? data.posts.data : [];
-  const postInteractions = posts.reduce((a, p) => a + p.interactions, 0);
-  const postViews = posts.some((p) => p.views != null) ? posts.reduce((a, p) => a + (p.views ?? 0), 0) : null;
+  const available = (["facebook", "instagram"] as const).filter((n) => data[n]);
+  const networks = red === "todas" ? available : available.filter((n) => n === red);
+  const okNetworks = networks.filter((n) => data[n]!.ok);
+  const sums = (pick: (n: NetworkSummary) => number | null) => {
+    const vals = okNetworks.map((n) => pick((data[n] as { ok: true; data: NetworkSummary }).data)).filter((v): v is number => v != null);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+  const followers = sums((n) => n.followers);
+  const gained = sums((n) => n.followersDelta);
+  const views = sums((n) => n.views);
+  const viewsPrev = sums((n) => n.viewsPrev);
+  const engagement = sums((n) => n.engagement);
+  const engagementPrev = sums((n) => n.engagementPrev);
+  // Followers per day, all chosen networks together (only days every network has).
+  const combined = days
+    .map((day) => {
+      const vals = okNetworks.map((n) => (data[n] as { ok: true; data: NetworkSummary }).data.followersSeries[day]);
+      return vals.length > 0 && vals.every((v) => v != null) ? vals.reduce((a, b) => a + (b as number), 0) : null;
+    })
+    .filter((v): v is number => v != null);
+
+  const allPosts = data.posts?.ok ? data.posts.data : [];
+  const posts = allPosts.filter((p) => networks.includes(p.network));
   const rate = engagementRate(posts);
+  const showAudience = data.audience?.ok && data.audience.data && networks.includes("instagram") ? data.audience.data : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-5 md:space-y-6">
       <div className="flex justify-end">
         <RefreshButton businessId={businessId} updatedLabel={updatedLabel(data.fetchedAt)} />
       </div>
 
-      {networks.length > 0 && (
-        <Section title="Tu comunidad" subtitle="Cuánta gente te sigue, ve tu contenido e interactúa contigo. Toca ⓘ en cualquier tarjeta para ver qué significa.">
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
-            {networks.map((n) => (
-              <NetworkTiles key={n} network={n} result={data[n]!} period={period} />
-            ))}
+      {networks.map((n) => {
+        const r = data[n]!;
+        return r.ok ? null : <SectionError key={n} error={`${n === "facebook" ? "Facebook" : "Instagram"}: ${r.error}`} />;
+      })}
+
+      {okNetworks.length > 0 && (
+        <>
+          <FollowersBanner
+            total={followers}
+            gained={gained}
+            base={followers != null && gained != null ? followers - gained : null}
+            series={combined}
+            networks={okNetworks.map((n) => ({ label: n === "facebook" ? "Facebook" : "Instagram", value: (data[n] as { ok: true; data: NetworkSummary }).data.followers }))}
+          />
+
+          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+            <KpiTile label="Visualizaciones" value={fmt(views)} now={views} before={viewsPrev} tone="fb" icon={<EyeIcon />} hint="Veces que se vio tu contenido" />
+            <KpiTile label="Interacciones" value={fmt(engagement)} now={engagement} before={engagementPrev} tone="ig" icon={<HeartIcon />} hint="Reacciones, comentarios y compartidos" />
+            <KpiTile label="Publicaciones" value={fmt(data.posts?.ok ? posts.length : null)} tone="amber" icon={<GridIcon />} hint="Lo que publicaste en el período" />
+            <KpiTile label="Tasa de interacción" value={rate == null ? "—" : `${dec(rate, 1)}%`} tone="violet" icon={<PercentIcon />} hint="De cada 100 vistas, cuántas interactuaron" />
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ChartCard title="Seguidores nuevos por día" subtitle="Seguidores ganados menos los que dejaron de seguirte. Si sube, tu contenido está atrayendo gente nueva.">
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card title="Resumen">
+              <SummaryList
+                rows={[
+                  ...(okNetworks.length > 1
+                    ? okNetworks.map((n) => {
+                        const d = (data[n] as { ok: true; data: NetworkSummary }).data;
+                        return {
+                          label: n === "facebook" ? "Facebook" : "Instagram",
+                          value: fmt(d.followers),
+                          tone: n === "facebook" ? ("fb" as const) : ("ig" as const),
+                          icon: <UsersIcon />,
+                          change: d.followersDelta != null ? <span className="font-semibold tabular-nums" style={{ color: d.followersDelta >= 0 ? "var(--status-good)" : "var(--status-bad)" }}>{d.followersDelta >= 0 ? "+" : ""}{fmt(d.followersDelta)}</span> : null,
+                        };
+                      })
+                    : [
+                        {
+                          label: "Seguidores nuevos",
+                          value: gained == null ? "—" : `${gained >= 0 ? "+" : ""}${fmt(gained)}`,
+                          tone: "fb" as const,
+                          icon: <UsersIcon />,
+                          change: null,
+                        },
+                      ]),
+                  { label: "Visualizaciones", value: fmt(views), tone: "fb" as const, icon: <EyeIcon />, change: <Change now={views} before={viewsPrev} /> },
+                  { label: "Interacciones", value: fmt(engagement), tone: "ig" as const, icon: <HeartIcon />, change: <Change now={engagement} before={engagementPrev} /> },
+                  { label: "Publicaciones", value: fmt(data.posts?.ok ? posts.length : null), tone: "amber" as const, icon: <GridIcon />, change: null },
+                ]}
+              />
+            </Card>
+            <Card title="Seguidores nuevos por día">
               <NetworkChart
                 days={days}
                 label="Seguidores nuevos por día"
-                emptyText="Meta todavía no tiene el historial de seguidores"
-                series={networks.flatMap((n) => {
-                  const r = data[n]!;
-                  return r.ok ? [{ key: n, values: dailyChange(r.data.followersSeries, days) }] : [];
-                })}
+                emptyText="Meta todavía no tiene el historial"
+                series={okNetworks.map((n) => ({ key: n, values: dailyChange((data[n] as { ok: true; data: NetworkSummary }).data.followersSeries, days) }))}
               />
-            </ChartCard>
-            <ChartCard title="Alcance por día" subtitle="Facebook: veces que se vio tu contenido. Instagram: personas distintas que lo vieron. Los picos coinciden con lo que más gustó.">
+            </Card>
+            <Card title="Tasa de interacción">
+              {data.posts?.ok ? <EngagementCard rate={rate} posts={posts} /> : <p className="text-sm text-ink-muted">Sin datos</p>}
+            </Card>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Alcance por día">
               <NetworkChart
                 days={days}
                 label="Alcance por día"
-                series={networks.flatMap((n) => {
-                  const r = data[n]!;
-                  return r.ok && r.data.viewsSeries ? [{ key: n, values: r.data.viewsSeries }] : [];
+                series={okNetworks.flatMap((n) => {
+                  const d = (data[n] as { ok: true; data: NetworkSummary }).data;
+                  return d.viewsSeries ? [{ key: n, values: d.viewsSeries }] : [];
                 })}
               />
-            </ChartCard>
+            </Card>
+            <Card title="Mejores publicaciones">{data.posts?.ok ? <BestPosts posts={posts} /> : <p className="text-sm text-ink-muted">Sin datos</p>}</Card>
           </div>
-        </Section>
-      )}
 
-      {data.posts && (
-        <Section title="Tu contenido" subtitle="Lo que publicaste en el período, qué tanto gustó y qué hacer después.">
-          {data.posts.ok ? (
-            <>
-              <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-                <StatTile
-                  label="Publicaciones"
-                  hint="Lo que publicaste en el período"
-                  value={fmt(posts.length)}
-                  description="Cuántas publicaciones, reels y videos subiste a tu feed en el período (las historias no cuentan). Publicar seguido, 3 a 5 veces por semana, ayuda a que Meta muestre más tu contenido."
-                  tone="blue"
-                  icon={<GridIcon />}
-                />
-                <StatTile
-                  label="Visualizaciones"
-                  hint="Veces que se vieron tus publicaciones"
-                  value={fmt(postViews)}
-                  description="La suma de las veces que se vio cada una de tus publicaciones del período."
-                  tone="secondary"
-                  icon={<EyeIcon />}
-                />
-                <StatTile
-                  label="Interacciones"
-                  hint="Reacciones, comentarios, compartidos y guardados"
-                  value={fmt(postInteractions)}
-                  sublabel={posts.length ? `${fmt(postInteractions / posts.length)} por publicación` : undefined}
-                  description="Todo lo que la gente hizo con tus publicaciones: me gusta, reacciones, comentarios, compartidos y guardados. El número pequeño es el promedio por publicación."
-                  tone="amber"
-                  icon={<HeartIcon />}
-                />
-                <StatTile
-                  label="Tasa de interacción"
-                  hint="De cada 100 que lo vieron, cuántos interactuaron"
-                  value={rate == null ? "—" : `${dec(rate, 1)}%`}
-                  status={rateStatus(rate)}
-                  goal="Meta: 3% o más"
-                  description="Interacciones divididas entre visualizaciones. Mide qué tan interesante es tu contenido sin importar cuánta gente lo vio: es la métrica que más dice si vas por buen camino."
-                  tone="accent"
-                  icon={<PercentIcon />}
-                />
-              </div>
-              <TopPosts posts={posts} />
-            </>
-          ) : (
-            <SectionError error={data.posts.error} />
+          {showAudience && (
+            <Card title="Audiencia de Instagram">
+              <AudienceCard audience={showAudience} />
+            </Card>
           )}
-        </Section>
+        </>
       )}
 
       {data.posts?.ok && <OrganicInsights posts={posts} />}
-
-      {data.audience?.ok && <AudienceSection audience={data.audience.data} />}
 
       {data.posts && <ContentDiagnosisPanel businessId={businessId} initial={initialDiagnosis} />}
 
       {data.posts?.ok && posts.length > 0 && (
         <details className="group space-y-3">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-ink hover:border-accent">
-            Ver todas las publicaciones ({posts.length})
+            Todas las publicaciones ({posts.length})
             <span className="text-ink-muted transition group-open:rotate-180" aria-hidden="true">
               ⌄
             </span>
@@ -304,10 +222,7 @@ async function Dashboard({
           href={`/dashboard/businesses/${businessId}/redes/anuncios`}
           className="fl-card flex items-center justify-between gap-4 p-4 transition hover:border-accent md:p-5"
         >
-          <span className="min-w-0">
-            <span className="block text-base font-semibold text-ink">📣 Tus anuncios y campañas</span>
-            <span className="block text-sm text-ink-muted">Cuánto invertiste, qué te trajo cada campaña y qué hacer, con sus propias fechas.</span>
-          </span>
+          <span className="text-base font-semibold text-ink">Anuncios y campañas</span>
           <span className="flex-none rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">Ver anuncios →</span>
         </Link>
       )}
@@ -326,10 +241,11 @@ export default async function RedesPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ desde?: string; hasta?: string; choose?: string; error?: string }>;
+  searchParams: Promise<{ desde?: string; hasta?: string; choose?: string; error?: string; red?: string }>;
 }) {
   const { id } = await params;
-  const { desde, hasta, choose, error } = await searchParams;
+  const { desde, hasta, choose, error, red: redParam } = await searchParams;
+  const red: NetworkFilter = redParam === "facebook" || redParam === "instagram" ? redParam : "todas";
   const today = todayInColombia();
   const range = parseRange({ desde, hasta }, today);
 
@@ -371,15 +287,15 @@ export default async function RedesPage({
           ← {business.name}
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold">Redes sociales</h1>
-            <p className="mt-1 max-w-xl text-sm text-ink-muted">
-              Cómo le va a tu Facebook, tu Instagram y tus anuncios: qué funciona, qué no y qué hacer ahora.
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold">Redes sociales</h1>
           <RedesTabs businessId={id} active="metricas" />
         </div>
-        {hasSelection && <DateRangePicker value={range} today={today} />}
+        {hasSelection && (
+          <div className="flex flex-wrap items-center gap-3">
+            <DateRangePicker value={range} today={today} />
+            <NetworkSwitch value={red} available={[...(connection?.fbPageId ? (["facebook"] as const) : []), ...(connection?.igUserId ? (["instagram"] as const) : [])]} />
+          </div>
+        )}
         {connection && hasSelection && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {connection.fbPageName && (
@@ -440,8 +356,8 @@ export default async function RedesPage({
       ) : (
         <>
           {picker}
-          <Suspense key={`${range.since}:${range.until}`} fallback={<PageSkeleton />}>
-            <Dashboard businessId={id} range={range} canManage={canManage} initialDiagnosis={initialDiagnosis} />
+          <Suspense key={`${range.since}:${range.until}:${red}`} fallback={<PageSkeleton />}>
+            <Dashboard businessId={id} range={range} canManage={canManage} initialDiagnosis={initialDiagnosis} red={red} />
           </Suspense>
         </>
       )}

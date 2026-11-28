@@ -31,13 +31,13 @@ export function Delta({ now, before, invert = false, period }: { now: number | n
   );
 }
 
-export function Section({ title, subtitle, children, aside }: { title: string; subtitle: string; children: React.ReactNode; aside?: React.ReactNode }) {
+export function Section({ title, subtitle, children, aside }: { title: string; subtitle?: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-lg font-semibold text-ink">{title}</h2>
-          <p className="max-w-2xl text-sm text-ink-muted">{subtitle}</p>
+          {subtitle && <p className="max-w-2xl text-sm text-ink-muted">{subtitle}</p>}
         </div>
         {aside}
       </div>
@@ -61,11 +61,11 @@ export function SectionSkeleton({ title }: { title: string }) {
   );
 }
 
-export function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
+export function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
     <div className="fl-card min-w-0 p-4 md:p-5">
       <h3 className="text-sm font-semibold text-ink">{title}</h3>
-      <p className="mb-4 mt-0.5 text-xs text-ink-muted">{subtitle}</p>
+      {subtitle ? <p className="mb-4 mt-0.5 text-xs text-ink-muted">{subtitle}</p> : <div className="mb-3" />}
       {children}
     </div>
   );
