@@ -318,7 +318,7 @@ export async function CrmView({
     <div className={section === "conversaciones" ? "space-y-4 md:space-y-3" : "space-y-4 md:space-y-6"}>
       <CrmLivePoller businessId={id} />
       {/* Conversaciones on a computer: one slim row (title + pickers) so the chat gets the whole height, like an inbox. */}
-      <div className={hideChromeOnMobile}>
+      <div className={`${hideChromeOnMobile} ${section === "conversaciones" ? "md:hidden" : ""}`}>
         <Link href={`/dashboard/businesses/${id}`} className={`hidden text-sm text-ink-muted underline hover:text-ink ${section === "conversaciones" ? "" : "sm:inline"}`}>
           ← {business.name}
         </Link>
@@ -403,6 +403,14 @@ export async function CrmView({
             businessName={business.name}
             stages={stages}
             pipelines={pipelineOptions}
+            listHeader={
+              <>
+                <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="conversaciones" />
+                {allPipelines.length > 1 && (
+                  <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
+                )}
+              </>
+            }
             conversations={conversationSummaries}
             selectedConversationId={conv ?? null}
             selectedConversation={selectedConversation}

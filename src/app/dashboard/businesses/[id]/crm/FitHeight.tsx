@@ -7,7 +7,7 @@ import { useEffect, useRef, type ReactNode } from "react";
  * window and the page doesn't scroll — whatever sits above it (a banner, a one-row or two-row header). On a phone it
  * does nothing: the chat handles its own full-screen layout there.
  */
-export function FitHeight({ children, bottom = 24, className = "" }: { children: ReactNode; bottom?: number; className?: string }) {
+export function FitHeight({ children, bottom = 24, bleed = false, className = "" }: { children: ReactNode; bottom?: number; bleed?: boolean; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,6 +17,18 @@ export function FitHeight({ children, bottom = 24, className = "" }: { children:
     const fit = () => {
       if (!wide.matches) {
         el.style.height = "";
+        el.style.position = "";
+        el.style.inset = "";
+        el.style.zIndex = "";
+        return;
+      }
+      if (bleed) {
+        // Edge to edge: from the very top of the window to the bottom, right of the sidebar.
+        const left = document.querySelector("main")?.getBoundingClientRect().left ?? 0;
+        el.style.position = "fixed";
+        el.style.inset = `0 0 0 ${left}px`;
+        el.style.height = "";
+        el.style.zIndex = "41";
         return;
       }
       const top = el.getBoundingClientRect().top + window.scrollY;
@@ -30,7 +42,7 @@ export function FitHeight({ children, bottom = 24, className = "" }: { children:
       window.removeEventListener("resize", fit);
       observer.disconnect();
     };
-  }, [bottom]);
+  }, [bottom, bleed]);
 
   return (
     <div ref={ref} className={`md:min-h-[30rem] ${className}`}>

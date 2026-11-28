@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FitHeight } from "./FitHeight";
 import { ConversationThread } from "../ConversationThread";
 import { LeadDetailPanel } from "../LeadDetailPanel";
@@ -18,6 +19,7 @@ export function ConversationSplitView({
   selectedConversationId,
   selectedConversation,
   templates,
+  listHeader,
 }: {
   businessId: string;
   businessName: string;
@@ -26,6 +28,8 @@ export function ConversationSplitView({
   conversations: CrmConversation[];
   selectedConversationId: string | null;
   templates: { id: string; name: string; bodyText: string }[];
+  // Business / funnel pickers, shown at the top of the chat list on a computer (the page has no header of its own there).
+  listHeader?: ReactNode;
   selectedConversation: {
     customerName: string | null;
     customerEmail: string | null;
@@ -76,9 +80,9 @@ export function ConversationSplitView({
     // hides its own header while a chat is open — see crm/page.tsx), and
     // dvh keeps the composer above the phone browser's own toolbar instead
     // of behind it. On a computer FitHeight sizes the card to the screen.
-    <FitHeight>
+    <FitHeight bleed>
       <div
-        className={`fl-card flex overflow-hidden md:h-full ${
+        className={`fl-card flex overflow-hidden md:h-full md:rounded-none md:border-0 ${
           showListOnMobile
             ? "h-[calc(100dvh-12rem)] min-h-[22rem]"
             : // An open chat takes the whole phone screen (above the top bar), like a messaging app.
@@ -88,6 +92,7 @@ export function ConversationSplitView({
         <div
           className={`${showListOnMobile ? "flex" : "hidden md:flex"} w-full flex-col border-r border-border md:w-72 md:flex-none`}
         >
+          {listHeader && <div className="hidden flex-col gap-2 border-b border-border p-2 md:flex">{listHeader}</div>}
           <ConversationList
             stages={stages}
             conversations={conversations}
