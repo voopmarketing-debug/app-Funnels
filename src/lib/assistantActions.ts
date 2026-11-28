@@ -198,7 +198,7 @@ export async function transcribeAssistantAudio(formData: FormData): Promise<{ ok
   let text: string | null = null;
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
-    const transcribe = () => transcribeVoiceNote({ bytes, mimeType: file.type || "audio/webm" });
+    const transcribe = () => transcribeVoiceNote({ bytes, mimeType: file.type || "audio/webm", language: "es" });
     text = chargeBusinessId ? await withAiUsage(chargeBusinessId, "VOICE_IN", transcribe) : await transcribe();
   } catch (err) {
     console.error("[assistant] transcription failed", err);

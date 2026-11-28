@@ -44,7 +44,7 @@ export async function synthesizeVoiceNote(text: string): Promise<Buffer> {
  * caption for audio messages, so without this the AI agent has no idea what
  * the customer actually said — it would just see an empty message.
  */
-export async function transcribeVoiceNote(params: { bytes: Buffer; mimeType: string }): Promise<string | null> {
+export async function transcribeVoiceNote(params: { bytes: Buffer; mimeType: string; language?: string }): Promise<string | null> {
   const mime = params.mimeType.toLowerCase();
   const extension = mime.includes("ogg")
     ? "ogg"
@@ -60,6 +60,8 @@ export async function transcribeVoiceNote(params: { bytes: Buffer; mimeType: str
   const form = new FormData();
   form.append("file", new Blob([new Uint8Array(params.bytes)], { type: params.mimeType }), `voice-note.${extension}`);
   form.append("model", "whisper-1");
+  // Naming the language stops Whisper from guessing wrong on short or noisy clips.
+  if (params.language) form.append("language", params.language);
   // verbose_json adds the audio duration, which is what whisper bills by.
   form.append("response_format", "verbose_json");
 

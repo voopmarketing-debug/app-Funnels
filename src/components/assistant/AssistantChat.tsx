@@ -26,6 +26,8 @@ export const ASSISTANT_OPEN_EVENT = "fl-assistant-open";
 const SCOPE_KEY = "fl-assistant-scope";
 // Whether the floating button is hidden (it can cover parts of a screen); the sidebar's «Asistente» always opens the chat.
 const HIDDEN_KEY = "fl-assistant-hidden";
+// The microphone the person picked for voice notes (a device id); empty = automatic.
+const MIC_KEY = "fl-assistant-mic";
 
 const AGENCY_SUGGESTIONS = [
   "¿Quiénes están en prueba gratis y cuándo les cobran?",
@@ -105,7 +107,14 @@ function setHidden(hidden: boolean) {
  * Opens the microphone. On a computer that means the computer's own one: with an iPhone nearby, Chrome on a Mac can
  * pick the PHONE's microphone by itself and record silence. On a phone it is simply the phone's.
  */
-async function openMicrophone(): Promise<MediaStream> {
+async function openMicrophone(preferredId: string | null): Promise<MediaStream> {
+  if (preferredId) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: preferredId } } });
+    } catch {
+      // That microphone is gone: fall back to the automatic choice.
+    }
+  }
   const first = await navigator.mediaDevices.getUserMedia({ audio: true });
   if (window.matchMedia("(pointer: coarse)").matches) return first;
   try {
@@ -336,6 +345,10 @@ export function AssistantChat() {
   const recTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const discardRef = useRef(false);
   const loudestRef = useRef(0);
+  const [micLabel, setMicLabel] = useState("");
+  const [level, setLevel] = useState(0);
+  const [micMenu, setMicMenu] = useState<{ id: string; label: string }[] | null>(null);
+  const [micChoice, setMicChoice] = useState("");
   const audioCtxRef = useRef<AudioContext | null>(null);
   const sendRef = useRef<(text: string) => void>(() => {});
 
@@ -432,7 +445,8 @@ export function AssistantChat() {
     if (!scope || pending || rec !== "idle") return;
     setError(null);
     try {
-      const stream = await openMicrophone();
+      const stream = await openMicrophone(read(MIC_KEY) || null);
+      setMicLabel(stream.getAudioTracks()[0]?.label || "");
       const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
       const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       chunksRef.current = [];
@@ -449,7 +463,7 @@ export function AssistantChat() {
           return;
         }
         // Nothing but silence (wrong or muted microphone): don't send it, a silent clip would come back as made-up words.
-        if (loudestRef.current < 0.015) {
+        if (loudestRef.current < 0.04) {
           setRec("idle");
           setError("No se escuchó nada. Revisa que tu micrófono esté activo y habla un poco más fuerte.");
           return;
@@ -489,6 +503,7 @@ export function AssistantChat() {
           let peak = 0;
           for (const v of samples) peak = Math.max(peak, Math.abs(v - 128) / 128);
           loudestRef.current = Math.max(loudestRef.current, peak);
+          setLevel(Math.min(1, peak * 3));
         }
         const elapsed = Math.floor((Date.now() - startedAt) / 1000);
         setRecSeconds(elapsed);
@@ -508,6 +523,30 @@ export function AssistantChat() {
     },
     [],
   );
+
+  // The list of microphones this device has (the phone's own, the computer's, a headset…).
+  async function toggleMicMenu() {
+    if (micMenu) {
+      setMicMenu(null);
+      return;
+    }
+    try {
+      // Names are only readable once the permission is granted.
+      const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+      probe.getTracks().forEach((t) => t.stop());
+      const mics = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId !== "default" && d.deviceId !== "communications");
+      setMicChoice(read(MIC_KEY) ?? "");
+      setMicMenu(mics.map((m, i) => ({ id: m.deviceId, label: m.label || `Micrófono ${i + 1}` })));
+    } catch {
+      setError("No se pudo usar el micrófono. Revisa el permiso del navegador.");
+    }
+  }
+
+  function pickMic(id: string) {
+    write(MIC_KEY, id || null);
+    setMicChoice(id);
+    setMicMenu(null);
+  }
 
   function closePanel() {
     if (recorderRef.current && recorderRef.current.state === "recording") cancelRecording();
@@ -756,7 +795,7 @@ export function AssistantChat() {
                 e.preventDefault();
                 send(text);
               }}
-              className="flex items-end gap-2 border-t border-border p-3"
+              className="relative flex items-end gap-2 border-t border-border p-3"
             >
               <label htmlFor="assistant-input" className="sr-only">
                 Escribe tu mensaje al asistente
@@ -791,6 +830,36 @@ export function AssistantChat() {
                   <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
                 </svg>
               </button>
+              {micMenu && (
+                <div className="absolute bottom-full right-3 z-10 mb-2 w-72 max-w-[calc(100%-1.5rem)] rounded-xl border border-border-strong bg-surface p-1.5 shadow-2xl" role="listbox" aria-label="Micrófono">
+                  <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-faint">Micrófono</p>
+                  {[{ id: "", label: "Automático" }, ...micMenu].map((m) => (
+                    <button
+                      key={m.id || "auto"}
+                      type="button"
+                      role="option"
+                      aria-selected={micChoice === m.id}
+                      onClick={() => pickMic(m.id)}
+                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition hover:bg-surface-2 ${micChoice === m.id ? "font-semibold text-ink" : "text-ink-muted"}`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{m.label}</span>
+                      {micChoice === m.id && <span aria-hidden="true" className="text-accent">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={toggleMicMenu}
+                disabled={pending || !scope}
+                aria-label="Elegir micrófono"
+                title="Elegir el micrófono (del teléfono, del computador…)"
+                className="-ml-1 flex h-11 w-7 flex-none items-center justify-center rounded-lg text-ink-faint transition hover:text-ink disabled:opacity-50"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
               <button
                 type="submit"
                 disabled={pending || !text.trim() || !scope}
@@ -810,9 +879,16 @@ export function AssistantChat() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-error opacity-75" />
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-error" />
                   </span>
-                  <span className="text-sm font-semibold text-ink">Escuchándote</span>
-                  <span className="fl-mono text-xs text-ink-muted">{formatClock(recSeconds)}</span>
-                  <button type="button" onClick={cancelRecording} className="ml-auto text-sm font-medium text-ink-muted transition hover:text-error">
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+                      Escuchándote <span className="fl-mono text-xs font-normal text-ink-muted">{formatClock(recSeconds)}</span>
+                    </p>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                      <div className="h-full rounded-full bg-accent transition-[width] duration-100" style={{ width: `${Math.round(level * 100)}%` }} />
+                    </div>
+                    {micLabel && <p className="mt-1 truncate text-[11px] text-ink-faint">{micLabel}</p>}
+                  </div>
+                  <button type="button" onClick={cancelRecording} className="text-sm font-medium text-ink-muted transition hover:text-error">
                     Cancelar
                   </button>
                   <button
