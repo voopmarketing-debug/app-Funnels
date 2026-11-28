@@ -8,7 +8,6 @@ import { EmojiPicker } from "@/components/EmojiPicker";
 
 type SendState = { sentCount: number; error: string | null };
 
-const SIZE_HINT = "Imágenes 5 MB · audio/video 16 MB · documentos 20 MB";
 
 // Below this a file can still ride inside the Server Action request itself
 // (Next's body limit is 4MB, see next.config.ts) — used only as a fallback
@@ -295,15 +294,10 @@ export function ManualMessageForm({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="border-t border-border bg-surface p-2 md:p-3">
-      {windowClosed && (
-        <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2 text-[13px] text-accent">
-          <p className="min-w-0 flex-1">
-            <span className="md:hidden">Pasaron más de 24 h: para escribirle, reabre el chat con una plantilla.</span>
-            <span className="hidden md:inline">
-              Pasaron más de 24h desde el último mensaje del cliente — usa el botón <span className="font-semibold">📋 Plantilla</span> de arriba para reabrir la conversación.
-            </span>
-          </p>
-          {reopenSlot && <span className="flex-none md:hidden">{reopenSlot}</span>}
+      {windowClosed && reopenSlot && (
+        <div className="mb-2 flex items-center gap-2 text-[13px] text-ink-muted md:hidden">
+          <span className="min-w-0 flex-1">Chat cerrado (24 h)</span>
+          <span className="flex-none">{reopenSlot}</span>
         </div>
       )}
       <input ref={fileInputRef} type="file" name="file" hidden onChange={handleFilePicked} />
@@ -436,11 +430,7 @@ export function ManualMessageForm({
         <p className="mt-1.5 px-1 text-xs font-medium text-error">⚠ No se pudo enviar: {state.error}</p>
       ) : isUploading ? null : pendingFileName ? (
         <p className="fl-mono mt-1.5 px-1 text-[12px] text-ink-faint">Adjunto: {pendingFileName}</p>
-      ) : (
-        <p className="fl-mono mt-1 hidden px-1 text-[12px] text-ink-faint md:block">
-          Enter envía · Shift+Enter nueva línea · {SIZE_HINT}
-        </p>
-      )}
+      ) : null}
     </form>
   );
 }

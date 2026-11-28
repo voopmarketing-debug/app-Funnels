@@ -1,0 +1,40 @@
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
+
+/**
+ * On a computer, makes its content exactly as tall as what is left of the screen below it — so the inbox fills the
+ * window and the page doesn't scroll — whatever sits above it (a banner, a one-row or two-row header). On a phone it
+ * does nothing: the chat handles its own full-screen layout there.
+ */
+export function FitHeight({ children, bottom = 24, className = "" }: { children: ReactNode; bottom?: number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const fit = () => {
+      if (!wide.matches) {
+        el.style.height = "";
+        return;
+      }
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.height = `${Math.max(480, window.innerHeight - top - bottom)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    const observer = new ResizeObserver(fit);
+    observer.observe(document.body);
+    return () => {
+      window.removeEventListener("resize", fit);
+      observer.disconnect();
+    };
+  }, [bottom]);
+
+  return (
+    <div ref={ref} className={`md:min-h-[30rem] ${className}`}>
+      {children}
+    </div>
+  );
+}

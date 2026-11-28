@@ -315,19 +315,27 @@ export async function CrmView({
   const { title, blurb } = TITLES[section];
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <div className={section === "conversaciones" ? "space-y-4 md:space-y-3" : "space-y-4 md:space-y-6"}>
       <CrmLivePoller businessId={id} />
+      {/* Conversaciones on a computer: one slim row (title + pickers) so the chat gets the whole height, like an inbox. */}
       <div className={hideChromeOnMobile}>
-        <Link href={`/dashboard/businesses/${id}`} className="hidden text-sm text-ink-muted underline hover:text-ink sm:inline">
+        <Link href={`/dashboard/businesses/${id}`} className={`hidden text-sm text-ink-muted underline hover:text-ink ${section === "conversaciones" ? "" : "sm:inline"}`}>
           ← {business.name}
         </Link>
         {/* On a phone the title and the business picker share one row, and the long explanation
             goes away so the list of chats starts right below. */}
-        <div className="flex items-center justify-between gap-3 sm:mt-1 sm:flex-wrap sm:items-baseline sm:gap-4">
-          <h1 className="text-xl font-bold">{title}</h1>
-          <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
+        <div className={`flex items-center justify-between gap-3 sm:mt-1 sm:flex-wrap sm:items-baseline sm:gap-4 ${section === "conversaciones" ? "md:mt-0 md:flex-nowrap md:items-center" : ""}`}>
+          <h1 className={section === "conversaciones" ? "text-xl font-bold md:text-lg" : "text-xl font-bold"}>{title}</h1>
+          <div className="flex min-w-0 items-center gap-2">
+            {section === "conversaciones" && allPipelines.length > 1 && (
+              <div className="hidden md:block">
+                <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
+              </div>
+            )}
+            <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
+          </div>
         </div>
-        <p className={`mt-1 text-sm text-ink-muted ${section === "conversaciones" ? "hidden sm:block" : ""}`}>{blurb}</p>
+        {section !== "conversaciones" && <p className="mt-1 text-sm text-ink-muted">{blurb}</p>}
       </div>
 
       <div className="space-y-3">
@@ -341,7 +349,7 @@ export async function CrmView({
             </a>
           </p>
         )}
-        <div className={`${hideChromeOnMobile ? "hidden md:flex" : "flex"} flex-wrap items-center justify-between gap-2`}>
+        <div className={`${hideChromeOnMobile ? "hidden md:flex" : "flex"} ${section === "conversaciones" ? "md:hidden" : ""} flex-wrap items-center justify-between gap-2`}>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {section === "crm" && <CrmTabs activeTab={tab} />}
             {section !== "difusiones" && allPipelines.length > 1 && (

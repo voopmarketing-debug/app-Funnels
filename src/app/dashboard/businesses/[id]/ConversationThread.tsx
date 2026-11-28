@@ -10,6 +10,7 @@ import { contactInitial, contactLabel, formatPhone } from "@/lib/contactDisplay"
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ThreadActions } from "./ThreadActions";
 import { ImageLightbox } from "./ImageLightbox";
+import { ErrorChip } from "./ErrorChip";
 import { RetryReplyButton } from "./RetryReplyButton";
 
 // This renders server-side, where the runtime clock is UTC (Vercel), not
@@ -67,6 +68,18 @@ type ThreadMessage = {
 
 // The stored notice is "[ERROR INTERNO - IA|WHATSAPP] <raw error>" — this
 // turns the common causes into something the business owner can act on.
+// What WhatsApp's failure codes mean, in plain words (the raw text stays under "Ver más").
+function deliveryErrorText(error: string | null | undefined): string {
+  const e = error ?? "";
+  if (/131047|re-?engagement|24 ?h/i.test(e)) return "Pasaron más de 24 h desde el último mensaje del cliente. Envíale una plantilla para reabrir el chat.";
+  if (/131026|undeliverable|not a valid/i.test(e))
+    return "No se puede enviar el mensaje. Es posible que el destinatario deba aceptar las nuevas condiciones de WhatsApp, actualizar WhatsApp o registrar su número de teléfono. Vuelve a intentarlo más tarde.";
+  if (/131049|ecosystem/i.test(e)) return "WhatsApp no entregó este mensaje de marketing para cuidar la experiencia del contacto. Inténtalo de nuevo más tarde.";
+  if (/130429|rate.?limit|131056/i.test(e)) return "Se enviaron demasiados mensajes seguidos. Espera un momento e inténtalo de nuevo.";
+  if (/131030|allowed list/i.test(e)) return "Este número no está autorizado para recibir mensajes todavía.";
+  return "No se pudo entregar este mensaje.";
+}
+
 function errorReason(content: string): string | null {
   if (/credit balance|billing/i.test(content)) return "Motivo: se acabó el saldo de Anthropic (la IA). Recarga y toca «Reintentar».";
   if (/authentication_error|invalid x-api-key|API key/i.test(content)) return "Motivo: la clave de la IA (Anthropic) no es válida.";
@@ -214,17 +227,11 @@ export function ConversationThread({
             return (
               <div key={message.id} className="space-y-2">
                 {daySeparator}
-                <div className="mx-auto w-full max-w-md rounded-lg border border-error/40 bg-error/5 px-3 py-2 text-center text-xs text-ink">
-                  <p className="font-semibold text-error">
-                    ⚠ La IA no pudo responder este mensaje
-                    <span className="ml-1.5 font-normal text-ink-faint">· {formatMessageTime(message.createdAt)}</span>
-                  </p>
-                  {reason && <p className="mt-0.5 text-ink-muted">{reason}</p>}
-                  <details className="mt-1 text-left">
-                    <summary className="cursor-pointer text-center text-ink-faint hover:text-ink-muted">Ver detalle técnico</summary>
-                    <p className="fl-mono mt-1 break-all text-[12px] text-ink-muted">{message.content}</p>
-                  </details>
-                  {index === messages.length - 1 && <RetryReplyButton businessId={businessId} conversationId={conversationId} />}
+                <div className="flex items-center justify-center gap-2 text-xs text-ink-faint">
+                  <ErrorChip label="La IA no respondió" text={reason ?? "La IA no pudo responder este mensaje."} detail={message.content}>
+                    {index === messages.length - 1 && <RetryReplyButton businessId={businessId} conversationId={conversationId} />}
+                  </ErrorChip>
+                  <span>{formatMessageTime(message.createdAt)}</span>
                 </div>
               </div>
             );
@@ -284,14 +291,10 @@ export function ConversationThread({
                     <p className="whitespace-pre-wrap break-words text-ink">{message.content}</p>
                   )}
                   <p className="-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[12px] text-ink-faint">
+                    {failed && <ErrorChip text={deliveryErrorText(message.deliveryError)} detail={message.deliveryError} />}
                     {formatMessageTime(message.createdAt)}
-                    {isOutbound && <DeliveryTicks status={message.deliveryStatus} />}
+                    {isOutbound && !failed && <DeliveryTicks status={message.deliveryStatus} />}
                   </p>
-                  {failed && (
-                    <p className="mt-1 border-t border-error/30 pt-1 text-[13px] font-medium text-error">
-                      No entregado{message.deliveryError ? `: ${message.deliveryError}` : ""}
-                    </p>
-                  )}
                 </div>
               </div>
             </div>

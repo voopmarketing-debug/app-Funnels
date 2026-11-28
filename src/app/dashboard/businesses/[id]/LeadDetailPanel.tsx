@@ -214,9 +214,6 @@ export function LeadDetailPanel({
         <div className="space-y-1.5">
           <p className="text-[13px] text-ink-faint">Quién responde este chat</p>
           <AiPauseButton businessId={businessId} conversationId={conversationId} aiPaused={aiPaused} />
-          <p className="text-xs text-ink-muted">
-            {aiPaused ? "La IA no le escribe a este contacto: lo atiendes tú." : "La IA responde sola. Elige «Respondo yo» si prefieres atenderlo tú."}
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
