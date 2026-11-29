@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { SocialPost } from "@/lib/metaSocial";
 import { shortDateTime } from "./format";
@@ -150,7 +151,10 @@ const COLUMNS: { key: Exclude<PostSort, "publishedAt">; label: string; hint: str
   { key: "watchSeconds", label: "Tiempo visto", hint: "Segundos que se ve en promedio un video o reel", show: (p) => (p.watchSeconds == null ? "—" : `${p.watchSeconds.toFixed(1).replace(".", ",")} s`) },
 ];
 
-export function PostsTable({ posts }: { posts: SocialPost[] }) {
+/** Links to the period before / after the one on screen (with the dates they cover), to look at other publications. */
+export type PeriodLinks = { prev: { href: string; label: string }; next: { href: string; label: string } | null };
+
+export function PostsTable({ posts, periods }: { posts: SocialPost[]; periods?: PeriodLinks }) {
   const [query, setQuery] = useState("");
   const [network, setNetwork] = useState<"all" | SocialPost["network"]>("all");
   const { sort, onSort } = useSort<PostSort>("publishedAt");
@@ -168,7 +172,7 @@ export function PostsTable({ posts }: { posts: SocialPost[] }) {
         return (av < bv ? -1 : av > bv ? 1 : 0) * sort.dir;
       });
   }, [posts, query, network, sort]);
-  const { page, pages, visible, setPage } = usePaged(rows, `${query}|${network}|${sort.key}|${sort.dir}`);
+  const { page, pages, visible, setPage } = usePaged(rows, `${query}|${network}|${sort.key}|${sort.dir}`, 10);
 
   return (
     <div className="space-y-3">
@@ -198,12 +202,12 @@ export function PostsTable({ posts }: { posts: SocialPost[] }) {
         </button>
       </div>
 
-      <p className="text-xs text-ink-muted">Desliza la tabla hacia un lado para ver todas las métricas. Toca el título de una columna para ordenar; deja el cursor encima para ver qué significa.</p>
       <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[1180px] text-sm">
+        <table className="w-full min-w-[980px] text-sm">
           <thead className="bg-surface-2 text-xs text-ink-muted">
             <tr>
               <th className="sticky left-0 z-10 bg-surface-2 px-3 py-2 text-left font-semibold">Publicación</th>
+              <th className="whitespace-nowrap px-3 py-2 text-left font-semibold">Tipo</th>
               <SortHeader label="Fecha" k="publishedAt" sort={sort} onSort={onSort} align="left" />
               {COLUMNS.map((c) => (
                 <SortHeader key={c.key} label={c.label} k={c.key} sort={sort} onSort={onSort} title={c.hint} />
@@ -212,32 +216,23 @@ export function PostsTable({ posts }: { posts: SocialPost[] }) {
           </thead>
           <tbody className="divide-y divide-border">
             {visible.map((p) => (
-              <tr key={p.id} className="align-top">
-                <td className="sticky left-0 z-10 bg-surface px-3 py-2.5">
-                  <div className="flex items-start gap-3">
+              <tr key={p.id} className="align-middle">
+                <td className="sticky left-0 z-10 bg-surface px-3 py-1.5">
+                  {/* Only the thumbnail: it opens the post; the dot says which network it is on. */}
+                  <a href={p.permalink ?? undefined} target="_blank" rel="noopener noreferrer" title={p.text ? p.text.slice(0, 140) : "Ver publicación"} className="relative block h-10 w-10">
                     {p.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.thumbnail} alt="" className="h-12 w-12 flex-none rounded-lg object-cover" loading="lazy" />
+                      <img src={p.thumbnail} alt={p.text.slice(0, 60) || p.type} className="h-10 w-10 rounded-lg object-cover" loading="lazy" />
                     ) : (
-                      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{p.type}</span>
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{p.type}</span>
                     )}
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-                        <span className="h-2 w-2 rounded-full" style={{ background: NETWORK[p.network].color }} />
-                        {NETWORK[p.network].label} · {p.type}
-                      </p>
-                      <p className="line-clamp-2 w-64 max-w-full text-ink">{p.text || <span className="text-ink-faint">Sin texto</span>}</p>
-                      {p.permalink && (
-                        <a href={p.permalink} target="_blank" rel="noopener noreferrer" className="text-xs text-accent underline">
-                          Ver publicación
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                    <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-surface" style={{ background: NETWORK[p.network].color }} aria-label={NETWORK[p.network].label} />
+                  </a>
                 </td>
-                <td className="whitespace-nowrap px-3 py-2.5 text-ink-muted">{shortDateTime(p.publishedAt)}</td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-xs text-ink-muted">{p.type}</td>
+                <td className="whitespace-nowrap px-3 py-1.5 text-xs text-ink-muted">{shortDateTime(p.publishedAt)}</td>
                 {COLUMNS.map((c) => (
-                  <td key={c.key} className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${c.strong ? "font-semibold" : ""}`}>
+                  <td key={c.key} className={`whitespace-nowrap px-3 py-1.5 text-right tabular-nums ${c.strong ? "font-semibold" : ""}`}>
                     {c.show(p)}
                   </td>
                 ))}
@@ -245,7 +240,7 @@ export function PostsTable({ posts }: { posts: SocialPost[] }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={COLUMNS.length + 2} className="px-3 py-8 text-center text-ink-muted">
+                <td colSpan={COLUMNS.length + 3} className="px-3 py-8 text-center text-ink-muted">
                   {posts.length === 0 ? "No hubo publicaciones en este período." : "Ninguna publicación coincide con la búsqueda."}
                 </td>
               </tr>
@@ -253,7 +248,19 @@ export function PostsTable({ posts }: { posts: SocialPost[] }) {
           </tbody>
         </table>
       </div>
-      <Pager page={page} pages={pages} total={rows.length} noun="publicaciones" onPage={setPage} />
+      <Pager page={page} pages={pages} total={rows.length} noun="publicaciones" onPage={setPage} size={10} />
+      {periods && (
+        <nav className="flex flex-wrap items-center justify-between gap-2" aria-label="Otros periodos">
+          <Link href={periods.prev.href} scroll={false} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink">
+            ‹ Atrás · {periods.prev.label}
+          </Link>
+          {periods.next && (
+            <Link href={periods.next.href} scroll={false} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink">
+              {periods.next.label} · Siguiente ›
+            </Link>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

@@ -7,14 +7,14 @@ import { decryptSecret } from "@/lib/crypto";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { daysIn, listAdAccounts, listPages, type SocialPost } from "@/lib/metaSocial";
 import { getSocialDashboard, type NetworkSummary } from "@/lib/socialDashboard";
-import { parseRange, todayInColombia, type DayRange } from "@/lib/socialRanges";
+import { addDays, dayLabel, parseRange, rangeLength, todayInColombia, type DayRange } from "@/lib/socialRanges";
 import type { ContentDiagnosis } from "@/lib/contentDiagnosis";
 import { AccountPicker, DisconnectButton, NetworkChart, RefreshButton } from "./controls";
 import { AudienceCard, BestPosts, Card, Change, EngagementCard, FollowersBanner, KpiTile, SummaryList } from "./DashboardParts";
 import { NetworkSwitch, type NetworkFilter } from "./NetworkSwitch";
 import { DateRangePicker } from "./DateRangePicker";
 import { RedesTabs } from "./RedesTabs";
-import { PostsTable } from "./tables";
+import { PostsTable, type PeriodLinks } from "./tables";
 import { ContentDiagnosisPanel } from "./ContentDiagnosisPanel";
 import { FormatReactionCard, OrganicHighlights, VideoWatchCard } from "./OrganicInsights";
 import { EyeIcon, GridIcon, HeartIcon, PercentIcon, UsersIcon } from "./icons";
@@ -50,12 +50,14 @@ async function Dashboard({
   canManage,
   initialDiagnosis,
   red,
+  tableOpen,
 }: {
   businessId: string;
   range: DayRange;
   canManage: boolean;
   initialDiagnosis: InitialDiagnosis;
   red: NetworkFilter;
+  tableOpen: boolean;
 }) {
   const data = await getSocialDashboard(businessId, range);
   if (data.throttled) {
@@ -80,6 +82,15 @@ async function Dashboard({
   }
 
   const days = daysIn(data.range);
+  // The period before and the one after (same length), to look at other publications.
+  const span = rangeLength(range);
+  const href = (r: DayRange) => `?desde=${r.since}&hasta=${r.until}${red !== "todas" ? `&red=${red}` : ""}`;
+  const label = (r: DayRange) => `${dayLabel(r.since, false)} – ${dayLabel(r.until, false)}`;
+  const prevRange: DayRange = { since: addDays(range.since, -span), until: addDays(range.since, -1) };
+  const nextUntil = addDays(range.until, span);
+  const today = todayInColombia();
+  const nextRange: DayRange | null = range.until >= today ? null : { since: addDays(range.until, 1), until: nextUntil > today ? today : nextUntil };
+  const periods: PeriodLinks = { prev: { href: href(prevRange), label: label(prevRange) }, next: nextRange ? { href: href(nextRange), label: label(nextRange) } : null };
   const available = (["facebook", "instagram"] as const).filter((n) => data[n]);
   const networks = red === "todas" ? available : available.filter((n) => n === red);
   const okNetworks = networks.filter((n) => data[n]!.ok);
@@ -201,8 +212,8 @@ async function Dashboard({
 
       {data.posts && <ContentDiagnosisPanel businessId={businessId} initial={initialDiagnosis} />}
 
-      {data.posts?.ok && posts.length > 0 && (
-        <details className="group space-y-3">
+      {data.posts?.ok && (
+        <details className="group space-y-3" open={tableOpen}>
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-ink hover:border-accent">
             Todas las publicaciones ({posts.length})
             <span className="text-ink-muted transition group-open:rotate-180" aria-hidden="true">
@@ -210,7 +221,7 @@ async function Dashboard({
             </span>
           </summary>
           <div className="pt-3">
-            <PostsTable posts={posts} />
+            <PostsTable posts={posts} periods={periods} />
           </div>
         </details>
       )}
@@ -355,7 +366,7 @@ export default async function RedesPage({
         <>
           {picker}
           <Suspense key={`${range.since}:${range.until}:${red}`} fallback={<PageSkeleton />}>
-            <Dashboard businessId={id} range={range} canManage={canManage} initialDiagnosis={initialDiagnosis} red={red} />
+            <Dashboard businessId={id} range={range} canManage={canManage} initialDiagnosis={initialDiagnosis} red={red} tableOpen={Boolean(desde)} />
           </Suspense>
         </>
       )}
