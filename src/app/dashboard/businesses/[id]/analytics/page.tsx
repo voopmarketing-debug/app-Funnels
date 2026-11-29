@@ -26,7 +26,7 @@ import { StageDistributionChart } from "./StageDistributionChart";
 import { SalesDiagnosisPanel } from "./SalesDiagnosisPanel";
 import { RangePills } from "./RangePills";
 import { AgentSwitcher } from "../AgentSwitcher";
-import { Card, ColumnChart, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "../redes/DashboardParts";
+import { Card, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "../redes/DashboardParts";
 import { LevelPill } from "../redes/kpiParts";
 import type { Level } from "@/lib/contentKpis";
 import type { SalesDiagnosis } from "@/lib/diagnosis";
@@ -149,14 +149,6 @@ export default async function AnalyticsPage({
   ];
   const conversion = analytics.appointmentConversionRate;
   const views = analytics.websiteViews;
-  // The site's funnel: everyone who came, and how many of them took each step.
-  const siteSteps = [
-    { key: "views", label: "Visitas", value: views },
-    { key: "wa", label: "WhatsApp", value: analytics.websiteClicksWhatsapp },
-    { key: "agenda", label: "Agenda", value: analytics.websiteClicksAgenda },
-    { key: "leads", label: "Registros", value: analytics.websiteLeads },
-  ];
-
   return (
     <div className="min-w-0 space-y-5 md:space-y-6">
       <header className="space-y-4">
@@ -288,25 +280,9 @@ export default async function AnalyticsPage({
         />
       </div>
 
-      <div className={`grid gap-4 ${isAgency ? "lg:grid-cols-2" : ""}`}>
-        <Card title="Embudo de tu sitio web">
-          {views > 0 ? (
-            <ColumnChart
-              color="var(--series-fb)"
-              columns={siteSteps.map((st) => ({
-                key: st.key,
-                label: st.label,
-                value: st.value,
-                text: n0(st.value),
-                hint: st.key === "views" ? undefined : `${Math.round((st.value / views) * 100)}% de las visitas`,
-              }))}
-            />
-          ) : (
-            <p className="text-sm text-ink-muted">Todavía no hay visitas en este período</p>
-          )}
-        </Card>
-        {isAgency && (
-          <Card title="Costo real de IA">
+      {isAgency && (
+        <div className="grid gap-4 lg:grid-cols-4">
+          <Card title="Costo real de IA" className="lg:col-span-2">
             <div className="flex items-center gap-4">
               <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: "#d99200" }} aria-hidden="true">
                 <CostIcon />
@@ -317,8 +293,8 @@ export default async function AnalyticsPage({
               </div>
             </div>
           </Card>
-        )}
-      </div>
+        </div>
+      )}
 
       <SalesDiagnosisPanel businessId={id} businessName={business.name} initialDiagnosis={diagnosis} />
     </div>
