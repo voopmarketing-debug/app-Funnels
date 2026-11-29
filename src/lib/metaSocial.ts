@@ -568,6 +568,9 @@ type AdInsightRow = {
 
 const MESSAGING_ACTION = "onsite_conversion.messaging_conversation_started_7d";
 const PURCHASE_ACTIONS = ["omni_purchase", "purchase", "offsite_conversion.fb_pixel_purchase"];
+const LEAD_ACTIONS = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead"];
+const REGISTRATION_ACTIONS = ["complete_registration", "offsite_conversion.fb_pixel_complete_registration"];
+const CART_ACTIONS = ["add_to_cart", "offsite_conversion.fb_pixel_add_to_cart"];
 
 // The action Meta counts as a "result" for each campaign objective.
 const RESULT_ACTIONS: Record<string, string[]> = {
@@ -646,6 +649,10 @@ export type AdTotals = {
   conversations?: number;
   purchases?: number;
   purchaseValue?: number;
+  /** Forms and contact requests (leads). */
+  leads?: number;
+  registrations?: number;
+  addToCart?: number;
 };
 export type AdCampaign = AdTotals & {
   id: string;
@@ -668,10 +675,13 @@ const totalsOf = (r: AdInsightRow): AdTotals => ({
   conversations: firstAction(r.actions, [MESSAGING_ACTION]),
   purchases: firstAction(r.actions, PURCHASE_ACTIONS),
   purchaseValue: firstAction(r.action_values, PURCHASE_ACTIONS),
+  leads: firstAction(r.actions, LEAD_ACTIONS),
+  registrations: firstAction(r.actions, REGISTRATION_ACTIONS),
+  addToCart: firstAction(r.actions, CART_ACTIONS),
 });
 
 const TOTAL_FIELDS = "impressions,reach,clicks,inline_link_clicks,spend,actions,action_values";
-const EMPTY_TOTALS: AdTotals = { impressions: 0, reach: 0, clicks: 0, spend: 0, linkClicks: 0, conversations: 0, purchases: 0, purchaseValue: 0 };
+const EMPTY_TOTALS: AdTotals = { impressions: 0, reach: 0, clicks: 0, spend: 0, linkClicks: 0, conversations: 0, purchases: 0, purchaseValue: 0, leads: 0, registrations: 0, addToCart: 0 };
 
 export async function metaAds(adAccountId: string, userToken: string, range: DayRange, currency: string): Promise<AdsData> {
   const timeRange = JSON.stringify({ since: range.since, until: range.until });

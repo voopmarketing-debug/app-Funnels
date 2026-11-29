@@ -5,9 +5,9 @@ import type { CampaignOutcome, CampaignTip, CampaignVerdict } from "@/lib/adsAdv
 import { moneyFormatter, shortDate } from "./format";
 import { Pager, downloadCsv, toolbarButton, toolbarInput, usePaged } from "./tables";
 
-// Every campaign as a card a business owner can read in five seconds: is it
-// worth it (the verdict), what did it cost and what came back, and the one
-// thing to do about it. The technical numbers wait behind "Ver detalles".
+// Every campaign on one line a business owner can read in five seconds: is it
+// worth it (the verdict), what did it cost and what came back. The technical
+// numbers and the advice wait when the row is opened.
 
 export type CampaignCard = {
   id: string;
@@ -77,104 +77,93 @@ const matches = (c: CampaignCard, f: Filter) =>
 const n0 = (n: number | null) => (n == null ? "—" : Math.round(n).toLocaleString("es-CO"));
 const dec = (n: number | null, digits = 1) => (n == null ? "—" : n.toFixed(digits).replace(".", ","));
 
-function Card({ c, money }: { c: CampaignCard; money: (n: number | null | undefined) => string }) {
+const GRID = "grid grid-cols-3 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.2fr)_1rem]";
+
+/** One campaign on one line: the numbers that matter. The rest opens under it. */
+function Row({ c, money }: { c: CampaignCard; money: (n: number | null | undefined) => string }) {
+  const [open, setOpen] = useState(false);
   const style = VERDICT_STYLE[c.verdict];
   const status = c.status ? STATUS[c.status] : null;
-  const [main, ...more] = c.tips;
   const got = c.outcome.count;
+  const pct = Math.round(c.share * 100);
   const details: [string, string][] = [
-    ["De cada 100 que lo vieron, hicieron clic", c.linkCtr == null ? "—" : `${dec(c.linkCtr, 2)}`],
-    ["Cada clic a tu enlace costó", money(c.cpc)],
-    ["Mostrarlo 1.000 veces costó", money(c.cpm)],
-    ["Veces que cada persona lo vio", dec(c.frequency)],
-    ["Personas que lo vieron", n0(c.reach)],
-    ["Veces que se mostró", n0(c.impressions)],
-    ...(c.roas != null ? ([["Ventas por cada $1 invertido", `${dec(c.roas)}x`]] as [string, string][]) : []),
+    ["Clics por cada 100 que lo vieron", c.linkCtr == null ? "—" : `${dec(c.linkCtr, 2)}%`],
+    ["Cada clic al enlace", money(c.cpc)],
+    ["Costo por 1.000 impresiones", money(c.cpm)],
+    ["Frecuencia", dec(c.frequency)],
+    ["Personas alcanzadas", n0(c.reach)],
+    ["Impresiones", n0(c.impressions)],
+    ...(c.roas != null ? ([["Ventas por cada $1", `${dec(c.roas)}x`]] as [string, string][]) : []),
     ...(c.updatedAt ? ([["Última edición", shortDate(c.updatedAt)]] as [string, string][]) : []),
   ];
-
   return (
-    <article className="fl-card min-w-0 space-y-4 p-4 md:p-5">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:items-start">
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1" style={{ background: style.bg, color: style.fg }}>
+    <li>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${GRID} w-full px-4 py-2.5 text-left transition hover:bg-surface-2/50`}>
+        <span className="col-span-3 min-w-0 md:col-span-1">
+          <span className="block truncate text-sm font-semibold text-ink" title={c.name}>
+            {c.name}
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: style.bg, color: style.fg }}>
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: style.dot }} />
               {c.verdictLabel}
             </span>
             {status && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-ink-muted">
+              <span className="inline-flex items-center gap-1 text-ink-muted">
                 <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#0ca30c" : "#8a8a86" }} />
                 {status.label}
               </span>
             )}
-          </div>
-          <h4 className="line-clamp-2 break-words font-semibold leading-snug text-ink [overflow-wrap:anywhere]" title={c.name}>
-            {c.name}
-          </h4>
-          <p className="text-xs text-ink-muted">Buscaba {c.outcome.goal}</p>
-        </div>
-
-        <dl className="grid grid-cols-2 gap-3 rounded-xl bg-surface-2/60 p-3 sm:grid-cols-3 sm:gap-2">
-          <div className="min-w-0">
-            <dt className="text-xs text-ink-muted">Invertiste</dt>
-            <dd className="text-base font-bold tabular-nums text-ink md:text-lg">{money(c.spend)}</dd>
-          </div>
-          <div className="min-w-0">
-            <dt className="text-xs text-ink-muted">Conseguiste</dt>
-            <dd className="text-base font-bold tabular-nums text-ink md:text-lg">
-              {got == null ? "—" : n0(got)}
-              {got != null && <span className="block text-xs font-normal text-ink-muted">{got === 1 ? c.outcome.singular : c.outcome.plural}</span>}
-            </dd>
-          </div>
-          <div className="col-span-2 min-w-0 border-t border-border pt-2 sm:col-span-1 sm:border-0 sm:pt-0">
-            <dt className="text-xs text-ink-muted">{c.outcome.costLabel}</dt>
-            <dd className="text-base font-bold tabular-nums text-ink md:text-lg">{c.outcome.cost == null ? "—" : money(c.outcome.cost)}</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div className="flex items-center gap-3 text-xs text-ink-muted">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-          <div className="h-full rounded-full" style={{ width: `${Math.max(2, Math.round(c.share * 100))}%`, background: "var(--series-fb)" }} />
-        </div>
-        <span className="flex-none tabular-nums">{Math.round(c.share * 100)}% de lo que invertiste</span>
-      </div>
-
-      {main && (
-        <p className="flex gap-2.5 rounded-xl border border-border p-3 text-sm leading-relaxed text-ink">
-          <span className="mt-1.5 h-2 w-2 flex-none rounded-full" style={{ background: TIP_DOT[main.tone] }} />
-          <span>{main.text}</span>
-        </p>
-      )}
-
-      <details className="group">
-        <summary className="cursor-pointer list-none text-sm font-semibold text-ink-muted hover:text-ink">
-          <span className="group-open:hidden">Ver detalles ›</span>
-          <span className="hidden group-open:inline">Ocultar detalles</span>
-        </summary>
-        <div className="mt-3 space-y-3">
-          {more.length > 0 && (
-            <ul className="space-y-2">
-              {more.map((t, i) => (
-                <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-ink">
-                  <span className="mt-1.5 h-2 w-2 flex-none rounded-full" style={{ background: TIP_DOT[t.tone] }} />
+          </span>
+        </span>
+        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
+          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Invertiste</span>
+          {money(c.spend)}
+        </span>
+        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
+          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Conseguiste</span>
+          {got == null ? "—" : n0(got)}
+          {got != null && <span className="ml-1 hidden text-xs font-normal text-ink-muted lg:inline">{got === 1 ? c.outcome.singular : c.outcome.plural}</span>}
+        </span>
+        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
+          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Cada uno</span>
+          {c.outcome.cost == null ? "—" : money(c.outcome.cost)}
+        </span>
+        <span className="col-span-3 flex items-center gap-2 md:col-span-1" aria-label={`${pct}% de la inversión`}>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+            <span className="block h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: "var(--series-fb)" }} />
+          </span>
+          <span className="w-9 flex-none text-right text-xs tabular-nums text-ink-muted">{pct}%</span>
+        </span>
+        <span className="hidden text-ink-muted transition md:block" style={{ transform: open ? "rotate(180deg)" : undefined }} aria-hidden="true">
+          ⌄
+        </span>
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-border bg-surface-2/30 px-4 py-3">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-8">
+            {details.map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="truncate text-[11px] text-ink-muted" title={label}>
+                  {label}
+                </dt>
+                <dd className="font-semibold tabular-nums text-ink">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {c.tips.length > 0 && (
+            <ul className="space-y-1.5 border-t border-border pt-2.5">
+              {c.tips.map((t, i) => (
+                <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-muted">
+                  <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full" style={{ background: TIP_DOT[t.tone] }} />
                   <span>{t.text}</span>
                 </li>
               ))}
             </ul>
           )}
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-4">
-            {details.map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs text-ink-muted">{label}</dt>
-                <dd className="font-semibold tabular-nums text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
-      </details>
-    </article>
+      )}
+    </li>
   );
 }
 
@@ -198,8 +187,7 @@ export function CampaignList({ campaigns, currency }: { campaigns: CampaignCard[
             : VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict) || b.spend - a.spend,
     );
   }, [campaigns, filter, sort, query]);
-  // Cards are tall: four per page keeps one page about a screen and a half.
-  const { page, pages, visible, setPage, size } = usePaged(rows, `${filter}|${sort}|${query}`, 4);
+  const { page, pages, visible, setPage, size } = usePaged(rows, `${filter}|${sort}|${query}`, 10);
 
   return (
     <div className="space-y-3">
@@ -262,10 +250,20 @@ export function CampaignList({ campaigns, currency }: { campaigns: CampaignCard[
       </div>
 
       {visible.length > 0 ? (
-        <div className="space-y-3">
-          {visible.map((c) => (
-            <Card key={c.id} c={c} money={money} />
-          ))}
+        <div className="fl-card overflow-hidden p-0">
+          <div className={`${GRID} hidden border-b border-border bg-surface-2/60 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted md:grid`}>
+            <span>Campaña</span>
+            <span>Invertiste</span>
+            <span>Conseguiste</span>
+            <span>Cada uno</span>
+            <span>% de la inversión</span>
+            <span />
+          </div>
+          <ul className="divide-y divide-border">
+            {visible.map((c) => (
+              <Row key={c.id} c={c} money={money} />
+            ))}
+          </ul>
         </div>
       ) : (
         <p className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-ink-muted">

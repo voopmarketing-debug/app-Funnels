@@ -9,7 +9,17 @@ import { moneyFormatter } from "./format";
 // One metric of the ads (spend, conversations or clicks) as bars per day, week
 // or month (by the range's length), same look as the charts of Métricas.
 
-export type AdMetric = "spend" | "conversations" | "linkClicks";
+export type AdMetric = "spend" | "conversations" | "linkClicks" | "purchases" | "leads" | "registrations" | "addToCart";
+
+const NOUNS: Record<AdMetric, string> = {
+  spend: "inversión",
+  conversations: "conversaciones",
+  linkClicks: "clics",
+  purchases: "compras",
+  leads: "clientes potenciales",
+  registrations: "registros",
+  addToCart: "agregados al carrito",
+};
 
 const HEIGHT = 220;
 const PADDING = { top: 22, right: 8, bottom: 28, left: 66 };
@@ -46,14 +56,14 @@ export function AdsTrendChart({ days, daily, currency, metric, color = "var(--se
   const y = (v: number) => PADDING.top + plotH - (v / top) * plotH;
   const labelEvery = Math.ceil(buckets.length / Math.max(2, Math.floor(plotW / 54)));
   const peak = values.indexOf(max);
-  const noun = metric === "spend" ? "inversión" : metric === "conversations" ? "conversaciones" : "clics";
+  const noun = NOUNS[metric];
 
   return (
     <div className="space-y-3">
       <p className="text-right text-xs text-ink-muted">Cada barra es {unit === "day" ? "un día" : unit === "week" ? "una semana" : "un mes"}</p>
       <div ref={ref} className="relative">
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={`${noun} por ${words.singular}`} onPointerLeave={() => setHover(null)}>
-          {[0, top / 2, top].map((t) => (
+          {(metric === "spend" || Number.isInteger(top / 2) ? [0, top / 2, top] : [0, top]).map((t) => (
             <g key={t}>
               <line
                 x1={PADDING.left}
@@ -115,6 +125,35 @@ export function AdsTrendChart({ days, daily, currency, metric, color = "var(--se
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+export type EventOption = { key: AdMetric; label: string; total: number };
+
+/** The same bars for each kind of result the ads can bring: pick it in the list. */
+export function EventChart({ days, daily, currency, spend, events, initial }: { days: string[]; daily: Record<string, AdTotals>; currency: string; spend: number; events: EventOption[]; initial: AdMetric }) {
+  const [key, setKey] = useState<AdMetric>(initial);
+  const money = moneyFormatter(currency);
+  const current = events.find((e) => e.key === key) ?? events[0];
+  if (!current) return null;
+  const cost = current.total > 0 ? spend / current.total : null;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <select aria-label="Tipo de resultado" value={current.key} onChange={(e) => setKey(e.target.value as AdMetric)} className="rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-ink">
+          {events.map((e) => (
+            <option key={e.key} value={e.key}>
+              {e.label}
+            </option>
+          ))}
+        </select>
+        <p className="text-sm tabular-nums text-ink">
+          <span className="font-bold">{Math.round(current.total).toLocaleString("es-CO")}</span> en total
+          {cost != null && <span className="text-ink-muted"> · cada una {money(cost)}</span>}
+        </p>
+      </div>
+      <AdsTrendChart days={days} daily={daily} currency={currency} metric={current.key} color="var(--series-ig)" />
     </div>
   );
 }

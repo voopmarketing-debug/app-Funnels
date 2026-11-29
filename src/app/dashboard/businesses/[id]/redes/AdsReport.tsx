@@ -6,7 +6,7 @@ import { STATUS_STYLES } from "../analytics/StatTile";
 import { CostIcon, CursorClickIcon, WhatsAppSmallIcon } from "../analytics/StatIcons";
 import { EyeIcon, RepeatIcon, TargetIcon, TrendIcon, UsersIcon } from "./icons";
 import { Card, Change, Donut, KpiTile, Legend, SummaryList } from "./DashboardParts";
-import { AdsTrendChart } from "./AdsTrendChart";
+import { AdsTrendChart, EventChart, type EventOption } from "./AdsTrendChart";
 import { CampaignList, type CampaignCard } from "./CampaignList";
 import { RefreshButton } from "./controls";
 import { moneyFormatter } from "./format";
@@ -127,6 +127,17 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
   const adsLinkCtr = linkCtr(ads.totals);
   const adsFreq = frequency(ads.totals);
 
+  // Every kind of result the account got in these dates, to pick which one to chart.
+  const events: EventOption[] = (
+    [
+      { key: "conversations", label: "Conversaciones (mensajes)", total: ads.totals.conversations ?? 0 },
+      { key: "purchases", label: "Compras", total: ads.totals.purchases ?? 0 },
+      { key: "leads", label: "Clientes potenciales", total: ads.totals.leads ?? 0 },
+      { key: "linkClicks", label: "Tráfico (clics al enlace)", total: ads.totals.linkClicks ?? 0 },
+      { key: "registrations", label: "Registros", total: ads.totals.registrations ?? 0 },
+      { key: "addToCart", label: "Agregados al carrito", total: ads.totals.addToCart ?? 0 },
+    ] satisfies EventOption[]
+  ).filter((e) => e.total > 0 || e.key === "linkClicks");
   // Spend per campaign: the four biggest and the rest together.
   const DONUT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#d99200", "#7c5cf0"];
   const bySpend = [...ads.campaigns].filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
@@ -189,8 +200,8 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
         <Card title="Inversión por día">
           <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} metric="spend" color="var(--series-fb)" />
         </Card>
-        <Card title={`${main.label} por día`}>
-          <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} metric={conversations > 0 ? "conversations" : "linkClicks"} color="var(--series-ig)" />
+        <Card title="Resultados por día">
+          <EventChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} spend={ads.totals.spend} events={events} initial={conversations > 0 ? "conversations" : "linkClicks"} />
         </Card>
       </div>
 
