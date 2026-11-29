@@ -6,17 +6,10 @@ import { bucketDays, bucketLongLabel, bucketShortLabel, UNIT_WORDS } from "@/lib
 import { compact, useChartWidth } from "./LineChart";
 import { moneyFormatter } from "./format";
 
-// "When did I invest and what came back": bars per day, week or month (by
-// the range's length) instead of a spiky daily line, with one sentence that
-// says what the chart shows.
+// One metric of the ads (spend, conversations or clicks) as bars per day, week
+// or month (by the range's length), same look as the charts of Métricas.
 
-type Metric = "spend" | "conversations" | "linkClicks";
-
-const METRICS: { key: Metric; label: string; noun: string }[] = [
-  { key: "spend", label: "Inversión", noun: "inversión" },
-  { key: "conversations", label: "Conversaciones", noun: "conversaciones" },
-  { key: "linkClicks", label: "Clics", noun: "clics" },
-];
+export type AdMetric = "spend" | "conversations" | "linkClicks";
 
 const HEIGHT = 220;
 const PADDING = { top: 22, right: 8, bottom: 28, left: 66 };
@@ -34,9 +27,7 @@ function barPath(x: number, y: number, w: number, h: number): string {
   return `M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z`;
 }
 
-export function AdsTrendChart({ days, daily, currency, hasConversations }: { days: string[]; daily: Record<string, AdTotals>; currency: string; hasConversations: boolean }) {
-  const metrics = METRICS.filter((m) => m.key !== "conversations" || hasConversations);
-  const [metric, setMetric] = useState<Metric>("spend");
+export function AdsTrendChart({ days, daily, currency, metric, color = "var(--series-fb)" }: { days: string[]; daily: Record<string, AdTotals>; currency: string; metric: AdMetric; color?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const { ref, width: WIDTH } = useChartWidth(640);
   const money = moneyFormatter(currency);
@@ -55,29 +46,11 @@ export function AdsTrendChart({ days, daily, currency, hasConversations }: { day
   const y = (v: number) => PADDING.top + plotH - (v / top) * plotH;
   const labelEvery = Math.ceil(buckets.length / Math.max(2, Math.floor(plotW / 54)));
   const peak = values.indexOf(max);
-  const active = values.filter((v) => v > 0).length;
-  const noun = METRICS.find((m) => m.key === metric)!.noun;
-
-  const summary =
-    max <= 0
-      ? `No hubo ${noun} en estas fechas.`
-      : `${metric === "spend" ? "Invertiste" : `Tuviste ${noun}`} en ${active} de ${buckets.length} ${buckets.length === 1 ? words.singular : words.plural}. ${
-          buckets.length > 1 ? `${words.article} con más ${noun} fue ${bucketLongLabel(buckets[peak])}: ${format(max)}.` : ""
-        }`;
+  const noun = metric === "spend" ? "inversión" : metric === "conversations" ? "conversaciones" : "clics";
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="radiogroup" aria-label="Qué ver en la gráfica" className="fl-seg">
-          {metrics.map((m) => (
-            <button key={m.key} type="button" role="radio" aria-checked={m.key === metric} onClick={() => setMetric(m.key)} className="fl-seg-item">
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-ink-muted">Cada barra es {unit === "day" ? "un día" : unit === "week" ? "una semana" : "un mes"}</p>
-      </div>
-      <p className="text-sm text-ink">{summary}</p>
+      <p className="text-right text-xs text-ink-muted">Cada barra es {unit === "day" ? "un día" : unit === "week" ? "una semana" : "un mes"}</p>
       <div ref={ref} className="relative">
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="w-full" role="img" aria-label={`${noun} por ${words.singular}`} onPointerLeave={() => setHover(null)}>
           {[0, top / 2, top].map((t) => (
@@ -105,7 +78,7 @@ export function AdsTrendChart({ days, daily, currency, hasConversations }: { day
                 {h > 0 && (
                   <path
                     d={barPath(cx - barW / 2, PADDING.top + plotH - h, barW, h)}
-                    style={{ fill: "var(--series-fb)", opacity: hover == null || hover === i ? 1 : 0.45 }}
+                    style={{ fill: color, opacity: hover == null || hover === i ? 1 : 0.45 }}
                   />
                 )}
                 {i % labelEvery === 0 && (

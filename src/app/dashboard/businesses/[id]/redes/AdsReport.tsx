@@ -1,76 +1,62 @@
 import { cpc, cpm, daysIn, frequency, linkCtr, objectiveLabel, roas } from "@/lib/metaSocial";
 import { getAdsSection } from "@/lib/socialDashboard";
 import type { DayRange } from "@/lib/socialRanges";
-import { rangeLabel } from "@/lib/socialRanges";
 import { adsHighlights, adviseCampaign, campaignOutcome, VERDICT_LABELS } from "@/lib/adsAdvice";
-import { InfoTip } from "../analytics/InfoTip";
-import { STATUS_STYLES, TONE_STYLES, type StatTone } from "../analytics/StatTile";
+import { STATUS_STYLES } from "../analytics/StatTile";
 import { CostIcon, CursorClickIcon, WhatsAppSmallIcon } from "../analytics/StatIcons";
 import { EyeIcon, RepeatIcon, TargetIcon, TrendIcon, UsersIcon } from "./icons";
+import { Card, Change, Donut, KpiTile, Legend, SummaryList } from "./DashboardParts";
 import { AdsTrendChart } from "./AdsTrendChart";
 import { CampaignList, type CampaignCard } from "./CampaignList";
 import { RefreshButton } from "./controls";
 import { moneyFormatter } from "./format";
-import { ChartCard, Delta, SectionError, dec, fmt, previousText, type Status } from "./ui";
+import { SectionError, dec, fmt, type Status } from "./ui";
 
 // The Anuncios tab: every number of the ad account in one block at the top,
 // then what to do (in words), when the money went, and each campaign.
 
-type Metric = {
-  label: string;
-  /** Same icon tiles as the Métricas tab, so both read as one product. */
-  icon: React.ReactNode;
-  tone: StatTone;
-  hint: string;
-  value: string;
-  description: string;
-  status?: Status;
-  goal?: string;
-  delta?: React.ReactNode;
-};
-
-function MetricCell({ m, big }: { m: Metric; big?: boolean }) {
-  const s = m.status ? STATUS_STYLES[m.status] : null;
+function StatusPill({ status }: { status: Status }) {
+  const s = STATUS_STYLES[status];
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-surface p-4">
-      <div className="flex items-start justify-between gap-2">
-        <span className="flex h-9 w-9 flex-none items-center justify-center rounded-xl text-white shadow-sm" style={{ background: TONE_STYLES[m.tone] }}>
-          {m.icon}
-        </span>
-        <InfoTip text={m.description} label={m.label} />
-      </div>
-      <p className="mt-2 text-sm font-semibold leading-snug text-ink">{m.label}</p>
-      <p className="text-xs leading-snug text-ink-muted">{m.hint}</p>
-      <p className={`mt-auto pt-2 font-bold tabular-nums tracking-tight text-ink ${big ? (m.value.length > 8 ? "text-xl sm:text-3xl" : "text-2xl sm:text-3xl") : m.value.length > 8 ? "text-xl sm:text-2xl" : "text-2xl"}`}>
-        {m.value}
-      </p>
-      {(s || m.goal) && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          {s && (
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-semibold" style={{ background: s.bg, color: s.fg }}>
-              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
-              {s.label}
-            </span>
-          )}
-          {m.goal && <span className="text-ink-faint">{m.goal}</span>}
-        </p>
-      )}
-      {m.delta}
-    </div>
+    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: s.bg, color: s.fg }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
+      {s.label}
+    </span>
   );
 }
 
-function MetricRow({ title, metrics, big }: { title: string; metrics: Metric[]; big?: boolean }) {
+/** Same gradient banner as the followers one in Métricas, with what was invested. */
+function SpendBanner({ spend, before, main }: { spend: string; before: { now: number; prev: number }; main: { label: string; count: string; each: string; cost: string }[] }) {
+  const pct = before.prev > 0 ? ((before.now - before.prev) / before.prev) * 100 : null;
   return (
-    <div>
-      <p className="border-t border-border bg-surface-2/50 px-4 py-2 text-xs font-bold uppercase tracking-wide text-ink-muted">{title}</p>
-      {/* gap-px over the border color draws the grid lines between cells. */}
-      <div className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
-        {metrics.map((m) => (
-          <MetricCell key={m.label} m={m} big={big} />
+    <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-7 [&_svg]:w-7" style={{ color: "var(--series-ig)" }} aria-hidden="true">
+          <CostIcon />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-white/85">Invertiste</p>
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-4xl font-bold tabular-nums leading-none md:text-5xl">{spend}</span>
+            {pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05 && (
+              <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">
+                {pct >= 0 ? "▲ " : "▼ "}
+                {Math.abs(pct).toFixed(1).replace(".", ",")}%
+              </span>
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
+        {main.map((m) => (
+          <div key={m.label} className="text-right">
+            <p className="text-xs font-medium text-white/85">{m.label}</p>
+            <p className="text-2xl font-bold tabular-nums leading-tight">{m.count}</p>
+            <p className="text-xs text-white/85">{m.each}: {m.cost}</p>
+          </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -102,7 +88,6 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
   if (!section.ads.ok) return <SectionError error={section.ads.error} />;
 
   const ads = section.ads.data;
-  const period = previousText(range);
   const money = moneyFormatter(ads.currency);
   const totalSpend = ads.campaigns.reduce((a, c) => a + c.spend, 0);
   const cards: CampaignCard[] = ads.campaigns.map((c) => {
@@ -143,157 +128,91 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
   const adsFreq = frequency(ads.totals);
   const highlights = adsHighlights(ads.campaigns, ads.totals, (n) => money(n));
 
-  const keyMetrics: Metric[] = [
-    {
-      label: "Invertiste",
-      icon: <CostIcon />,
-      tone: "amber",
-      hint: "Lo que pagaste a Meta por tus anuncios",
-      value: money(ads.totals.spend),
-      description: "Lo que Meta te cobró por tus anuncios en estas fechas, en la moneda de tu cuenta publicitaria.",
-      delta: <Delta now={ads.totals.spend} before={ads.previous.spend} period={period} invert />,
-    },
-    {
-      label: main.label,
-      icon: conversations > 0 ? <WhatsAppSmallIcon /> : <CursorClickIcon />,
-      tone: "accent",
-      hint: main.hint,
-      value: fmt(main.count),
-      description:
-        conversations > 0
-          ? "Cuántas personas empezaron una conversación por WhatsApp o Messenger después de ver tu anuncio. Son tus posibles clientes."
-          : "Clics que llevaron a la persona a donde querías (tu WhatsApp, tu web o tu formulario). No cuenta me gusta ni clics para ver más.",
-      delta: <Delta now={main.count} before={main.prev} period={period} />,
-    },
-    {
-      label: main.each,
-      icon: <TargetIcon />,
-      tone: "blue",
-      hint: "Lo que pagaste en promedio por cada uno",
-      value: money(mainCost),
-      description:
-        "Es el número más importante: compáralo con lo que te deja un cliente. Si un cliente te deja más de lo que pagas por cada conversación, tus anuncios son rentables. Mientras más bajo, mejor.",
-      delta: <Delta now={mainCost} before={prevCost} period={period} invert />,
-    },
-    roasValue != null
-      ? {
-          label: "Ventas por cada $1",
-          icon: <TrendIcon />,
-          tone: "secondary",
-          hint: "Cuánto vendiste por cada peso invertido",
-          value: `${dec(roasValue, 1)}x`,
-          status: roasValue >= 3 ? "good" : roasValue >= 1.5 ? "warning" : "critical",
-          goal: "Meta: 3x o más",
-          description: "Ventas registradas por Meta divididas entre lo que invertiste. 3x significa que por cada 1 que pusiste en anuncios vendiste 3.",
-        }
-      : {
-          label: "Personas que te vieron",
-          icon: <UsersIcon />,
-          tone: "secondary",
-          hint: "Personas distintas que vieron tus anuncios",
-          value: fmt(ads.totals.reach),
-          description: "Cuántas personas diferentes vieron al menos uno de tus anuncios.",
-        },
-  ];
-  const advancedMetrics: Metric[] = [
-    {
-      label: "CTR al enlace",
-      icon: <CursorClickIcon />,
-      tone: "blue",
-      hint: "De cada 100 que lo ven, cuántos hacen clic",
-      value: adsLinkCtr == null ? "—" : `${dec(adsLinkCtr)}%`,
-      status: adsLinkCtr == null ? "neutral" : adsLinkCtr >= 1 ? "good" : adsLinkCtr >= 0.6 ? "warning" : "critical",
-      goal: "Meta: 1% o más",
-      description: "Porcentaje de personas que hicieron clic para ir a tu WhatsApp o web después de ver el anuncio. Si está bajo, el anuncio no llama la atención: cambia la imagen, el video o la primera frase.",
-    },
-    {
-      label: "CPC",
-      icon: <CostIcon />,
-      tone: "amber",
-      hint: "Costo por cada clic al enlace",
-      value: money(ads.totals.linkClicks ? ads.totals.spend / ads.totals.linkClicks : cpc(ads.totals)),
-      description: "Cuánto pagaste, en promedio, por cada persona que hizo clic para ir a tu WhatsApp o web. Mientras más bajo, más visitas consigues con el mismo dinero.",
-    },
-    {
-      label: "CPM",
-      icon: <EyeIcon />,
-      tone: "secondary",
-      hint: "Costo por mil impresiones",
-      value: money(cpm(ads.totals)),
-      description: "Lo que cuesta mostrar tu anuncio 1.000 veces. Sube cuando el público es muy pequeño o muy disputado (por ejemplo en fechas especiales).",
-      delta: <Delta now={cpm(ads.totals)} before={cpm(ads.previous)} period={period} invert />,
-    },
-    {
-      label: "Frecuencia",
-      icon: <RepeatIcon />,
-      tone: "accent",
-      hint: "Veces que cada persona vio tus anuncios",
-      value: dec(adsFreq, 1),
-      status: adsFreq == null ? "neutral" : adsFreq <= 2.5 ? "good" : adsFreq <= 3.5 ? "warning" : "critical",
-      goal: "Ideal: menos de 3",
-      description: "Cuántas veces, en promedio, cada persona vio tus anuncios. Arriba de 3 la gente empieza a cansarse y los resultados se encarecen: cambia la imagen o el video, o amplía el público.",
-    },
-  ];
+  // Spend per campaign: the four biggest and the rest together.
+  const DONUT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#d99200", "#7c5cf0"];
+  const bySpend = [...ads.campaigns].filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
+  const slices = bySpend.slice(0, 4).map((c, i) => ({ label: c.name, value: c.spend, color: DONUT_COLORS[i] }));
+  const rest = bySpend.slice(4).reduce((a, c) => a + c.spend, 0);
+  if (rest > 0) slices.push({ label: "Otras campañas", value: rest, color: "#8b95a5" });
+  const ctrStatus: Status = adsLinkCtr == null ? "neutral" : adsLinkCtr >= 1 ? "good" : adsLinkCtr >= 0.6 ? "warning" : "critical";
+  const freqStatus: Status = adsFreq == null ? "neutral" : adsFreq <= 2.5 ? "good" : adsFreq <= 3.5 ? "warning" : "critical";
+  const cpcNow = ads.totals.linkClicks ? ads.totals.spend / ads.totals.linkClicks : cpc(ads.totals);
+  const cpcPrev = ads.previous.linkClicks ? ads.previous.spend / ads.previous.linkClicks : cpc(ads.previous);
 
   return (
-    <div className="space-y-8">
-      <section className="fl-card overflow-hidden p-0" aria-labelledby="ads-metrics-title">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 md:p-5">
-          <div className="min-w-0">
-            <h2 id="ads-metrics-title" className="text-lg font-semibold text-ink">
-              Métricas de tus anuncios
-            </h2>
-            <p className="text-sm text-ink-muted">
-              {rangeLabel(range)} · montos en {ads.currency}. Toca ⓘ para ver qué significa cada número.
-            </p>
-          </div>
-          <RefreshButton businessId={businessId} updatedLabel={updatedLabel(section.fetchedAt ?? new Date().toISOString())} />
-        </div>
-        <MetricRow title="Lo principal" metrics={keyMetrics} big />
-        <MetricRow title="Para quien maneja tus anuncios" metrics={advancedMetrics} />
-      </section>
+    <div className="space-y-5 md:space-y-6">
+      <div className="flex justify-end">
+        <RefreshButton businessId={businessId} updatedLabel={updatedLabel(section.fetchedAt ?? new Date().toISOString())} />
+      </div>
 
-      <section className="fl-card-hero space-y-4 p-5 md:p-6">
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">En resumen</p>
-        {ads.totals.spend > 0 ? (
-          <p className="max-w-3xl text-lg leading-relaxed text-ink md:text-xl">
-            Del {rangeLabel(range).replace(" – ", " al ")} invertiste <strong className="tabular-nums">{money(ads.totals.spend)}</strong> en {cards.length}{" "}
-            {cards.length === 1 ? "campaña" : "campañas"}
-            {main.count > 0 ? (
-              <>
-                {" "}
-                y conseguiste <strong className="tabular-nums">{fmt(main.count)}</strong> {main.count === 1 ? main.singular : main.plural}: {main.each.toLowerCase()} te costó{" "}
-                <strong className="tabular-nums">{money(mainCost)}</strong>.
-              </>
-            ) : (
-              <> pero no conseguiste {main.plural}.</>
-            )}{" "}
-            Tus anuncios los vieron <strong className="tabular-nums">{fmt(ads.totals.reach)}</strong> personas.
-          </p>
+      <SpendBanner
+        spend={money(ads.totals.spend)}
+        before={{ now: ads.totals.spend, prev: ads.previous.spend }}
+        main={[{ label: main.label, count: fmt(main.count), each: main.each, cost: money(mainCost) }]}
+      />
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <KpiTile label={main.label} value={fmt(main.count)} now={main.count} before={main.prev} tone="fb" icon={conversations > 0 ? <WhatsAppSmallIcon /> : <CursorClickIcon />} hint={main.hint} />
+        <KpiTile label={main.each} value={money(mainCost)} now={mainCost} before={prevCost} invert tone="ig" icon={<TargetIcon />} hint="Lo que pagaste en promedio por cada uno. Mientras más bajo, mejor." />
+        {roasValue != null ? (
+          <KpiTile label="Ventas por cada $1" value={`${dec(roasValue, 1)}x`} tone="amber" icon={<TrendIcon />} hint="Cuánto vendiste por cada peso invertido. Meta: 3x o más." />
         ) : (
-          <p className="text-lg text-ink">No invertiste en anuncios en estas fechas. Elige otras fechas arriba para ver campañas anteriores (por ejemplo, Últimos 12 meses).</p>
+          <KpiTile label="Personas alcanzadas" value={fmt(ads.totals.reach)} now={ads.totals.reach} before={ads.previous.reach} tone="amber" icon={<UsersIcon />} hint="Personas distintas que vieron tus anuncios" />
         )}
-        {highlights.length > 0 && (
-          <ul className="space-y-2 border-t border-border pt-4">
-            {highlights.map((h, i) => (
-              <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed text-ink">
-                <span className="mt-2 h-2 w-2 flex-none rounded-full" style={{ background: h.tone === "good" ? "#0ca30c" : h.tone === "bad" ? "#d03b3b" : "#fab219" }} />
-                <span>{h.text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <KpiTile label="Impresiones" value={fmt(ads.totals.impressions)} now={ads.totals.impressions} before={ads.previous.impressions} tone="violet" icon={<EyeIcon />} hint="Veces que se mostraron tus anuncios" />
+      </div>
 
-      <ChartCard title="¿Cuándo invertiste y qué te trajo?" subtitle="Toca una barra para ver el detalle.">
-        <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} hasConversations={conversations > 0} />
-      </ChartCard>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Resumen">
+          <SummaryList
+            rows={[
+              { label: "CTR al enlace", value: adsLinkCtr == null ? "—" : `${dec(adsLinkCtr)}%`, tone: "fb", icon: <CursorClickIcon />, change: <StatusPill status={ctrStatus} /> },
+              { label: "CPC", value: money(cpcNow), tone: "amber", icon: <CostIcon />, change: <Change now={cpcNow} before={cpcPrev} invert /> },
+              { label: "CPM", value: money(cpm(ads.totals)), tone: "violet", icon: <EyeIcon />, change: <Change now={cpm(ads.totals)} before={cpm(ads.previous)} invert /> },
+              { label: "Frecuencia", value: dec(adsFreq, 1), tone: "accent", icon: <RepeatIcon />, change: <StatusPill status={freqStatus} /> },
+              ...(roasValue != null ? [{ label: "Personas alcanzadas", value: fmt(ads.totals.reach), tone: "ig" as const, icon: <UsersIcon />, change: <Change now={ads.totals.reach} before={ads.previous.reach} /> }] : []),
+            ]}
+          />
+        </Card>
+        <Card title="Inversión por campaña">
+          {slices.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Donut slices={slices} center={`${cards.length}`} sub={cards.length === 1 ? "campaña" : "campañas"} />
+              <Legend rows={slices.map((s) => ({ label: s.label, value: `${Math.round((s.value / totalSpend) * 100)}%`, color: s.color }))} />
+            </div>
+          ) : (
+            <p className="text-sm text-ink-muted">Sin inversión en estas fechas</p>
+          )}
+        </Card>
+        <Card title="Qué hacer">
+          {highlights.length > 0 ? (
+            <ul className="space-y-2.5">
+              {highlights.map((h, i) => (
+                <li key={i} className="flex gap-2.5 text-sm leading-snug text-ink">
+                  <span className="mt-1.5 h-2 w-2 flex-none rounded-full" style={{ background: h.tone === "good" ? "#0ca30c" : h.tone === "bad" ? "#d03b3b" : "#fab219" }} />
+                  <span>{h.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              {ads.totals.spend > 0 ? "Sin recomendaciones por ahora." : "No invertiste en estas fechas. Elige otras arriba (por ejemplo, Últimos 12 meses)."}
+            </p>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Inversión por día">
+          <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} metric="spend" color="var(--series-fb)" />
+        </Card>
+        <Card title={`${main.label} por día`}>
+          <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} metric={conversations > 0 ? "conversations" : "linkClicks"} color="var(--series-ig)" />
+        </Card>
+      </div>
 
       <section className="space-y-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Tus campañas</h2>
-          <p className="text-sm text-ink-muted">Cada campaña con lo que invertiste, lo que te trajo y qué hacer con ella. Primero las que necesitan atención.</p>
-        </div>
+        <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink">Tus campañas</h2>
         <CampaignList campaigns={cards} currency={ads.currency} />
       </section>
     </div>

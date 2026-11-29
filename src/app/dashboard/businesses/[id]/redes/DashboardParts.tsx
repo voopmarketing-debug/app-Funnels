@@ -26,14 +26,14 @@ export function Card({ title, children, className = "" }: { title?: string; chil
 }
 
 /** "+8,6%" in green / red, or nothing when there is nothing to compare with. */
-export function Change({ now, before, className = "" }: { now: number | null | undefined; before: number | null | undefined; className?: string }) {
+export function Change({ now, before, className = "", invert = false }: { now: number | null | undefined; before: number | null | undefined; className?: string; /** Lower is better (costs): a drop shows green. */ invert?: boolean }) {
   if (now == null || before == null || before === 0) return null;
   const pct = ((now - before) / before) * 100;
   if (!Number.isFinite(pct)) return null;
   const flat = Math.abs(pct) < 0.05;
   const up = pct >= 0;
   return (
-    <span className={`font-semibold tabular-nums ${className}`} style={{ color: flat ? "var(--ink-muted)" : up ? "var(--status-good)" : "var(--status-bad)" }}>
+    <span className={`font-semibold tabular-nums ${className}`} style={{ color: flat ? "var(--ink-muted)" : up !== invert ? "var(--status-good)" : "var(--status-bad)" }}>
       {flat ? "" : up ? "▲ " : "▼ "}
       {Math.abs(pct).toFixed(1).replace(".", ",")}%
     </span>
@@ -82,7 +82,7 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
 
 // ---- Headline numbers -----------------------------------------------------------------------------------------------
 
-export function KpiTile({ label, value, tone, icon, now, before, hint }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string }) {
+export function KpiTile({ label, value, tone, icon, now, before, hint, invert }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean }) {
   return (
     <div className="fl-card flex min-w-0 flex-col items-center gap-1 px-3 py-4 text-center" title={hint}>
       <span className="flex h-11 w-11 items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
@@ -91,7 +91,7 @@ export function KpiTile({ label, value, tone, icon, now, before, hint }: { label
       <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-ink">{label}</p>
       <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
       <p className="h-4 text-xs">
-        <Change now={now} before={before} />
+        <Change now={now} before={before} invert={invert} />
       </p>
     </div>
   );

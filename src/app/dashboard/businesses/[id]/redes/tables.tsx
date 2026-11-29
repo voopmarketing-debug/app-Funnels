@@ -172,7 +172,7 @@ export function PostsTable({ posts, periods }: { posts: SocialPost[]; periods?: 
         return (av < bv ? -1 : av > bv ? 1 : 0) * sort.dir;
       });
   }, [posts, query, network, sort]);
-  const { page, pages, visible, setPage } = usePaged(rows, `${query}|${network}|${sort.key}|${sort.dir}`, 10);
+  const { page, pages, visible, setPage } = usePaged(rows, `${query}|${network}|${sort.key}|${sort.dir}`, 4);
 
   return (
     <div className="space-y-3">
@@ -217,22 +217,22 @@ export function PostsTable({ posts, periods }: { posts: SocialPost[]; periods?: 
           <tbody className="divide-y divide-border">
             {visible.map((p) => (
               <tr key={p.id} className="align-middle">
-                <td className="sticky left-0 z-10 bg-surface px-3 py-1.5">
+                <td className="sticky left-0 z-10 bg-surface px-3 py-1">
                   {/* Only the thumbnail: it opens the post; the dot says which network it is on. */}
-                  <a href={p.permalink ?? undefined} target="_blank" rel="noopener noreferrer" title={p.text ? p.text.slice(0, 140) : "Ver publicación"} className="relative block h-10 w-10">
+                  <a href={p.permalink ?? undefined} target="_blank" rel="noopener noreferrer" title={p.text ? p.text.slice(0, 140) : "Ver publicación"} className="relative block h-8 w-8">
                     {p.thumbnail ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.thumbnail} alt={p.text.slice(0, 60) || p.type} className="h-10 w-10 rounded-lg object-cover" loading="lazy" />
+                      <img src={p.thumbnail} alt={p.text.slice(0, 60) || p.type} className="h-8 w-8 rounded-lg object-cover" loading="lazy" />
                     ) : (
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{p.type}</span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{p.type}</span>
                     )}
                     <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-surface" style={{ background: NETWORK[p.network].color }} aria-label={NETWORK[p.network].label} />
                   </a>
                 </td>
-                <td className="whitespace-nowrap px-3 py-1.5 text-xs text-ink-muted">{p.type}</td>
-                <td className="whitespace-nowrap px-3 py-1.5 text-xs text-ink-muted">{shortDateTime(p.publishedAt)}</td>
+                <td className="whitespace-nowrap px-3 py-1 text-xs text-ink-muted">{p.type}</td>
+                <td className="whitespace-nowrap px-3 py-1 text-xs text-ink-muted">{shortDateTime(p.publishedAt)}</td>
                 {COLUMNS.map((c) => (
-                  <td key={c.key} className={`whitespace-nowrap px-3 py-1.5 text-right tabular-nums ${c.strong ? "font-semibold" : ""}`}>
+                  <td key={c.key} className={`whitespace-nowrap px-3 py-1 text-right text-xs tabular-nums ${c.strong ? "font-semibold" : ""}`}>
                     {c.show(p)}
                   </td>
                 ))}
@@ -248,7 +248,7 @@ export function PostsTable({ posts, periods }: { posts: SocialPost[]; periods?: 
           </tbody>
         </table>
       </div>
-      <Pager page={page} pages={pages} total={rows.length} noun="publicaciones" onPage={setPage} size={10} />
+      <Pager page={page} pages={pages} total={rows.length} noun="publicaciones" onPage={setPage} size={4} />
       {periods && (
         <nav className="flex flex-wrap items-center justify-between gap-2" aria-label="Otros periodos">
           <Link href={periods.prev.href} scroll={false} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink">
