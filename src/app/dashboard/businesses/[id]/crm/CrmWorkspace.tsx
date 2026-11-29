@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { stageStyle } from "@/lib/crmStages";
 import type { PipelineOption } from "@/lib/crmPipelines";
 import { CrmBoard, type CrmStage, type CrmConversation } from "../CrmBoard";
@@ -65,6 +65,8 @@ export function CrmWorkspace({
   templates,
   stageCounts,
   totalConversations,
+  leading,
+  trailing,
 }: {
   view: "board" | "list";
   businessId: string;
@@ -75,6 +77,9 @@ export function CrmWorkspace({
   templates: { id: string; name: string; bodyText: string }[];
   stageCounts: Record<string, number>;
   totalConversations: number;
+  /** The toolbar's left side (funnel, AI switch, views) and right side (new lead, actions), rendered by the server page. */
+  leading?: ReactNode;
+  trailing?: ReactNode;
 }) {
   const [filters, setFilters] = useState<Filters>(EMPTY);
   const [open, setOpen] = useState(false);
@@ -157,9 +162,10 @@ export function CrmWorkspace({
   const audienceLabel = chips.map((c) => c.label).join(" · ").slice(0, 200);
 
   return (
-    <div className="space-y-3">
-      <div ref={rootRef} className="relative">
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface p-2">
+    <div className="flex h-full min-h-0 flex-col">
+      <div ref={rootRef} className="relative flex-none border-b border-border bg-surface">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 md:px-4">
+          {leading}
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
@@ -169,7 +175,7 @@ export function CrmWorkspace({
             <span className={`h-1.5 w-1.5 rounded-full ${presetInfo.dot}`} />
             {presetInfo.label}
           </button>
-          <label className="flex min-w-[12rem] flex-1 items-center gap-2 px-1">
+          <label className="flex min-w-[7rem] flex-1 items-center gap-2 px-1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4 flex-none text-ink-faint" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
@@ -196,9 +202,10 @@ export function CrmWorkspace({
             </svg>
             Filtros{isFiltered ? ` (${chips.length})` : ""}
           </button>
-          <div className="ml-auto flex flex-none items-center gap-2 pl-1">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pl-1">
             <span className="whitespace-nowrap text-xs text-ink-muted">
-              <span className="font-semibold text-ink">{filtered.length}</span> {filtered.length === 1 ? "contacto" : "contactos"}
+              <span className="font-semibold text-ink">{filtered.length}</span>
+              <span className="max-2xl:sr-only"> {filtered.length === 1 ? "contacto" : "contactos"}</span>
             </span>
             {isFiltered && filtered.length > 0 && (
               <BroadcastDialog
@@ -213,11 +220,12 @@ export function CrmWorkspace({
                 triggerClassName="whitespace-nowrap rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover"
               />
             )}
+            {trailing}
           </div>
         </div>
 
         {open && (
-          <div className="absolute inset-x-0 top-full z-30 mt-2 grid max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl md:grid-cols-[13rem_minmax(0,1fr)_15rem]">
+          <div className="absolute inset-x-2 top-full z-30 mt-1 grid max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl md:grid-cols-[13rem_minmax(0,1fr)_15rem]">
             <div className="border-b border-border p-2 md:border-b-0 md:border-r">
               {PRESETS.map((p) => (
                 <button
@@ -340,7 +348,7 @@ export function CrmWorkspace({
       </div>
 
       {isFiltered && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-none flex-wrap items-center gap-1.5 px-3 pt-2 md:px-4">
           {chips.map((chip) => (
             <span key={chip.label} className="flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-ink">
               {chip.label}
@@ -355,11 +363,15 @@ export function CrmWorkspace({
         </div>
       )}
 
-      {view === "board" ? (
-        <CrmBoard businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
-      ) : (
-        <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
-      )}
+      <div className="min-h-0 flex-1 pt-2">
+        {view === "board" ? (
+          <CrmBoard businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} fill />
+        ) : (
+          <div className="h-full overflow-auto px-3 pb-3 md:px-4">
+            <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

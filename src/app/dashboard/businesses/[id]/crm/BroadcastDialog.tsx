@@ -27,6 +27,7 @@ export function BroadcastDialog({
   audience = null,
   triggerLabel = "Nueva difusión",
   triggerClassName = "rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent",
+  triggerTitle,
 }: {
   businessId: string;
   businessName?: string;
@@ -37,8 +38,10 @@ export function BroadcastDialog({
   stageCounts: Record<string, number>;
   totalConversations: number;
   audience?: BroadcastAudience | null;
-  triggerLabel?: string;
+  triggerLabel?: React.ReactNode;
   triggerClassName?: string;
+  /** Accessible name when the label is only an icon. */
+  triggerTitle?: string;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
@@ -52,6 +55,8 @@ export function BroadcastDialog({
           dialogRef.current?.showModal();
         }}
         className={triggerClassName}
+        title={triggerTitle}
+        aria-label={triggerTitle}
       >
         {triggerLabel}
       </button>

@@ -294,6 +294,8 @@ model Pipeline {
   name       String
   position   Int
   isDefault  Boolean  @default(false)
+  /// Off: the AI agent stays silent on every conversation of this funnel (people answer by hand).
+  aiEnabled  Boolean  @default(true)
   createdAt  DateTime @default(now())
 
   business      Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)

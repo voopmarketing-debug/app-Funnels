@@ -276,6 +276,9 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
   // ends up replying (paused conversation, over plan limit, etc.) — those
   // are exactly the cases where a human most needs to know someone wrote in,
   // since the agent won't respond on its own.
+  // The funnel this chat sits in can have the AI switched off (CRM toolbar): people answer there by hand.
+  const stageInfo = await prisma.pipelineStage.findUnique({ where: { id: conversation.stageId }, select: { pipeline: { select: { aiEnabled: true } } } });
+  const pipelineAiOff = stageInfo?.pipeline.aiEnabled === false;
   // First time this person writes in: a new chat, flagged as such.
   const isNewChat = !previousMessages.some((m) => m.role === "CUSTOMER");
   {
@@ -298,7 +301,7 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
     // own (paused, switched off, over the limit), or a regular message.
     // Tagged by conversation, so a chatty contact replaces their previous
     // notification instead of stacking a dozen.
-    const needsHuman = unreadable || conversation.aiPaused || !business.agent?.enabled || overPlanLimit;
+    const needsHuman = unreadable || conversation.aiPaused || pipelineAiOff || !business.agent?.enabled || overPlanLimit;
     await sendPushToBusiness(business.id, {
       title: unreadable
         ? `🙋 ${leadLabel} envió algo que la IA no puede leer`
@@ -346,6 +349,8 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
     await prisma.conversation.update({ where: { id: conversation.id }, data: { aiPaused: false } });
     conversation.aiPaused = false;
   }
+
+  if (pipelineAiOff) return;
 
   if (conversation.aiPaused) {
     // A human already took over this specific conversation — the message is

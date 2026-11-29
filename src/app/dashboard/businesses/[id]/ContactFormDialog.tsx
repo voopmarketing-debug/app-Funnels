@@ -11,6 +11,7 @@ type Props =
       businessId: string;
       stages: { id: string; name: string }[];
       triggerClassName?: string;
+      triggerLabel?: string;
     }
   | {
       mode: "edit";
@@ -42,7 +43,7 @@ export function ContactFormDialog(props: Props) {
           "rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
         }
       >
-        {props.mode === "create" ? "＋ Contacto" : "✎ Editar"}
+        {props.mode === "create" ? (props.triggerLabel ?? "＋ Contacto") : "✎ Editar"}
       </button>
       <dialog ref={dialogRef} className="fl-card-hero w-[calc(100%-2rem)] max-w-md p-0">
         <ContactForm key={formKey} {...props} onClose={() => dialogRef.current?.close()} />

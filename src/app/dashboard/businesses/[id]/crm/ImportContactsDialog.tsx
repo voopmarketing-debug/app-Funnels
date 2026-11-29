@@ -38,7 +38,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export function ImportContactsDialog({ businessId, stages }: { businessId: string; stages: { id: string; name: string }[] }) {
+export function ImportContactsDialog({ businessId, stages, iconOnly = false }: { businessId: string; stages: { id: string; name: string }[]; iconOnly?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
   return (
@@ -49,9 +49,11 @@ export function ImportContactsDialog({ businessId, stages }: { businessId: strin
           setFormKey((k) => k + 1);
           dialogRef.current?.showModal();
         }}
-        className="rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+        title="Importar contactos"
+        aria-label="Importar contactos"
+        className={`rounded-md border border-border-strong text-xs font-semibold text-ink transition hover:border-accent hover:text-accent ${iconOnly ? "h-8 w-8" : "px-3 py-1.5"}`}
       >
-        ⇪ Importar
+        {iconOnly ? "⇪" : "⇪ Importar"}
       </button>
       <dialog ref={dialogRef} className="fl-card-hero w-[calc(100%-2rem)] max-w-lg p-0">
         <ImportForm key={formKey} businessId={businessId} stages={stages} onClose={() => dialogRef.current?.close()} />

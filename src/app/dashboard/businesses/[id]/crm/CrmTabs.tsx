@@ -13,7 +13,7 @@ const TABS = [
   { key: "list", label: "Lista", icon: ListIcon, glowVar: "--glow-blue" },
 ] as const;
 
-export function CrmTabs({ activeTab }: { activeTab: string }) {
+export function CrmTabs({ activeTab, compact = false }: { activeTab: string; compact?: boolean }) {
   const pathname = usePathname();
   // Keeps the selected embudo (?pipeline=) intact when switching tabs — only
   // ?tab is tab-specific.
@@ -23,7 +23,7 @@ export function CrmTabs({ activeTab }: { activeTab: string }) {
   return (
     // Scrolls sideways on narrow screens instead of pushing the whole page
     // wider than the viewport (which made every other element shift/cut off).
-    <div className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto [scrollbar-width:none] md:overflow-visible">
+    <div className={`flex min-w-0 max-w-full items-center overflow-x-auto ${compact ? "gap-1" : "gap-2"} [scrollbar-width:none] md:overflow-visible`}>
       {TABS.map((tab) => {
         const active = activeTab === tab.key;
         const Icon = tab.icon;
@@ -33,7 +33,9 @@ export function CrmTabs({ activeTab }: { activeTab: string }) {
             key={tab.key}
             href={query ? `${pathname}?${query}` : pathname}
             aria-current={active ? "page" : undefined}
-            className="flex flex-none items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition hover:-translate-y-px"
+            title={tab.label}
+            aria-label={compact ? tab.label : undefined}
+            className={`flex flex-none items-center gap-2 whitespace-nowrap rounded-xl border text-xs font-semibold transition hover:-translate-y-px ${compact ? "h-8 w-8 justify-center" : "px-3 py-2"}`}
             style={
               active
                 ? {
@@ -52,7 +54,7 @@ export function CrmTabs({ activeTab }: { activeTab: string }) {
             }
           >
             <Icon />
-            {tab.label}
+            {!compact && tab.label}
           </Link>
         );
       })}

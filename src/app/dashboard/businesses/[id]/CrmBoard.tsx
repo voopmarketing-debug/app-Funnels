@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createContact } from "@/lib/actions";
 import { stageStyle } from "@/lib/crmStages";
 import { contactInitial, contactLabel } from "@/lib/contactDisplay";
 import { previewText, useListTimeFormatter } from "./crm/crmDisplay";
@@ -35,12 +37,15 @@ export function CrmBoard({
   conversations,
   pipelines,
   currentPipelineId,
+  fill = false,
 }: {
   businessId: string;
   stages: CrmStage[];
   conversations: CrmConversation[];
   pipelines: PipelineOption[];
   currentPipelineId: string;
+  /** Fill the height of its container (full-screen CRM) instead of a fixed share of the window. */
+  fill?: boolean;
 }) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
@@ -68,8 +73,8 @@ export function CrmBoard({
     // Kommo-style board: quiet columns with a coloured rule under each
     // header, cards that show who, when, the last message and tags.
     <>
-      <div className="flex h-[calc(100dvh-20rem)] min-h-[26rem] snap-x gap-3 overflow-x-auto pb-2">
-        {stages.map((stage) => {
+      <div className={`flex snap-x gap-3 overflow-x-auto ${fill ? "h-full min-h-0 px-3 pb-3 pt-1 md:px-4" : "h-[calc(100dvh-20rem)] min-h-[26rem] pb-2"}`}>
+        {stages.map((stage, stageIndex) => {
           const items = conversations.filter((c) => stageOf(c) === stage.id);
           const style = stageStyle(stage.position);
           const isDropTarget = dragOverStageId === stage.id;
@@ -103,6 +108,8 @@ export function CrmBoard({
               </header>
 
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
+                {/* Kommo's "Lead rápido": a new contact straight into the first column. */}
+                {stageIndex === 0 && <QuickLead businessId={businessId} stageId={stage.id} />}
                 {items.map((c) => {
                   const preview = previewText(c);
                   const tags = c.tags ?? [];
@@ -191,5 +198,58 @@ export function CrmBoard({
       </div>
       {overlay}
     </>
+  );
+}
+
+/** The dashed "Lead rápido" card: name and WhatsApp number, Enter to add. */
+function QuickLead({ businessId, stageId }: { businessId: string; stageId: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    start(async () => {
+      const res = await createContact(businessId, { phone, name, stageId });
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      setName("");
+      setPhone("");
+      setOpen(false);
+      router.refresh();
+    });
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full rounded-lg border border-dashed border-border-strong px-3 py-4 text-center text-sm font-medium text-ink-muted transition hover:border-accent hover:text-ink"
+      >
+        Lead rápido
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="space-y-2 rounded-lg border border-accent/50 bg-surface p-3">
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" aria-label="Nombre del lead" maxLength={120} className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
+      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp (con indicativo)" aria-label="WhatsApp del lead" inputMode="tel" className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
+      {error && <p className="text-xs text-error">{error}</p>}
+      <div className="flex items-center justify-end gap-2">
+        <button type="button" onClick={() => setOpen(false)} className="rounded-md px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink">
+          Cancelar
+        </button>
+        <button type="submit" disabled={pending || !phone.trim()} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60">
+          {pending ? "Agregando…" : "Agregar"}
+        </button>
+      </div>
+    </form>
   );
 }

@@ -1615,6 +1615,15 @@ export async function toggleConversationAiPaused(
   revalidatePath(`/dashboard/businesses/${businessId}/conversations/${conversationId}`);
 }
 
+/** Turns the AI agent on or off for a whole funnel (the switch in the CRM toolbar). */
+export async function setPipelineAiEnabled(businessId: string, pipelineId: string, enabled: boolean): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+  await prisma.pipeline.updateMany({ where: { id: pipelineId, businessId }, data: { aiEnabled: enabled } });
+  revalidateCrmPages(businessId);
+}
+
 /** "Ya lo revisé": clears the needs-a-person flag without sending anything. */
 export async function dismissNeedsHuman(businessId: string, conversationId: string): Promise<void> {
   const session = await auth();

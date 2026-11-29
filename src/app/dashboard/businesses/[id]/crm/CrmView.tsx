@@ -19,6 +19,8 @@ import { ContactFormDialog } from "../ContactFormDialog";
 import { BroadcastHistory } from "./BroadcastHistory";
 import { AgentSwitcher } from "../AgentSwitcher";
 import { CrmLivePoller } from "./CrmLivePoller";
+import { FitHeight } from "./FitHeight";
+import { PipelineAiToggle } from "./PipelineAiToggle";
 
 export type CrmSection = "crm" | "conversaciones" | "difusiones";
 
@@ -322,6 +324,91 @@ export async function CrmView({
     },
   };
   const { title, blurb } = TITLES[section];
+
+  // CRM (Tablero / Lista): the whole screen, like Kommo. One toolbar and the board below it: no title, no
+  // explanation, no back link. Funnel, its AI switch and the views on the left; search and the actions on the right.
+  if (section === "crm" && (tab === "board" || tab === "list")) {
+    const usageWarning =
+      contactUsage.limit !== null && contactUsage.status !== "good"
+        ? contactUsage.status === "critical"
+          ? `Llegaste al máximo de ${contactUsage.limit.toLocaleString("es-CO")} contactos de tu plan: ya no puedes agregar ni importar más.`
+          : `Tienes ${contactUsage.used.toLocaleString("es-CO")} de ${contactUsage.limit.toLocaleString("es-CO")} contactos de tu plan.`
+        : null;
+    const pipelineList = allPipelines.map((p) => ({ id: p.id, name: p.name }));
+    return (
+      <FitHeight bleed>
+        <div className="flex h-full flex-col bg-background max-md:h-[calc(100dvh-7rem)] max-md:min-h-[26rem]">
+          <CrmLivePoller businessId={id} />
+          {usageWarning && (
+            <p className="flex-none border-b border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 px-4 py-1.5 text-xs text-ink">
+              {usageWarning}{" "}
+              <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
+                Ampliar mi plan
+              </a>
+            </p>
+          )}
+          <div className="min-h-0 flex-1">
+            <CrmWorkspace
+              view={tab}
+              businessId={id}
+              stages={stages}
+              pipelines={pipelineOptions}
+              currentPipelineId={selectedPipeline.id}
+              conversations={conversationSummaries}
+              templates={approvedTemplates}
+              stageCounts={stageCountMap}
+              totalConversations={totalConversations}
+              leading={
+                <>
+                  {allPipelines.length > 1 ? (
+                    <PipelineSwitcher pipelines={pipelineList} selectedPipelineId={selectedPipeline.id} title />
+                  ) : (
+                    <h1 className="truncate text-sm font-bold uppercase tracking-wide text-ink">{selectedPipeline.name}</h1>
+                  )}
+                  <PipelineAiToggle key={selectedPipeline.id} businessId={id} pipelineId={selectedPipeline.id} enabled={selectedPipeline.aiEnabled} />
+                  <CrmTabs activeTab={tab} compact />
+                </>
+              }
+              trailing={
+                <>
+                  <ImportContactsDialog businessId={id} stages={stages} iconOnly />
+                  <PipelineSettingsButton count={allPipelines.length} iconOnly>
+                    <PipelineManager businessId={id} pipelines={allPipelines} />
+                  </PipelineSettingsButton>
+                  <BroadcastDialog
+                    businessId={id}
+                    businessName={business.name}
+                    pipelines={pipelineOptions}
+                    defaultPipelineId={selectedPipeline.id}
+                    templates={approvedTemplates}
+                    stageCounts={stageCountMap}
+                    totalConversations={totalConversations}
+                    triggerLabel="✉"
+                    triggerTitle="Nueva difusión"
+                    triggerClassName="h-8 w-8 rounded-md border border-border-strong text-sm text-ink transition hover:border-accent hover:text-accent"
+                  />
+                  <Link
+                    href={`/dashboard/businesses/${id}/automatizaciones`}
+                    title="Automatizaciones"
+                    className="whitespace-nowrap rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                  >
+                    ⚡<span className="max-md:hidden"> Automatiza</span>
+                  </Link>
+                  <ContactFormDialog
+                    mode="create"
+                    businessId={id}
+                    stages={stages}
+                    triggerLabel="+ Nuevo lead"
+                    triggerClassName="whitespace-nowrap rounded-md bg-accent px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-accent-ink transition hover:bg-accent-hover"
+                  />
+                </>
+              }
+            />
+          </div>
+        </div>
+      </FitHeight>
+    );
+  }
 
   return (
     <div className={section === "conversaciones" ? "space-y-4 md:space-y-3" : "space-y-4 md:space-y-6"}>
