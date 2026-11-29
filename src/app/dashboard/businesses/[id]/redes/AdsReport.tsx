@@ -5,7 +5,7 @@ import { adviseCampaign, campaignOutcome, VERDICT_LABELS } from "@/lib/adsAdvice
 import { STATUS_STYLES } from "../analytics/StatTile";
 import { CostIcon, CursorClickIcon, WhatsAppSmallIcon } from "../analytics/StatIcons";
 import { EyeIcon, RepeatIcon, TargetIcon, TrendIcon, UsersIcon } from "./icons";
-import { Card, Change, Donut, KpiTile, Legend, SummaryList } from "./DashboardParts";
+import { Card, Change, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "./DashboardParts";
 import { AdsTrendChart, EventChart, type EventOption } from "./AdsTrendChart";
 import { CampaignList, type CampaignCard } from "./CampaignList";
 import { RefreshButton } from "./controls";
@@ -25,38 +25,24 @@ function StatusPill({ status }: { status: Status }) {
   );
 }
 
-/** Same gradient banner as the followers one in Métricas, with what was invested. */
+/** The banner of the tab: what was invested, how it moved and what it brought. */
 function SpendBanner({ spend, before, main }: { spend: string; before: { now: number; prev: number }; main: { label: string; count: string; each: string; cost: string }[] }) {
   const pct = before.prev > 0 ? ((before.now - before.prev) / before.prev) * 100 : null;
   return (
-    <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
-      <div className="flex min-w-0 items-center gap-4">
-        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-7 [&_svg]:w-7" style={{ color: "var(--series-ig)" }} aria-hidden="true">
-          <CostIcon />
-        </span>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-white/85">Invertiste</p>
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-4xl font-bold tabular-nums leading-none md:text-5xl">{spend}</span>
-            {pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05 && (
-              <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">
-                {pct >= 0 ? "▲ " : "▼ "}
-                {Math.abs(pct).toFixed(1).replace(".", ",")}%
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
-      <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
-        {main.map((m) => (
-          <div key={m.label} className="text-right">
-            <p className="text-xs font-medium text-white/85">{m.label}</p>
-            <p className="text-2xl font-bold tabular-nums leading-tight">{m.count}</p>
-            <p className="text-xs text-white/85">{m.each}: {m.cost}</p>
-          </div>
-        ))}
-      </div>
-    </section>
+    <HeroBanner
+      icon={<CostIcon />}
+      label="Invertiste"
+      value={spend}
+      badge={
+        pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05 ? (
+          <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">
+            {pct >= 0 ? "▲ " : "▼ "}
+            {Math.abs(pct).toFixed(1).replace(".", ",")}%
+          </span>
+        ) : null
+      }
+      stats={main.map((m) => ({ label: m.label, value: m.count, sub: `${m.each}: ${m.cost}` }))}
+    />
   );
 }
 

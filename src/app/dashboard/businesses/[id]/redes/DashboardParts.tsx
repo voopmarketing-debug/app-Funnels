@@ -80,6 +80,37 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
   );
 }
 
+/** The same gradient banner with any big number: an icon, a label, the value, an optional badge and the figures that go with it. */
+export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNode; label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
+  return (
+    <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+      <div className="flex min-w-0 items-center gap-4">
+        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-7 [&_svg]:w-7" style={{ color: "var(--series-ig)" }} aria-hidden="true">
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-white/85">{label}</p>
+          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-4xl font-bold tabular-nums leading-none md:text-5xl">{value}</span>
+            {badge}
+          </p>
+        </div>
+      </div>
+      {stats && stats.length > 0 && (
+        <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
+          {stats.map((m) => (
+            <div key={m.label} className="text-right">
+              <p className="text-xs font-medium text-white/85">{m.label}</p>
+              <p className="text-2xl font-bold tabular-nums leading-tight">{m.value}</p>
+              {m.sub && <p className="text-xs text-white/85">{m.sub}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // ---- Headline numbers -----------------------------------------------------------------------------------------------
 
 export function KpiTile({ label, value, tone, icon, now, before, hint, invert, footer }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean; footer?: ReactNode }) {

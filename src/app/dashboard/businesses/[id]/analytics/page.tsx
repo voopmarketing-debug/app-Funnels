@@ -4,7 +4,6 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBusinessAnalytics, isDateRangeKey, type DateRangeKey } from "@/lib/analytics";
 import { getSalesSummary } from "@/lib/salesMetrics";
-import { StatTile } from "./StatTile";
 import { SalesSection } from "./SalesSection";
 import {
   ChatIcon,
@@ -27,11 +26,17 @@ import { StageDistributionChart } from "./StageDistributionChart";
 import { SalesDiagnosisPanel } from "./SalesDiagnosisPanel";
 import { RangePills } from "./RangePills";
 import { AgentSwitcher } from "../AgentSwitcher";
+import { Card, ColumnChart, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "../redes/DashboardParts";
+import { LevelPill } from "../redes/kpiParts";
+import type { Level } from "@/lib/contentKpis";
 import type { SalesDiagnosis } from "@/lib/diagnosis";
 
 type Status = "good" | "warning" | "critical" | "neutral";
 
-
+const LEVEL: Record<Status, Level | null> = { good: "good", warning: "ok", critical: "weak", neutral: null };
+/** The traffic-light word under a number ("Bien", "Atención", "Mejorar"); nothing when there is no data. */
+const pill = (status: Status) => (LEVEL[status] ? <LevelPill level={LEVEL[status]!} /> : undefined);
+const n0 = (n: number) => n.toLocaleString("es-CO");
 
 function formatPercent(value: number | null): string {
   return value === null ? "—" : `${Math.round(value)}%`;
@@ -94,55 +99,6 @@ const RANGE_LABEL: Record<DateRangeKey, string> = {
   "30d": "Últimos 30 días",
 };
 
-function KpiSection({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        <p className="text-sm text-ink-muted">{subtitle}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">{children}</div>
-    </section>
-  );
-}
-
-function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  return (
-    <div className="fl-card min-w-0 p-4 md:p-5">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
-      <p className="mb-4 mt-0.5 text-xs text-ink-muted">{subtitle}</p>
-      {children}
-    </div>
-  );
-}
-
-// Same series colors as MessagesStackedChart, so the split reads as the chart's legend.
-function MessageSplit({ cliente, ia, humano }: { cliente: number; ia: number; humano: number }) {
-  const total = cliente + ia + humano;
-  const parts = [
-    { label: "Clientes", value: cliente, color: "#3987e5" },
-    { label: "IA", value: ia, color: "#199e70" },
-    { label: "Tu equipo", value: humano, color: "#d95926" },
-  ];
-  return (
-    <div className="space-y-2.5">
-      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-border">
-        {total > 0 && parts.map((p) => (p.value > 0 ? <div key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} /> : null))}
-      </div>
-      <ul className="space-y-1 text-xs">
-        {parts.map((p) => (
-          <li key={p.label} className="flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-ink-muted">
-              <span className="h-2 w-2 rounded-sm" style={{ background: p.color }} />
-              {p.label}
-            </span>
-            <span className="font-semibold tabular-nums text-ink">{p.value.toLocaleString("es-CO")}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 export default async function AnalyticsPage({
   params,
@@ -186,9 +142,23 @@ export default async function AnalyticsPage({
   const isAgency = membership.role === "ADMIN";
   const messages = analytics.messagesByRole;
   const messageTotal = messages.cliente + messages.ia + messages.humano;
+  const messageSlices = [
+    { label: "Clientes", value: messages.cliente, color: "#3987e5" },
+    { label: "IA", value: messages.ia, color: "#199e70" },
+    { label: "Tu equipo", value: messages.humano, color: "#d95926" },
+  ];
+  const conversion = analytics.appointmentConversionRate;
+  const views = analytics.websiteViews;
+  // The site's funnel: everyone who came, and how many of them took each step.
+  const siteSteps = [
+    { key: "views", label: "Visitas", value: views },
+    { key: "wa", label: "WhatsApp", value: analytics.websiteClicksWhatsapp },
+    { key: "agenda", label: "Agenda", value: analytics.websiteClicksAgenda },
+    { key: "leads", label: "Registros", value: analytics.websiteLeads },
+  ];
 
   return (
-    <div className="min-w-0 space-y-10">
+    <div className="min-w-0 space-y-5 md:space-y-6">
       <header className="space-y-4">
         <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
           ← {business.name}
@@ -196,10 +166,7 @@ export default async function AnalyticsPage({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold">KPIs</h1>
-            <p className="mt-1 max-w-xl text-sm text-ink-muted">
-              Cómo le va a tu negocio en WhatsApp: cuántos clientes llegan, cuántos agendan y qué tan bien responde tu agente.
-              Toca <span aria-hidden="true">ⓘ</span> en cualquier tarjeta para ver qué significa.
-            </p>
+            <p className="mt-1 text-sm text-ink-muted">{period}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="analytics" />
@@ -208,161 +175,149 @@ export default async function AnalyticsPage({
         </div>
       </header>
 
-      <SalesSection businessId={id} summary={sales} period={period} />
+      <HeroBanner
+        icon={<ChatIcon />}
+        label="Clientes nuevos"
+        value={n0(analytics.newConversations)}
+        badge={<span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">{n0(analytics.totalConversations)} en total</span>}
+        stats={[
+          { label: "Mensajes", value: n0(messageTotal) },
+          { label: "Activos en 24 h", value: n0(analytics.activeLast24h) },
+          { label: "Registros de tu web", value: n0(analytics.websiteLeads) },
+        ]}
+      />
 
-      <KpiSection title="Resultados" subtitle={`Lo que de verdad importa: clientes que llegan y se convierten · ${period}`}>
-        <StatTile
-          label="Clientes nuevos"
-          hint="Personas que te escribieron por primera vez"
-          value={analytics.newConversations.toLocaleString("es-CO")}
-          sublabel={`${analytics.totalConversations.toLocaleString("es-CO")} en total`}
-          description="Cuántas personas distintas te escribieron por primera vez por WhatsApp en el período. El número pequeño es el total desde que empezaste."
-          tone="accent"
-          icon={<ChatIcon />}
-        />
-        <StatTile
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <KpiTile
           label="Citas agendadas"
-          hint="Citas con fecha dentro del período"
-          value={analytics.appointmentsBooked.toLocaleString("es-CO")}
-          description="Conversaciones con una cita registrada (por la IA o desde el CRM) cuya fecha cae dentro del período seleccionado."
-          tone="secondary"
+          value={n0(analytics.appointmentsBooked)}
+          tone="fb"
           icon={<CalendarCheckIcon />}
+          hint="Citas con fecha dentro del período, agendadas por la IA o desde el CRM"
+          footer={<span className="text-ink-muted">en el período</span>}
         />
-        <StatTile
+        <KpiTile
           label="Conversión a cita"
-          hint="De cada 100 clientes nuevos, cuántos agendan"
-          value={formatPercent(analytics.appointmentConversionRate)}
-          status={conversionStatus(analytics.appointmentConversionRate)}
-          goal="Meta: 20% o más"
-          description="De cada 100 conversaciones nuevas en el período, cuántas terminaron en una cita agendada. Es tu métrica de resultado real, no solo de actividad."
-          tone="amber"
+          value={conversion === null ? "—" : `${Math.round(conversion)}%`}
+          tone="ig"
           icon={<FunnelIcon />}
+          hint="De cada 100 clientes nuevos, cuántos agendan. Meta: 20% o más"
+          footer={pill(conversionStatus(conversion))}
         />
-        <StatTile
-          label="Registros de tu web"
-          hint="Personas que dejaron sus datos"
-          value={analytics.websiteLeads.toLocaleString("es-CO")}
-          description="Personas que dejaron su nombre y WhatsApp en el formulario de alguna de tus páginas web, en el período seleccionado."
-          tone="blue"
-          icon={<RegisterFormIcon />}
-        />
-      </KpiSection>
-
-      <KpiSection title="Tu agente de IA" subtitle="Qué tan rápido y qué tan solo atiende a tus clientes">
-        <StatTile
+        <KpiTile
           label="Atendido por la IA"
-          hint="Respuestas sin que nadie interviniera"
           value={formatPercent(analytics.automationRate)}
-          status={automationStatus(analytics.automationRate)}
-          goal="Meta: 80% o más"
-          description="De cada 100 respuestas enviadas, cuántas las contestó la IA sola, sin que nadie de tu equipo escribiera a mano."
-          tone="secondary"
-          icon={<BoltIcon />}
-        />
-        <StatTile
-          label="Tiempo de respuesta"
-          hint="Promedio hasta que el cliente recibe respuesta"
-          value={formatMinutes(analytics.responseTime.avgMinutes)}
-          status={responseTimeStatus(analytics.responseTime.avgMinutes)}
-          goal="Meta: menos de 5 min"
-          description="En promedio, cuánto tarda en llegar una respuesta después de que un cliente escribe. Entre menos, más ventas: un cliente que espera se va con otro."
           tone="amber"
+          icon={<BoltIcon />}
+          hint="De cada 100 respuestas, cuántas las contestó la IA sola. Meta: 80% o más"
+          footer={pill(automationStatus(analytics.automationRate))}
+        />
+        <KpiTile
+          label="Tiempo de respuesta"
+          value={formatMinutes(analytics.responseTime.avgMinutes)}
+          tone="violet"
           icon={<ClockIcon />}
+          hint="Promedio hasta que el cliente recibe respuesta. Meta: menos de 5 min"
+          footer={pill(responseTimeStatus(analytics.responseTime.avgMinutes))}
         />
-        <StatTile
-          label="Esperando respuesta"
-          hint="Clientes que escribieron y nadie ha contestado"
-          value={analytics.awaitingReply.toLocaleString("es-CO")}
-          sublabel="ahora mismo"
-          status={awaitingReplyStatus(analytics.awaitingReply)}
-          goal="Meta: 0"
-          description="Conversaciones donde el cliente escribió último y todavía nadie (ni la IA ni una persona) le ha contestado. Revísalas en el CRM."
-          tone="blue"
-          icon={<HourglassIcon />}
-        />
-        <StatTile
-          label="Fallas técnicas"
-          hint="Respuestas que no salieron por un error"
-          value={formatPercent(analytics.errorRate)}
-          status={errorStatus(analytics.errorRate)}
-          goal="Meta: 2% o menos"
-          description="De cada 100 intentos de respuesta, cuántos fallaron por un error técnico (no por una mala respuesta). Si ves un número alto, avísanos: no es cosa tuya."
-          tone="accent"
-          icon={<AlertIcon />}
-        />
-      </KpiSection>
+      </div>
 
-      <KpiSection title="Conversaciones" subtitle={`El movimiento de tu WhatsApp · ${period}`}>
-        <div className="col-span-2 lg:col-span-4">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <ChartCard title="Clientes nuevos por día" subtitle="Si la línea sube, cada vez te escribe más gente.">
-              <ConversationsTrendChart data={analytics.conversationsTrend} />
-            </ChartCard>
-            <StatTile
-              label="Mensajes"
-              hint="Todo el ida y vuelta del período"
-              value={messageTotal.toLocaleString("es-CO")}
-              description="Todos los mensajes del período: los que mandaron tus clientes, los que contestó la IA y los que escribió tu equipo a mano. Suele verse alto porque cuenta cada mensaje del ida y vuelta."
-              tone="blue"
-              icon={<MessageIcon />}
-            >
-              <MessageSplit cliente={messages.cliente} ia={messages.ia} humano={messages.humano} />
-            </StatTile>
-          </div>
-        </div>
-        <div className="col-span-2 lg:col-span-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <ChartCard title="Mensajes por día" subtitle="Quién respondió cada día: tus clientes, la IA o tu equipo.">
-              <MessagesStackedChart data={analytics.messagesTrend} />
-            </ChartCard>
-            <ChartCard title="Clientes por etapa de tu embudo" subtitle="Dónde están hoy tus clientes. Si se acumulan en una etapa, ahí se te están quedando.">
-              {analytics.stageDistribution.length === 0 ? (
-                <p className="text-sm text-ink-muted">Todavía no tienes etapas configuradas en el CRM.</p>
-              ) : (
-                <StageDistributionChart stages={analytics.stageDistribution} />
-              )}
-            </ChartCard>
-          </div>
-        </div>
-      </KpiSection>
-
-      <KpiSection title="Sitio web" subtitle={`Cuánta gente ve tus páginas y da el paso · ${period}`}>
-        <StatTile
-          label="Visitas"
-          hint="Veces que se abrieron tus páginas"
-          value={analytics.websiteViews.toLocaleString("es-CO")}
-          description="Cuántas veces se abrió alguna de las páginas web de este negocio (sección Sitio web) en el período."
-          tone="blue"
-          icon={<GlobeIcon />}
-        />
-        <StatTile
-          label="Clics a WhatsApp"
-          hint="Visitantes que te escribieron desde la web"
-          value={analytics.websiteClicksWhatsapp.toLocaleString("es-CO")}
-          sublabel={analytics.websiteViews > 0 ? `${Math.round((analytics.websiteClicksWhatsapp / analytics.websiteViews) * 100)}% de las visitas` : undefined}
-          description="Cuántas veces alguien tocó un botón que lleva al WhatsApp del negocio en alguna de tus páginas."
-          tone="accent"
-          icon={<WhatsAppSmallIcon />}
-        />
-        <StatTile
-          label="Clics a tu agenda o enlace"
-          hint="Visitantes que fueron a agendar"
-          value={analytics.websiteClicksAgenda.toLocaleString("es-CO")}
-          description="Cuántas veces alguien tocó un botón que lleva a un enlace externo (como tu agenda) en páginas configuradas para eso."
-          tone="secondary"
-          icon={<CalendarLinkIcon />}
-        />
-        {isAgency && (
-          <StatTile
-            label="Costo real de IA"
-            hint="Solo lo ves tú (agencia)"
-            value={formatCostUsd(analytics.realAiCostUsd)}
-            description="Lo que de verdad costó en Anthropic responder estas conversaciones. Solo lo ve la agencia; el detalle por cliente está en Rentabilidad."
-            tone="amber"
-            icon={<CostIcon />}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card title="Resumen">
+          <SummaryList
+            rows={[
+              { label: "Esperando respuesta", value: n0(analytics.awaitingReply), tone: "violet", icon: <HourglassIcon />, change: pill(awaitingReplyStatus(analytics.awaitingReply)) },
+              { label: "Fallas técnicas", value: formatPercent(analytics.errorRate), tone: "amber", icon: <AlertIcon />, change: pill(errorStatus(analytics.errorRate)) },
+              { label: "Clientes en total", value: n0(analytics.totalConversations), tone: "fb", icon: <ChatIcon />, change: null },
+              { label: "Mensajes de la IA", value: n0(messages.ia), tone: "ig", icon: <MessageIcon />, change: null },
+            ]}
           />
+        </Card>
+        <Card title="Clientes nuevos por día">
+          <ConversationsTrendChart data={analytics.conversationsTrend} />
+        </Card>
+        <Card title="Mensajes">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Donut slices={messageSlices} center={n0(messageTotal)} sub="mensajes" />
+            <Legend rows={messageSlices.map((s) => ({ label: s.label, value: n0(s.value), color: s.color }))} />
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Mensajes por día">
+          <MessagesStackedChart data={analytics.messagesTrend} />
+        </Card>
+        <Card title="Clientes por etapa del embudo">
+          {analytics.stageDistribution.length === 0 ? (
+            <p className="text-sm text-ink-muted">Todavía no tienes etapas configuradas en el CRM.</p>
+          ) : (
+            <StageDistributionChart stages={analytics.stageDistribution} />
+          )}
+        </Card>
+      </div>
+
+      <SalesSection businessId={id} summary={sales} />
+
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <KpiTile label="Visitas a tu web" value={n0(views)} tone="fb" icon={<GlobeIcon />} hint="Veces que se abrieron tus páginas" footer={<span className="text-ink-muted">en el período</span>} />
+        <KpiTile
+          label="Clics a WhatsApp"
+          value={n0(analytics.websiteClicksWhatsapp)}
+          tone="ig"
+          icon={<WhatsAppSmallIcon />}
+          hint="Visitantes que te escribieron desde la web"
+          footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteClicksWhatsapp / views) * 100)}% de las visitas` : "sin visitas"}</span>}
+        />
+        <KpiTile
+          label="Clics a tu agenda"
+          value={n0(analytics.websiteClicksAgenda)}
+          tone="amber"
+          icon={<CalendarLinkIcon />}
+          hint="Visitantes que fueron a tu agenda o enlace"
+          footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteClicksAgenda / views) * 100)}% de las visitas` : "sin visitas"}</span>}
+        />
+        <KpiTile
+          label="Registros"
+          value={n0(analytics.websiteLeads)}
+          tone="violet"
+          icon={<RegisterFormIcon />}
+          hint="Personas que dejaron su nombre y WhatsApp en tu formulario"
+          footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteLeads / views) * 100)}% de las visitas` : "sin visitas"}</span>}
+        />
+      </div>
+
+      <div className={`grid gap-4 ${isAgency ? "lg:grid-cols-2" : ""}`}>
+        <Card title="Embudo de tu sitio web">
+          {views > 0 ? (
+            <ColumnChart
+              color="var(--series-fb)"
+              columns={siteSteps.map((st) => ({
+                key: st.key,
+                label: st.label,
+                value: st.value,
+                text: n0(st.value),
+                hint: st.key === "views" ? undefined : `${Math.round((st.value / views) * 100)}% de las visitas`,
+              }))}
+            />
+          ) : (
+            <p className="text-sm text-ink-muted">Todavía no hay visitas en este período</p>
+          )}
+        </Card>
+        {isAgency && (
+          <Card title="Costo real de IA">
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: "#d99200" }} aria-hidden="true">
+                <CostIcon />
+              </span>
+              <div>
+                <p className="text-3xl font-bold tabular-nums text-ink">{formatCostUsd(analytics.realAiCostUsd)}</p>
+                <p className="text-xs text-ink-muted">Solo lo ves tú (agencia) · detalle en Rentabilidad</p>
+              </div>
+            </div>
+          </Card>
         )}
-      </KpiSection>
+      </div>
 
       <SalesDiagnosisPanel businessId={id} businessName={business.name} initialDiagnosis={diagnosis} />
     </div>

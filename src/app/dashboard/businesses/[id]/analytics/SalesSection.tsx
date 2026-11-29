@@ -1,20 +1,13 @@
 import Link from "next/link";
 import type { SalesSummary } from "@/lib/salesMetrics";
 import { formatMoney } from "@/lib/websiteContentV2";
-import { StatTile } from "./StatTile";
+import { Card, Change, ColumnChart, Donut, KpiTile, Legend } from "../redes/DashboardParts";
+import { LevelPill } from "../redes/kpiParts";
 import { BagIcon, FunnelIcon, SalesIcon, TicketIcon } from "./StatIcons";
 
-function closeRateStatus(rate: number | null): "good" | "warning" | "critical" | "neutral" {
-  if (rate === null) return "neutral";
-  if (rate >= 15) return "good";
-  if (rate >= 5) return "warning";
-  return "critical";
-}
-
-function delta(current: number, previous: number): string | undefined {
-  if (previous === 0) return current > 0 ? "Primer período con ventas" : undefined;
-  const pct = Math.round(((current - previous) / previous) * 100);
-  return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% vs. período anterior`;
+function closeRateLevel(rate: number | null) {
+  if (rate === null) return null;
+  return rate >= 15 ? "good" : rate >= 5 ? "ok" : "weak";
 }
 
 function BarList({ rows, format }: { rows: { name: string; value: number }[]; format: (v: number) => string }) {
@@ -28,7 +21,7 @@ function BarList({ rows, format }: { rows: { name: string; value: number }[]; fo
             <span className="fl-mono flex-none font-semibold tabular-nums text-ink">{format(r.value)}</span>
           </div>
           <div className="h-1.5 rounded-full bg-border">
-            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} />
+            <div className="h-full rounded-full" style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, background: "var(--series-fb)" }} />
           </div>
         </li>
       ))}
@@ -41,18 +34,16 @@ function BarList({ rows, format }: { rows: { name: string; value: number }[]; fo
  * registers in the CRM, and how much of it came through chats the AI
  * answered — the "tu agente generó $X" number.
  */
-export function SalesSection({ businessId, summary, period }: { businessId: string; summary: SalesSummary; period: string }) {
+export function SalesSection({ businessId, summary }: { businessId: string; summary: SalesSummary }) {
   const money = (v: number) => formatMoney(v, summary.currency);
   const crmHref = `/dashboard/businesses/${businessId}/crm`;
   const aiShare = summary.revenue > 0 ? Math.round((summary.aiRevenue / summary.revenue) * 100) : 0;
+  const closeLevel = closeRateLevel(summary.closeRate);
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Ventas</h2>
-          <p className="text-sm text-ink-muted">Lo que vendiste por WhatsApp y cuánto generó tu agente de IA · {period}</p>
-        </div>
+    <section className="space-y-4" aria-label="Ventas">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink">Ventas</h2>
         <Link href={crmHref} className="text-sm font-semibold text-accent hover:underline">
           Registrar una venta en el CRM →
         </Link>
@@ -67,91 +58,90 @@ export function SalesSection({ businessId, summary, period }: { businessId: stri
               <strong className="text-ink">{formatMoney(o.revenue, o.currency)}</strong> ({o.count} {o.count === 1 ? "venta" : "ventas"})
             </span>
           ))}
-          . No se suma a las cifras de abajo, que están en {summary.currency}.
+          . No se suma a las cifras de abajo ({summary.currency}).
         </p>
       )}
 
       {summary.count === 0 ? (
-        <div className="fl-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-          <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent/15 text-xl" aria-hidden="true">
-            💰
-          </span>
-          <div className="flex-1 space-y-1">
-            <p className="font-semibold text-ink">Todavía no hay ventas registradas en este período</p>
-            <p className="text-sm text-ink-muted">
-              Cuando un cliente te compre, ábrelo en el CRM y toca <strong className="text-ink">💰 Registrar venta</strong>, o pásalo a
-              tu etapa de &quot;Ganado&quot;. Aquí verás tus ingresos, tu ticket promedio y cuánto vendió tu agente de IA.
-            </p>
-          </div>
-          <Link
-            href={crmHref}
-            className="flex-none rounded-lg bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
-          >
+        <div className="fl-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+          <p className="flex-1 text-sm text-ink-muted">
+            <strong className="text-ink">Sin ventas en este período.</strong> Registra una desde el contacto en el CRM o pásalo a «Ganado» y verás aquí tus ingresos y lo que vendió tu agente.
+          </p>
+          <Link href={crmHref} className="flex-none rounded-lg bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
             Ir al CRM
           </Link>
         </div>
       ) : (
         <>
-          {summary.aiCount > 0 && (
-            <div className="fl-card-hero flex flex-col gap-1 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-ink-muted">
-                <span aria-hidden="true">🤖 </span>Tu agente de IA atendió las conversaciones de{" "}
-                <strong className="text-ink">
-                  {summary.aiCount} {summary.aiCount === 1 ? "venta" : "ventas"}
-                </strong>{" "}
-                ({aiShare}% de tus ingresos)
-              </p>
-              <p className="fl-mono text-2xl font-bold tabular-nums text-accent sm:text-3xl">{money(summary.aiRevenue)}</p>
-            </div>
-          )}
-
           <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <StatTile
+            <KpiTile
               label="Ingresos"
-              hint="Suma de las ventas registradas"
               value={money(summary.revenue)}
-              sublabel={delta(summary.revenue, summary.previousRevenue)}
-              description="La suma de todas las ventas que registraste en el CRM en el período. La flecha compara con el período anterior del mismo largo."
-              tone="accent"
+              now={summary.revenue}
+              before={summary.previousRevenue}
+              tone="fb"
               icon={<SalesIcon />}
+              hint="Suma de las ventas registradas. La flecha compara con el período anterior"
             />
-            <StatTile
-              label="Ventas"
-              hint="Cuántas compras se cerraron"
-              value={summary.count.toLocaleString("es-CO")}
-              description="Número de ventas registradas en el período, desde la ficha del contacto o al pasarlo a una etapa de ganado."
-              tone="blue"
-              icon={<BagIcon />}
-            />
-            <StatTile
+            <KpiTile label="Ventas" value={summary.count.toLocaleString("es-CO")} tone="ig" icon={<BagIcon />} hint="Compras cerradas en el período" footer={<span className="text-ink-muted">cerradas</span>} />
+            <KpiTile
               label="Ticket promedio"
-              hint="Lo que deja cada venta en promedio"
               value={summary.avgTicket === null ? "—" : money(summary.avgTicket)}
-              description="Ingresos divididos entre el número de ventas. Subirlo (combos, adicionales, planes más completos) es la forma más rápida de vender más sin conseguir más clientes."
               tone="amber"
               icon={<TicketIcon />}
+              hint="Lo que deja cada venta en promedio"
+              footer={<span className="text-ink-muted">por venta</span>}
             />
-            <StatTile
+            <KpiTile
               label="Tasa de cierre"
-              hint="De cada 100 clientes nuevos, cuántos compran"
               value={summary.closeRate === null ? "—" : `${Math.round(summary.closeRate)}%`}
-              status={closeRateStatus(summary.closeRate)}
-              goal="Meta: 15% o más"
-              description="Ventas del período divididas entre las personas que te escribieron por primera vez en el mismo período."
-              tone="secondary"
+              tone="violet"
               icon={<FunnelIcon />}
+              hint="De cada 100 clientes nuevos, cuántos compran. Meta: 15% o más"
+              footer={closeLevel ? <LevelPill level={closeLevel} /> : undefined}
             />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="fl-card min-w-0 p-4 md:p-5">
-              <h3 className="text-sm font-semibold text-ink">Lo que más vendes</h3>
-              <p className="mb-4 mt-0.5 text-xs text-ink-muted">Productos y servicios ordenados por ingresos.</p>
-              <BarList rows={summary.topProducts.map((p) => ({ name: `${p.name} · ${p.count}`, value: p.revenue }))} format={money} />
-            </div>
-            <div className="fl-card min-w-0 p-4 md:p-5">
-              <h3 className="text-sm font-semibold text-ink">Últimas ventas</h3>
-              <p className="mb-3 mt-0.5 text-xs text-ink-muted">Toca una para abrir la conversación.</p>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card title="Lo que generó tu agente">
+              {summary.aiCount > 0 ? (
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <Donut
+                    slices={[
+                      { label: "Con la IA", value: summary.aiRevenue, color: "var(--series-ig)" },
+                      { label: "Resto", value: Math.max(0, summary.revenue - summary.aiRevenue), color: "var(--surface-2)" },
+                    ]}
+                    center={`${aiShare}%`}
+                    sub="de tus ingresos"
+                  />
+                  <Legend
+                    rows={[
+                      { label: "Con la IA", value: money(summary.aiRevenue), color: "var(--series-ig)" },
+                      { label: "Resto", value: money(Math.max(0, summary.revenue - summary.aiRevenue)), color: "var(--ink-faint)" },
+                    ]}
+                  />
+                </div>
+              ) : (
+                <p className="text-sm text-ink-muted">Ninguna venta de este período pasó por la IA</p>
+              )}
+            </Card>
+            <Card title="Lo que más vendes">
+              {summary.topProducts.length > 0 ? (
+                <ColumnChart
+                  color="var(--series-fb)"
+                  columns={summary.topProducts.slice(0, 5).map((p, i) => ({
+                    key: `${p.name}-${i}`,
+                    label: p.name,
+                    value: p.revenue,
+                    text: money(p.revenue),
+                    hint: `${p.count} ${p.count === 1 ? "venta" : "ventas"}`,
+                  }))}
+                />
+              ) : (
+                <p className="text-sm text-ink-muted">Sin productos registrados</p>
+              )}
+            </Card>
+            <Card title="Últimas ventas">
               <ul className="divide-y divide-border">
                 {summary.recent.map((s) => {
                   const body = (
@@ -160,8 +150,7 @@ export function SalesSection({ businessId, summary, period }: { businessId: stri
                         <p className="truncate text-sm font-medium text-ink">{s.customer ?? "Cliente"}</p>
                         <p className="truncate text-xs text-ink-muted">
                           {s.quantity > 1 ? `${s.quantity} × ` : ""}
-                          {s.productName ?? "Venta"} ·{" "}
-                          {s.closedAt.toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" })}
+                          {s.productName ?? "Venta"} · {s.closedAt.toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" })}
                           {s.aiAssisted && <span className="text-accent"> · con IA</span>}
                         </p>
                       </div>
@@ -171,10 +160,7 @@ export function SalesSection({ businessId, summary, period }: { businessId: stri
                   return (
                     <li key={s.id}>
                       {s.conversationId ? (
-                        <Link
-                          href={`/dashboard/businesses/${businessId}/conversations/${s.conversationId}`}
-                          className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition hover:bg-surface-2"
-                        >
+                        <Link href={`/dashboard/businesses/${businessId}/conversations/${s.conversationId}`} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2 transition hover:bg-surface-2">
                           {body}
                         </Link>
                       ) : (
@@ -184,17 +170,15 @@ export function SalesSection({ businessId, summary, period }: { businessId: stri
                   );
                 })}
               </ul>
-            </div>
+            </Card>
           </div>
         </>
       )}
 
       {summary.productClicks.length > 0 && (
-        <div className="fl-card min-w-0 p-4 md:p-5">
-          <h3 className="text-sm font-semibold text-ink">Los más pedidos desde tu web</h3>
-          <p className="mb-4 mt-0.5 text-xs text-ink-muted">Clics en &quot;Pedir por WhatsApp&quot; de cada producto de tu catálogo.</p>
+        <Card title="Los más pedidos desde tu web">
           <BarList rows={summary.productClicks.map((p) => ({ name: p.name, value: p.clicks }))} format={(v) => `${v} ${v === 1 ? "clic" : "clics"}`} />
-        </div>
+        </Card>
       )}
     </section>
   );
