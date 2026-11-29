@@ -82,7 +82,7 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
 
 // ---- Headline numbers -----------------------------------------------------------------------------------------------
 
-export function KpiTile({ label, value, tone, icon, now, before, hint, invert }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean }) {
+export function KpiTile({ label, value, tone, icon, now, before, hint, invert, footer }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean; footer?: ReactNode }) {
   return (
     <div className="fl-card flex min-w-0 flex-col items-center gap-1 px-3 py-4 text-center" title={hint}>
       <span className="flex h-11 w-11 items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
@@ -90,8 +90,8 @@ export function KpiTile({ label, value, tone, icon, now, before, hint, invert }:
       </span>
       <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-ink">{label}</p>
       <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
-      <p className="h-4 text-xs">
-        <Change now={now} before={before} invert={invert} />
+      <p className="min-h-4 text-xs">
+        {footer ?? <Change now={now} before={before} invert={invert} />}
       </p>
     </div>
   );

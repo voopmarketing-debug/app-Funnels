@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SocialPost } from "./metaSocial";
 import {
   accountCreativeKpis,
+  accountVideoFunnel,
   adviseCreative,
   creativeHighlights,
   creativeScore,
@@ -115,6 +116,14 @@ describe("account level", () => {
     const k = accountCreativeKpis(rows);
     expect(k.videos).toBe(2);
     expect(k.hook).toBeCloseTo(((3500 + 500) / 15000) * 100);
+  });
+  it("builds the video funnel from the people who watched 3 seconds", () => {
+    // 3500 watchers reached 25% (2000), 500 watchers reached 25% (250): 2250 / 4000
+    const f = accountVideoFunnel([video(), video({ impressions: 5_000 }, { views3s: 500, p25: 250, p50: null, p75: null, p100: null }), image()]);
+    expect(f.videos).toBe(2);
+    expect(f.steps.find((s) => s.label === "25%")?.pct).toBeCloseTo((2250 / 4000) * 100);
+    expect(f.steps.find((s) => s.label === "100%")?.pct).toBeCloseTo((800 / 3500) * 100);
+    expect(accountVideoFunnel([image()]).steps).toEqual([]);
   });
   it("derives the account's cost per conversation from its ads", () => {
     expect(scoreContext([video(), image()])).toEqual({ avgCostPerConversation: 180 / 18, accountHasConversations: true });

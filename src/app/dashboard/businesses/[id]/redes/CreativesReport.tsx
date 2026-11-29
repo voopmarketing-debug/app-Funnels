@@ -3,6 +3,7 @@ import { rangeLabel, type DayRange } from "@/lib/socialRanges";
 import {
   THRESHOLDS,
   accountCreativeKpis,
+  accountVideoFunnel,
   adviseCreative,
   costPerConversation,
   creativeHighlights,
@@ -18,18 +19,17 @@ import {
   type Level,
   type Segment,
 } from "@/lib/contentKpis";
-import { StatTile } from "../analytics/StatTile";
 import { CursorClickIcon } from "../analytics/StatIcons";
 import { EyeIcon, PercentIcon, TargetIcon } from "./icons";
+import { Card, ColumnChart, KpiTile, SummaryList } from "./DashboardParts";
 import { CreativeList, type CreativeCard } from "./CreativeList";
-import { BarList, Note, ToneList, type BarRow } from "./kpiParts";
+import { BarList, LevelPill, Note, ToneList, type BarRow } from "./kpiParts";
 import { moneyFormatter } from "./format";
 import { ChartCard, Section, SectionError, dec } from "./ui";
 
 // Anuncios, below the account totals: each ad with its video funnel and what
 // to do about it, then who the ads reach and where they work best.
 
-const levelStatus = (l: Level | null) => (l === "good" ? "good" : l === "ok" ? "warning" : l === "weak" ? "critical" : "neutral");
 const pctText = (n: number | null) => (n == null ? "—" : `${n < 10 ? dec(n, 1) : Math.round(n)}%`);
 
 function SegmentCard({ title, subtitle, segments, money, what }: { title: string; subtitle: string; segments: Segment[]; money: (n: number) => string; what: string }) {
@@ -108,6 +108,7 @@ export async function CreativesReport({ businessId, range, currency }: { busines
         };
       });
       const kpis = accountCreativeKpis(list.map((c) => c.numbers));
+      const funnel = accountVideoFunnel(list.map((c) => c.numbers));
       const scored = entries.filter((e) => e.advice.score != null);
       const avgScore = scored.length ? Math.round(scored.reduce((a, e) => a + (e.advice.score ?? 0) * e.numbers.spend, 0) / scored.reduce((a, e) => a + e.numbers.spend, 0)) : null;
       const highlights = creativeHighlights(entries, m);
@@ -115,53 +116,58 @@ export async function CreativesReport({ businessId, range, currency }: { busines
       creativesBlock = (
         <>
           <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <StatTile
-              label="Gancho de tus videos"
-              hint="De cada 100 que lo ven, cuántos se detienen 3 segundos"
+            <KpiTile
+              label="Gancho · 3 seg"
               value={pctText(kpis.hook)}
-              status={levelStatus(kpis.hook == null ? null : levelOf(kpis.hook, THRESHOLDS.hook))}
-              goal={`Referencia: ${THRESHOLDS.hook.good}% o más`}
-              description="Mide si los primeros 3 segundos de tu video hacen que la gente se detenga en vez de seguir de largo. Es el primer filtro: si el gancho falla, nada de lo demás importa. Se calcula como reproducciones de 3 segundos entre veces que se mostró el anuncio."
-              tone="blue"
+              tone="fb"
               icon={<EyeIcon />}
+              hint="De cada 100 que ven tu video, cuántos se detienen 3 segundos. Referencia: 25% o más."
+              footer={kpis.hook == null ? null : <LevelPill level={levelOf(kpis.hook, THRESHOLDS.hook)} />}
             />
-            <StatTile
-              label="Retención de tus videos"
-              hint="De los que se detienen, cuántos lo ven casi completo"
-              value={pctText(kpis.hold)}
-              status={levelStatus(kpis.hold == null ? null : levelOf(kpis.hold, THRESHOLDS.hold))}
-              goal={`Referencia: ${THRESHOLDS.hold.good}% o más`}
-              description="De las personas que se detuvieron 3 segundos, cuántas siguieron hasta 15 segundos o hasta el final (lo que Meta llama ThruPlay). Si es baja, el video es lento o el mensaje llega tarde."
-              tone="secondary"
-              icon={<PercentIcon />}
-            />
-            <StatTile
-              label="Clics al enlace"
-              hint="De cada 100 que lo ven, cuántos hacen clic"
-              value={kpis.ctr == null ? "—" : `${dec(kpis.ctr, 2)}%`}
-              status={levelStatus(kpis.ctr == null ? null : levelOf(kpis.ctr, THRESHOLDS.ctr))}
-              goal={`Referencia: ${THRESHOLDS.ctr.good}% o más`}
-              description="De cada 100 veces que se mostró un anuncio, cuántas personas hicieron clic para ir a tu WhatsApp o tu web. Si el gancho y la retención están bien pero esto es bajo, falta un llamado a la acción claro."
-              tone="accent"
-              icon={<CursorClickIcon />}
-            />
-            <StatTile
-              label="Nota de tus anuncios"
-              hint="Promedio de 0 a 100, ponderado por inversión"
-              value={avgScore == null ? "—" : String(avgScore)}
-              sublabel={avgScore == null ? undefined : scoreLabel(avgScore)}
-              description="Una nota nuestra, de 0 a 100, que junta gancho, retención, clics, costo por conversación y frecuencia de cada anuncio. Los anuncios que más invierten pesan más. Sirve para saber rápido cuáles escalar y cuáles reemplazar."
-              tone="amber"
-              icon={<TargetIcon />}
-            />
+            {(["25%", "50%", "100%"] as const).map((label, i) => {
+              const step = funnel.steps.find((s) => s.label === label);
+              return (
+                <KpiTile
+                  key={label}
+                  label={`Vieron el ${label}`}
+                  value={pctText(step?.pct ?? null)}
+                  tone={(["ig", "amber", "violet"] as const)[i]}
+                  icon={<PercentIcon />}
+                  hint={`De los que se detienen 3 segundos, cuántos llegan al ${label} del video`}
+                  footer={<span className="text-ink-muted">de los que ven 3 seg</span>}
+                />
+              );
+            })}
           </div>
 
-          {highlights.length > 0 && (
-            <div className="fl-card-hero space-y-3 p-5">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Lo primero que haría</p>
-              <ToneList items={highlights} />
-            </div>
-          )}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card title="Embudo de tus videos">
+              {funnel.steps.length > 0 ? (
+                <ColumnChart
+                  color="var(--series-fb)"
+                  columns={[
+                    { key: "3s", label: "3 seg", value: 100, text: "100%" },
+                    ...funnel.steps.map((s) => ({ key: s.label, label: s.label, value: s.pct, text: pctText(s.pct), best: false })),
+                  ]}
+                />
+              ) : (
+                <p className="text-sm text-ink-muted">Todavía no hay videos con suficientes vistas</p>
+              )}
+            </Card>
+            <Card title="Resumen">
+              <SummaryList
+                rows={[
+                  { label: "Retención (hasta el final)", value: pctText(kpis.hold), tone: "violet", icon: <PercentIcon />, change: kpis.hold == null ? null : <LevelPill level={levelOf(kpis.hold, THRESHOLDS.hold)} /> },
+                  { label: "Clics al enlace", value: kpis.ctr == null ? "—" : `${dec(kpis.ctr, 2)}%`, tone: "accent", icon: <CursorClickIcon />, change: kpis.ctr == null ? null : <LevelPill level={levelOf(kpis.ctr, THRESHOLDS.ctr)} /> },
+                  { label: "Nota de tus anuncios", value: avgScore == null ? "—" : `${avgScore}`, tone: "amber", icon: <TargetIcon />, change: avgScore == null ? null : <span className="text-ink-muted">{scoreLabel(avgScore)}</span> },
+                  { label: "Videos con datos", value: String(funnel.videos), tone: "fb", icon: <EyeIcon />, change: null },
+                ]}
+              />
+            </Card>
+            <Card title="Qué hacer">
+              {highlights.length > 0 ? <ToneList items={highlights} /> : <p className="text-sm text-ink-muted">Sin recomendaciones por ahora.</p>}
+            </Card>
+          </div>
 
           <CreativeList creatives={cards} currency={currency} />
 

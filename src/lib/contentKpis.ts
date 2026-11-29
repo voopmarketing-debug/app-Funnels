@@ -252,6 +252,27 @@ export function accountCreativeKpis(rows: CreativeNumbers[]) {
   };
 }
 
+/**
+ * The whole account's video funnel: of the people who watched 3 seconds, how
+ * many reached each point. Each point only counts the ads Meta reported it for.
+ */
+export function accountVideoFunnel(rows: CreativeNumbers[]): { videos: number; steps: RetentionStep[] } {
+  const videos = rows.filter((r) => r.video && (r.video.views3s ?? 0) >= MIN_VIDEO_VIEWS);
+  const pct = (pick: (v: VideoStats) => number | null): number | null => {
+    const used = videos.filter((r) => pick(r.video!) != null);
+    const base = used.reduce((a, r) => a + (r.video!.views3s ?? 0), 0);
+    if (base <= 0) return null;
+    return Math.min(100, (used.reduce((a, r) => a + (pick(r.video!) ?? 0), 0) / base) * 100);
+  };
+  const points: [string, number | null][] = [
+    ["25%", pct((v) => v.p25)],
+    ["50%", pct((v) => v.p50)],
+    ["75%", pct((v) => v.p75)],
+    ["100%", pct((v) => v.p100)],
+  ];
+  return { videos: videos.length, steps: points.filter((p): p is [string, number] => p[1] != null).map(([label, n]) => ({ label, pct: n })) };
+}
+
 /** The few things to do first with the whole set of ads. */
 export function creativeHighlights(entries: CreativeEntry[], money: (n: number) => string): Highlight[] {
   const out: Highlight[] = [];
