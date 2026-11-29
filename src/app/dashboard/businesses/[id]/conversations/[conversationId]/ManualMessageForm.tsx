@@ -89,14 +89,13 @@ export function ManualMessageForm({
   const [state, formAction, isPending] = useActionState<SendState, FormData>(
     async (prevState, formData) => {
       try {
-        if (formData.get("templateId")) await sendTemplateMessage(businessId, conversationId, formData);
-        else await sendManualMessage(businessId, conversationId, formData);
+        const result = formData.get("templateId")
+          ? await sendTemplateMessage(businessId, conversationId, formData)
+          : await sendManualMessage(businessId, conversationId, formData);
+        // The actions return the reason (production masks thrown errors).
+        if (!result.ok) return { sentCount: prevState.sentCount, error: result.error };
         return { sentCount: prevState.sentCount + 1, error: null };
       } catch (err) {
-        // Meta's own rejection reason (token vencido, número fuera de la
-        // ventana de 24h, credenciales mal puestas, etc.) — previously this
-        // threw uncaught and either vanished silently or crashed the whole
-        // page via error.tsx, with no way to tell what actually failed.
         return {
           sentCount: prevState.sentCount,
           error: err instanceof Error ? err.message : "No se pudo enviar el mensaje",

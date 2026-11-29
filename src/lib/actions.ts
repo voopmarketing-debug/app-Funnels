@@ -58,6 +58,7 @@ import {
 import { getCatalogProducts, getShowcaseProducts } from "@/lib/websiteRender";
 import { STYLE_THEME } from "@/lib/websiteStylePreview";
 import { isValidEmail, normalizePhone } from "@/lib/phone";
+import { WhatsAppApiError, describeWhatsAppErrorKind } from "@/lib/whatsappErrors";
 import { exchangeSignupCode, isValidPin, registerPhoneNumber } from "@/lib/whatsappSignup";
 import { checkExamples, checkTemplateVariables } from "@/lib/templateVariables";
 import { convertTags } from "@/lib/templateTags";
@@ -1634,7 +1635,7 @@ export async function dismissNeedsHuman(businessId: string, conversationId: stri
   revalidatePath(`/dashboard/businesses/${businessId}/conversations/${conversationId}`);
 }
 
-export async function sendManualMessage(
+async function sendManualMessageImpl(
   businessId: string,
   conversationId: string,
   formData: FormData,
@@ -1784,7 +1785,7 @@ export async function sendManualMessage(
  * business owner may want to kick off a fresh topic with a pre-approved
  * opener even while the window is still open.
  */
-export async function sendTemplateMessage(
+async function sendTemplateMessageImpl(
   businessId: string,
   conversationId: string,
   formData: FormData,
@@ -1840,6 +1841,63 @@ export async function sendTemplateMessage(
 
   revalidatePath(`/dashboard/businesses/${businessId}/conversations/${conversationId}`);
   revalidateCrmPages(businessId);
+}
+
+export type SendResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * In production Next masks anything a Server Action throws, so the composer
+ * only saw "Minified React error #441". Sending therefore RETURNS the reason
+ * instead of throwing it, worded for the person using the chat.
+ */
+function sendFailureMessage(err: unknown): string {
+  if (err instanceof WhatsAppApiError) {
+    const detail = err.message ? ` (${err.message})` : "";
+    if (err.code === 100) {
+      return `WhatsApp rechazó los datos del mensaje${detail}. Revisa que la plantilla esté aprobada con ese idioma y que su imagen o botones estén completos. Si te lo envías a ti mismo, usa un número distinto al de WhatsApp de la empresa.`;
+    }
+    if (err.kind === "RECIPIENT") {
+      return `${describeWhatsAppErrorKind(err.kind)}${detail}. Si es tu propio número, recuerda que no puedes escribirle al número de WhatsApp de la empresa.`;
+    }
+    return `${describeWhatsAppErrorKind(err.kind)}${detail}`;
+  }
+  if (err instanceof Error) {
+    if (err.message === "This business has no WhatsApp credentials configured") {
+      return "Este negocio no tiene WhatsApp conectado todavía";
+    }
+    if (err.message === "text or file is required") return "Escribe un mensaje o adjunta un archivo";
+    // Database errors carry query internals: never show those.
+    if (!err.name.startsWith("Prisma") && err.message.length <= 300) return err.message;
+  }
+  return "No se pudo enviar el mensaje. Intenta de nuevo.";
+}
+
+export async function sendManualMessage(
+  businessId: string,
+  conversationId: string,
+  formData: FormData,
+): Promise<SendResult> {
+  try {
+    await sendManualMessageImpl(businessId, conversationId, formData);
+    return { ok: true };
+  } catch (err) {
+    console.error("[sendManualMessage] failed:", err instanceof Error ? err.name : "unknown");
+    return { ok: false, error: sendFailureMessage(err) };
+  }
+}
+
+export async function sendTemplateMessage(
+  businessId: string,
+  conversationId: string,
+  formData: FormData,
+): Promise<SendResult> {
+  try {
+    await sendTemplateMessageImpl(businessId, conversationId, formData);
+    return { ok: true };
+  } catch (err) {
+    console.error("[sendTemplateMessage] failed:", err instanceof Error ? err.name : "unknown");
+    return { ok: false, error: sendFailureMessage(err) };
+  }
 }
 
 export type SalesDiagnosisResult =
