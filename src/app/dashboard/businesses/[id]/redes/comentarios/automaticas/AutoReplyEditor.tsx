@@ -53,8 +53,9 @@ const EXAMPLE: AutoReplyInput = {
   privateMessage: "¡Hola {nombre}! Gracias por comentar 🙌 Te cuento los precios y cómo agendar. ¿Para qué día te gustaría?",
 };
 
-const field =
-  "w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
+const fieldBase =
+  "rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
+const field = `w-full ${fieldBase}`;
 
 export function RuleForm({
   businessId,
@@ -201,39 +202,55 @@ export function RuleForm({
           className={field}
         />
         <VariableMenu items={VARIABLE_ITEMS} onPick={(token) => insertToken("rule-private", token, privateMessage, setPrivateMessage)} />
-        {privateMessage.trim() && (
-          <div className="space-y-2">
-            {buttons.map((b, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  aria-label={`Texto del botón ${i + 1}`}
-                  value={b.text}
-                  maxLength={MAX_BUTTON_TITLE}
-                  onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-                  placeholder="Texto del botón"
-                  className={`${field} w-40 flex-none`}
-                />
-                <input
-                  aria-label={`Enlace del botón ${i + 1}`}
-                  type="url"
-                  inputMode="url"
-                  value={b.url}
-                  onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
-                  placeholder="https://… (tu recurso o enlace de respuesta)"
-                  className={`${field} min-w-0 flex-1`}
-                />
-                <button type="button" onClick={() => setButtons(buttons.filter((_, j) => j !== i))} aria-label={`Quitar botón ${i + 1}`} className="h-9 flex-none rounded-lg px-2 text-ink-muted hover:bg-surface-2 hover:text-ink">
-                  ✕
-                </button>
-              </div>
-            ))}
-            {buttons.length < MAX_PRIVATE_BUTTONS && (
-              <button type="button" onClick={() => setButtons([...buttons, { text: "", url: "" }])} className="text-xs font-semibold text-accent hover:underline">
-                + Botón con enlace
+        <div className="space-y-2 rounded-xl border border-dashed border-border-strong p-3">
+          <p className="text-sm font-semibold text-ink">
+            Botones <span className="font-normal text-ink-muted">(opcional, hasta {MAX_PRIVATE_BUTTONS})</span>
+          </p>
+          {buttons.map((b, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                aria-label={`Texto del botón ${i + 1}`}
+                value={b.text}
+                maxLength={MAX_BUTTON_TITLE}
+                onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                placeholder="Texto del botón"
+                className={`${fieldBase} w-40 flex-none`}
+              />
+              <input
+                aria-label={`Enlace del botón ${i + 1}`}
+                type="url"
+                inputMode="url"
+                value={b.url}
+                onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
+                placeholder="https://… (tu recurso o enlace de respuesta)"
+                className={`${fieldBase} min-w-0 flex-1`}
+              />
+              <button type="button" onClick={() => setButtons(buttons.filter((_, j) => j !== i))} aria-label={`Quitar botón ${i + 1}`} className="h-9 flex-none rounded-lg px-2 text-ink-muted hover:bg-surface-2 hover:text-ink">
+                ✕
               </button>
-            )}
-          </div>
-        )}
+            </div>
+          ))}
+          {buttons.length < MAX_PRIVATE_BUTTONS && (
+            <button type="button" onClick={() => setButtons([...buttons, { text: "", url: "" }])} className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent">
+              + Agregar botón con enlace
+            </button>
+          )}
+          {privateMessage.trim() && (
+            <div className="mt-1 max-w-sm space-y-1" aria-label="Así lo verá la persona">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Así lo verá</p>
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface-2">
+                <p className="whitespace-pre-wrap px-3 py-2 text-sm text-ink">{privateMessage}</p>
+                {buttons
+                  .filter((b) => b.text.trim())
+                  .map((b, i) => (
+                    <span key={i} className="block border-t border-border px-3 py-2 text-center text-sm font-semibold text-accent">
+                      {b.text}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          )}
+        </div>
         <p className="text-xs text-ink-muted">Le llega por Messenger o Instagram Direct. Lo que conteste aparece en Conversaciones para que tu equipo siga la conversación.</p>
       </div>
 
