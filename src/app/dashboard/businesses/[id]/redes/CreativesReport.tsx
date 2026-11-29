@@ -241,11 +241,30 @@ export async function CreativesReport({ businessId, range, currency }: { busines
 
       {hasWho && (
         <Section title="¿A quién le llegan tus anuncios y dónde funcionan?" subtitle="Quiénes los ven, cuánto cuesta cada conversación con cada grupo y en qué lugar de Facebook e Instagram rinden mejor.">
-          <div className="grid gap-4 lg:grid-cols-2">
-            {audience && audience.age.length > 0 && <SegmentCard title="Por edad" subtitle="Cuánto invertiste en cada rango y qué te costó cada conversación." segments={audience.age} money={m} what="El grupo de edad" />}
-            {audience && audience.gender.length > 0 && <SegmentCard title="Por género" subtitle="Quién ve tus anuncios y quién te escribe." segments={audience.gender} money={m} what="El grupo" />}
-            {placements && placements.length > 0 && <SegmentCard title="Por lugar donde se mostró" subtitle="Reels, Historias, Feed… cada lugar rinde distinto. Pasa presupuesto al que mejor funciona." segments={placements} money={m} what="El lugar" />}
-          </div>
+          {(() => {
+            const age = audience && audience.age.length > 0 ? <SegmentCard title="Por edad" subtitle="Cuánto invertiste en cada rango y qué te costó cada conversación." segments={audience.age} money={m} what="El grupo de edad" /> : null;
+            const gender = audience && audience.gender.length > 0 ? <SegmentCard title="Por género" subtitle="Quién ve tus anuncios y quién te escribe." segments={audience.gender} money={m} what="El grupo" /> : null;
+            const place = placements && placements.length > 0 ? <SegmentCard title="Por lugar donde se mostró" subtitle="Reels, Historias, Feed… cada lugar rinde distinto. Pasa presupuesto al que mejor funciona." segments={placements} money={m} what="El lugar" /> : null;
+            // Edad y género van apilados a la izquierda y el lugar (la lista más larga) ocupa toda la columna derecha: así no queda un hueco en blanco.
+            if (place && (age || gender)) {
+              return (
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="space-y-4">
+                    {age}
+                    {gender}
+                  </div>
+                  {place}
+                </div>
+              );
+            }
+            return (
+              <div className={place ? "grid gap-4" : "grid gap-4 lg:grid-cols-2"}>
+                {age}
+                {gender}
+                {place}
+              </div>
+            );
+          })()}
           {section.audience && !section.audience.ok && <SectionError error={section.audience.error} />}
           <Note>Meta agrupa estas cifras por persona que vio el anuncio, no por cliente. Con pocas conversaciones las diferencias entre grupos pueden ser casualidad: decide con calma cuando cada grupo tenga al menos 3 conversaciones.</Note>
         </Section>
