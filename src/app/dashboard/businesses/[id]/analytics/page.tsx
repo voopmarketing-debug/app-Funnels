@@ -4,7 +4,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBusinessAnalytics, isDateRangeKey, type DateRangeKey } from "@/lib/analytics";
 import { getSalesSummary } from "@/lib/salesMetrics";
+import { getAppointmentsList } from "@/lib/appointmentsList";
 import { SalesSection } from "./SalesSection";
+import { AppointmentsCard } from "./AppointmentsCard";
 import {
   ChatIcon,
   MessageIcon,
@@ -128,7 +130,7 @@ export default async function AnalyticsPage({
     orderBy: { createdAt: "asc" },
   });
 
-  const [analytics, sales] = await Promise.all([getBusinessAnalytics(id, rangeKey), getSalesSummary(id, rangeKey)]);
+  const [analytics, sales, appointments] = await Promise.all([getBusinessAnalytics(id, rangeKey), getSalesSummary(id, rangeKey), getAppointmentsList(id, rangeKey)]);
 
   const diagnosis =
     business.agent?.diagnosisReport && business.agent.diagnosisGeneratedAt
@@ -213,6 +215,8 @@ export default async function AnalyticsPage({
           footer={pill(responseTimeStatus(analytics.responseTime.avgMinutes))}
         />
       </div>
+
+      <AppointmentsCard businessId={id} period={appointments.period} upcoming={appointments.upcoming} periodLabel={period} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Resumen">
