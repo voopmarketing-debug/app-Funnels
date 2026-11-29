@@ -45,9 +45,18 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
           <p className="text-sm font-semibold tabular-nums text-ink first-letter:uppercase">{date}</p>
           <p className="text-xs tabular-nums text-ink-muted">{time}</p>
         </div>
-        <span className="hidden flex-none rounded-full border border-border px-2 py-0.5 text-[11px] text-ink-muted sm:inline" title={r.source === "agenda" ? "Agendó en tu página de agenda" : "Quedó registrada desde una conversación"}>
-          {r.source === "agenda" ? "Agenda web" : "Chat"}
+        {/* Where it was booked is plain text; the way into the chat is a real button. */}
+        <span className="hidden flex-none text-[11px] text-ink-faint md:inline" title={r.source === "agenda" ? "Agendó en tu página de agenda" : "Quedó registrada desde una conversación"}>
+          {r.source === "agenda" ? "desde la agenda web" : "desde un chat"}
         </span>
+        {r.conversationId && (
+          <Link
+            href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}
+            className="flex-none rounded-md border border-border-strong px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+          >
+            Abrir chat
+          </Link>
+        )}
         {hasDetails ? (
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Ver lo que respondió ${r.name}`} className="flex-none rounded-md px-2 py-1 text-xs font-semibold text-accent hover:bg-surface-2">
             {open ? "Ocultar" : "Ver datos"}
