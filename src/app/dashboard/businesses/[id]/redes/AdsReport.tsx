@@ -1,7 +1,7 @@
 import { cpc, cpm, daysIn, frequency, linkCtr, objectiveLabel, roas } from "@/lib/metaSocial";
 import { getAdsSection } from "@/lib/socialDashboard";
 import type { DayRange } from "@/lib/socialRanges";
-import { adsHighlights, adviseCampaign, campaignOutcome, VERDICT_LABELS } from "@/lib/adsAdvice";
+import { adviseCampaign, campaignOutcome, VERDICT_LABELS } from "@/lib/adsAdvice";
 import { STATUS_STYLES } from "../analytics/StatTile";
 import { CostIcon, CursorClickIcon, WhatsAppSmallIcon } from "../analytics/StatIcons";
 import { EyeIcon, RepeatIcon, TargetIcon, TrendIcon, UsersIcon } from "./icons";
@@ -126,7 +126,6 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
   const roasValue = roas(ads.totals);
   const adsLinkCtr = linkCtr(ads.totals);
   const adsFreq = frequency(ads.totals);
-  const highlights = adsHighlights(ads.campaigns, ads.totals, (n) => money(n));
 
   // Spend per campaign: the four biggest and the rest together.
   const DONUT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#d99200", "#7c5cf0"];
@@ -162,7 +161,7 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
         <KpiTile label="Impresiones" value={fmt(ads.totals.impressions)} now={ads.totals.impressions} before={ads.previous.impressions} tone="violet" icon={<EyeIcon />} hint="Veces que se mostraron tus anuncios" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Resumen">
           <SummaryList
             rows={[
@@ -182,22 +181,6 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
             </div>
           ) : (
             <p className="text-sm text-ink-muted">Sin inversión en estas fechas</p>
-          )}
-        </Card>
-        <Card title="Qué hacer">
-          {highlights.length > 0 ? (
-            <ul className="space-y-2.5">
-              {highlights.map((h, i) => (
-                <li key={i} className="flex gap-2.5 text-sm leading-snug text-ink">
-                  <span className="mt-1.5 h-2 w-2 flex-none rounded-full" style={{ background: h.tone === "good" ? "#0ca30c" : h.tone === "bad" ? "#d03b3b" : "#fab219" }} />
-                  <span>{h.text}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-ink-muted">
-              {ads.totals.spend > 0 ? "Sin recomendaciones por ahora." : "No invertiste en estas fechas. Elige otras arriba (por ejemplo, Últimos 12 meses)."}
-            </p>
           )}
         </Card>
       </div>
