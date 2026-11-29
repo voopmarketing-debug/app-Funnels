@@ -205,7 +205,7 @@ describe("metaAds", () => {
     });
     const ads = await metaAds("act_1", "tok", { since: "2026-10-01", until: "2026-10-02" }, "COP");
     // Reach comes from Meta's own total (people counted once), not the sum of days.
-    expect(ads.totals).toEqual({ impressions: 3000, reach: 1500, clicks: 60, spend: 15.5, linkClicks: 45, conversations: 9, purchases: 2, purchaseValue: 62 });
+    expect(ads.totals).toEqual({ impressions: 3000, reach: 1500, clicks: 60, spend: 15.5, linkClicks: 45, conversations: 9, purchases: 2, purchaseValue: 62, leads: 0, registrations: 0, addToCart: 0 });
     expect(frequency(ads.totals)).toBe(2);
     expect(linkCtr(ads.totals)).toBe(1.5);
     expect(costPerConversation(ads.totals)).toBeCloseTo(15.5 / 9);
