@@ -12,14 +12,14 @@ export function ChannelSwitch({ businessId, active, facebook, instagram }: { bus
     { key: "instagram" as const, label: "Instagram", href: `${base}?canal=instagram`, show: instagram, icon: <InstagramGlyph /> },
   ].filter((i) => i.show);
   return (
-    <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Canal">
+    <div className="flex flex-nowrap items-center gap-1" role="tablist" aria-label="Canal">
       {items.map((it) => (
         <Link
           key={it.key}
           href={it.href}
           role="tab"
           aria-selected={active === it.key}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold transition [&_svg]:h-3.5 [&_svg]:w-3.5 ${
+          className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition [&_svg]:h-3 [&_svg]:w-3 [&_svg]:flex-none ${
             active === it.key ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "border border-border text-ink-muted hover:bg-surface-2 hover:text-ink"
           }`}
         >
