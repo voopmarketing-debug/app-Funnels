@@ -48,9 +48,11 @@ export function VideoWatchCard({ posts }: { posts: SocialPost[] }) {
       <RingChart
         items={videos.slice(0, 5).map(({ post, watchSeconds }) => ({
           key: post.id,
-          label: `${NETWORK_LABEL[post.network]} · ${post.type} · ${shortDate(post.publishedAt)}`,
+          label: `${NETWORK_LABEL[post.network]} · ${post.type} · ${shortDate(post.publishedAt).replace(/ \d{4}$/, "")}`,
           value: watchSeconds,
           text: `${dec(watchSeconds, 1)} s`,
+          thumbnail: post.thumbnail,
+          kind: post.type,
         }))}
       />
     </Card>

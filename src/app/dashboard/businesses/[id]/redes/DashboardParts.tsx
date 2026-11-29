@@ -353,7 +353,7 @@ export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: 
 const RING_COLORS = ["var(--series-ig)", "var(--series-fb)", "#d99200", "#7c5cf0", "#2aa876"];
 
 /** Concentric rings: each ring is one item, its arc as long as its share of the biggest value. */
-export function RingChart({ items }: { items: { key: string; label: string; value: number; text: string }[] }) {
+export function RingChart({ items }: { items: { key: string; label: string; value: number; text: string; thumbnail?: string | null; kind?: string }[] }) {
   const max = Math.max(...items.map((i) => i.value), 0.0001);
   const size = 190;
   const center = size / 2;
@@ -361,10 +361,18 @@ export function RingChart({ items }: { items: { key: string; label: string; valu
   const gap = 5;
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-      <ul className="min-w-[11rem] flex-1 space-y-3 text-sm">
+      <ul className="min-w-[13rem] flex-1 space-y-3.5 text-sm">
         {items.map((it, i) => (
-          <li key={it.key} className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: RING_COLORS[i % RING_COLORS.length] }} />
+          <li key={it.key} className="flex items-center gap-3">
+            {/* The thumbnail wears its ring's colour, so each video is found in the chart at a glance. */}
+            {it.thumbnail ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={it.thumbnail} alt="" className="h-11 w-11 flex-none rounded-lg object-cover" style={{ outline: `3px solid ${RING_COLORS[i % RING_COLORS.length]}`, outlineOffset: 1 }} loading="lazy" />
+            ) : (
+              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint" style={{ outline: `3px solid ${RING_COLORS[i % RING_COLORS.length]}`, outlineOffset: 1 }}>
+                {it.kind ?? ""}
+              </span>
+            )}
             <span className="min-w-0 flex-1 truncate text-ink">{it.label}</span>
             <span className="font-bold tabular-nums text-ink">{it.text}</span>
           </li>
