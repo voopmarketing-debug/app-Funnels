@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { nudgeCommentAutoReplies } from "@/lib/commentAutoReply";
 
 // Polled every few seconds by NotificationSoundPoller. A plain GET route,
 // NOT a Server Action: Server Actions share the router's queue with page
@@ -13,6 +14,8 @@ export async function GET() {
   const businessIds = (
     await prisma.membership.findMany({ where: { userId: session.user.id }, select: { businessId: true } })
   ).map((m) => m.businessId);
+  // Any open tab also answers new comments that match an auto-reply rule (throttled per business).
+  if (businessIds.length) after(() => nudgeCommentAutoReplies(businessIds, 60_000).catch((err) => console.error("Comment auto-replies (poll) failed:", err)));
   const count = businessIds.length
     ? await prisma.notification.count({ where: { businessId: { in: businessIds }, readAt: null } })
     : 0;

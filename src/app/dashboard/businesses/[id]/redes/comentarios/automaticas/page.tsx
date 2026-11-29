@@ -1,6 +1,8 @@
 import { cleanPrivateButtons } from "@/lib/commentButtons";
 import { cleanPostTargets } from "@/lib/commentPosts";
 import Link from "next/link";
+import { after } from "next/server";
+import { nudgeCommentAutoReplies } from "@/lib/commentAutoReply";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -27,6 +29,8 @@ export default async function AutoRepliesPage({ params }: { params: Promise<{ id
     include: { business: { select: { name: true, socialConnection: { select: { fbPageId: true, igUserId: true, fbPageName: true } } } } },
   });
   if (!membership) notFound();
+  // Looking at the rules: also answer any new comment that is waiting.
+  after(() => nudgeCommentAutoReplies([id], 20_000).catch((err) => console.error("[comment auto-replies] sweep failed", err)));
   const { business } = membership;
   const connection = business.socialConnection;
   const canEdit = membership.role !== "MEMBER";

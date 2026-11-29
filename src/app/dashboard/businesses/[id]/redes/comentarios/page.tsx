@@ -11,7 +11,7 @@ import { RedesTabs } from "../RedesTabs";
 import { FacebookGlyph, InstagramGlyph } from "../icons";
 import { shortDateTime } from "../format";
 import { InboxPoller } from "../mensajes/inboxControls";
-import { sweepCommentAutoReplies } from "@/lib/commentAutoReply";
+import { nudgeCommentAutoReplies } from "@/lib/commentAutoReply";
 import { CommentActions } from "./commentControls";
 
 // Comments on the latest Facebook posts and Instagram publications, read live
@@ -156,7 +156,7 @@ export default async function ComentariosPage({
   const comments = mergeComments(fetched.flat(), ads);
   // Opening Comentarios also checks the keyword rules (throttled), so an
   // auto-reply Meta's webhook missed doesn't wait for the 10-minute job.
-  after(() => sweepCommentAutoReplies({ businessIds: [id] }).catch((err) => console.error("[social comments] sweep failed", err)));
+  after(() => nudgeCommentAutoReplies([id], 20_000).catch((err) => console.error("[social comments] sweep failed", err)));
   const activeRules = await prisma.commentAutoReply.count({ where: { businessId: id, enabled: true } });
   const states = await prisma.socialThreadState.findMany({
     where: { businessId: id, conversationId: { in: comments.map((c) => c.id) }, resolvedAt: { not: null } },

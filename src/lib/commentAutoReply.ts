@@ -181,7 +181,8 @@ export async function handleIncomingComment(
  * Backstop for missed webhooks: reads each business's latest comments and
  * answers the new ones that match a rule. Throttled per business.
  */
-export async function sweepCommentAutoReplies(options: { businessIds?: string[]; force?: boolean } = {}): Promise<{ businesses: number; answered: number }> {
+/** `everyMs` is how soon the same business may be checked again (the cron uses the default; a person looking at the panel needs it faster). */
+export async function sweepCommentAutoReplies(options: { businessIds?: string[]; force?: boolean; everyMs?: number } = {}): Promise<{ businesses: number; answered: number }> {
   const connections = await prisma.socialConnection.findMany({
     where: {
       ...(options.businessIds && { businessId: { in: options.businessIds } }),
@@ -195,7 +196,7 @@ export async function sweepCommentAutoReplies(options: { businessIds?: string[];
   let answered = 0;
   for (const c of connections) {
     const key = `comment-sweep:${c.businessId}`;
-    if (!options.force && (await isRateLimited(key, 1, SWEEP_EVERY_MS))) continue;
+    if (!options.force && (await isRateLimited(key, 1, options.everyMs ?? SWEEP_EVERY_MS))) continue;
     await recordRateLimitEvent(key);
     try {
       answered += await sweepBusiness({
@@ -233,6 +234,7 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
     (m) => !m.answered && !m.hidden && Date.parse(m.createdAt) >= since,
   );
   if (fresh.length === 0) return 0;
+  console.info("[comment auto-reply] sweep", c.businessId, "new comments:", fresh.length, "rules:", rules.length);
   const done = await prisma.commentAutoReplyLog.findMany({
     where: { businessId: c.businessId, commentId: { in: fresh.map((m) => m.id) } },
     select: { commentId: true },
@@ -246,6 +248,7 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
       { network: m.network, commentId: m.id, text: m.text, authorName: m.authorName.startsWith("Alguien") ? null : m.authorName, createdAt: new Date(m.createdAt), postId: m.post.id },
       rules,
     );
+    console.info("[comment auto-reply]", m.network, m.id, "on post", m.post.id, "→", outcome);
     if (outcome === "sent" || outcome === "partial") answered++;
     if (outcome === "limited") break;
   }
@@ -320,4 +323,19 @@ export function commentsInPayload(payload: unknown): WebhookComment[] {
     }
   }
   return out;
+}
+
+// While someone has the panel open, the page and the notification poll check
+// the comments themselves: Meta's webhook can be late or not configured, and
+// the scheduled job only runs a few times a day, so waiting for either left
+// people looking at a comment nobody had answered.
+const lastNudge = new Map<string, number>();
+
+/** Checks this business's new comments at most once per `everyMs` in this server instance, before touching the database. */
+export async function nudgeCommentAutoReplies(businessIds: string[], everyMs = 30_000): Promise<void> {
+  const now = Date.now();
+  const due = businessIds.filter((id) => now - (lastNudge.get(id) ?? 0) >= everyMs);
+  if (due.length === 0) return;
+  for (const id of due) lastNudge.set(id, now);
+  await sweepCommentAutoReplies({ businessIds: due, everyMs });
 }
