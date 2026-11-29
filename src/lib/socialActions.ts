@@ -1,6 +1,7 @@
 "use server";
 
 import { cleanPrivateButtons, type PrivateButton } from "@/lib/commentButtons";
+import { cleanPostTargets, type PostTarget } from "@/lib/commentPosts";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -10,7 +11,7 @@ import { friendlyMetaError, listAdAccounts, listPages } from "@/lib/metaSocial";
 import { isConversationId, sendReply, threadParticipantIds } from "@/lib/metaInbox";
 import { invalidateInboxCache } from "@/lib/inboxCache";
 import { THREAD_ACTIONS, threadPatch, type ThreadAction } from "@/lib/threadState";
-import { isCommentId, privateReplyToComment, replyToComment, setCommentHidden, type CommentNetwork } from "@/lib/metaComments";
+import { isCommentId, privateReplyToComment, recentPostsForRules, replyToComment, setCommentHidden, type CommentNetwork, type RulePost } from "@/lib/metaComments";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
 import { MAX_RULES, parseKeywords, subscribePageToComments, sweepCommentAutoReplies } from "@/lib/commentAutoReply";
 import { clearSocialCache, getAdsSection, getSocialDashboard } from "@/lib/socialDashboard";
@@ -274,9 +275,11 @@ export type AutoReplyInput = {
   publicReplies: string[];
   privateMessage: string;
   privateButtons?: PrivateButton[];
+  /** The publications the rule is limited to; empty: all of them. */
+  postTargets?: PostTarget[];
 };
 
-function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null; privateButtons: PrivateButton[] } } | { ok: false; error: string } {
+function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null; privateButtons: PrivateButton[]; postTargets: PostTarget[] } } | { ok: false; error: string } {
   const keywords = parseKeywords(input.keywords ?? "");
   const networks = (Array.isArray(input.networks) ? input.networks : []).filter((n) => NETWORKS.has(n));
   const publicReplies = (Array.isArray(input.publicReplies) ? input.publicReplies : [])
@@ -290,7 +293,8 @@ function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; key
   if (networks.length === 0) return { ok: false, error: "Elige Facebook, Instagram o ambas" };
   if (publicReplies.length === 0 && !privateMessage) return { ok: false, error: "Escribe la respuesta pública, el mensaje privado o ambos" };
   const name = (input.name ?? "").trim().slice(0, 60) || keywords[0].toUpperCase();
-  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage, privateButtons } };
+  const postTargets = cleanPostTargets(input.postTargets).filter((t) => networks.includes(t.network));
+  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage, privateButtons, postTargets } };
 }
 
 export async function saveCommentAutoReply(
@@ -321,6 +325,21 @@ export async function saveCommentAutoReply(
   }
   revalidatePath(autoRepliesPath(businessId));
   return { ok: true, ...(warning ? { warning } : {}) };
+}
+
+/** The latest publications, to pick which ones a rule covers. */
+export async function listRulePosts(businessId: string): Promise<{ ok: true; posts: RulePost[] } | { ok: false; error: string }> {
+  await requireBusinessOwnerOrAdmin(await userId(), businessId);
+  const connection = await prisma.socialConnection.findUnique({ where: { businessId }, select: { fbPageId: true, igUserId: true, pageAccessToken: true } });
+  if (!connection?.fbPageId || !connection.pageAccessToken) return { ok: false, error: "Primero conecta tu página de Facebook en Redes sociales." };
+  if (await isRateLimited(`rule-posts:${businessId}`, 30, 60 * 60 * 1000)) return { ok: false, error: "Pediste las publicaciones muchas veces seguidas. Intenta en unos minutos." };
+  await recordRateLimitEvent(`rule-posts:${businessId}`);
+  try {
+    const posts = await recentPostsForRules({ pageId: connection.fbPageId, igUserId: connection.igUserId, pageToken: decryptSecret(connection.pageAccessToken) });
+    return { ok: true, posts };
+  } catch (err) {
+    return { ok: false, error: friendlyMetaError(err, "No pude traer tus publicaciones. Intenta de nuevo.") };
+  }
 }
 
 export async function setCommentAutoReplyEnabled(businessId: string, ruleId: string, enabled: boolean): Promise<void> {

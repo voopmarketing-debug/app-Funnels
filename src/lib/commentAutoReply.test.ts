@@ -43,6 +43,23 @@ describe("keywords", () => {
   });
 });
 
+describe("rules limited to some publications", () => {
+  const base = { keywords: ["info"], networks: ["facebook", "instagram"], enabled: true, createdAt: new Date("2026-01-01") };
+  const all = { ...base, id: "all" };
+  const video = { ...base, id: "video", postTargets: [{ id: "111_222", network: "facebook", text: "Mi video", thumbnail: null }] };
+  it("answers every post when the rule has no targets, and only its own post when it has", () => {
+    expect(matchRule([all], "facebook", "info", "999_1")?.id).toBe("all");
+    expect(matchRule([video], "facebook", "info", "111_222")?.id).toBe("video");
+    expect(matchRule([video], "facebook", "info", "999_1")).toBeNull();
+    expect(matchRule([video], "facebook", "info")).toBeNull();
+  });
+  it("falls through to a general rule for the other posts", () => {
+    const rules = [{ ...video, createdAt: new Date("2026-01-01") }, { ...all, createdAt: new Date("2026-02-01") }];
+    expect(matchRule(rules, "facebook", "info", "111_222")?.id).toBe("video");
+    expect(matchRule(rules, "facebook", "info", "999_1")?.id).toBe("all");
+  });
+});
+
 describe("commentsInPayload", () => {
   it("reads new Facebook comments and skips replies and the Page's own", () => {
     const change = (value: Record<string, unknown>) => ({ field: "feed", value: { item: "comment", verb: "add", post_id: "p1", parent_id: "p1", ...value } });
@@ -64,7 +81,7 @@ describe("commentsInPayload", () => {
     expect(found).toEqual([
       {
         where: { fbPageId: "page1" },
-        comment: { network: "facebook", commentId: "c1", text: "INFO", authorName: "Laura Gómez", createdAt: new Date(1791700000 * 1000) },
+        comment: { network: "facebook", commentId: "c1", text: "INFO", authorName: "Laura Gómez", createdAt: new Date(1791700000 * 1000), postId: "p1" },
       },
     ]);
   });
@@ -83,7 +100,7 @@ describe("commentsInPayload", () => {
         },
       ],
     });
-    expect(found.map((f) => [f.where, f.comment.commentId, f.comment.authorName])).toEqual([[{ igUserId: "ig1" }, "ic1", "@ana.perez"]]);
+    expect(found.map((f) => [f.where, f.comment.commentId, f.comment.authorName, f.comment.postId])).toEqual([[{ igUserId: "ig1" }, "ic1", "@ana.perez", "m1"]]);
   });
 
   it("ignores anything that isn't a comment payload", () => {

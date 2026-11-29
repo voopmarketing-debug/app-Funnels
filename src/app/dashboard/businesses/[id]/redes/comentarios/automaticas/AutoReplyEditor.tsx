@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   deleteCommentAutoReply,
+  listRulePosts,
   runCommentAutoRepliesNow,
   saveCommentAutoReply,
   setCommentAutoReplyEnabled,
@@ -13,6 +14,8 @@ import { askConfirm } from "@/components/ConfirmHost";
 import { VariableMenu } from "@/components/VariableMenu";
 import { COMMENT_VARIABLES } from "@/lib/commentVariables";
 import { MAX_BUTTON_TITLE, MAX_PRIVATE_BUTTONS, type PrivateButton } from "@/lib/commentButtons";
+import { MAX_POST_TARGETS, type PostTarget } from "@/lib/commentPosts";
+import type { RulePost } from "@/lib/metaComments";
 
 const VARIABLE_ITEMS = COMMENT_VARIABLES.map((v) => ({ key: v.token, label: v.label, help: v.help }));
 
@@ -38,6 +41,7 @@ export type RuleView = {
   publicReplies: string[];
   privateMessage: string | null;
   privateButtons: PrivateButton[];
+  postTargets: PostTarget[];
   enabled: boolean;
   replyCount: number;
   lastTriggeredLabel: string | null;
@@ -56,6 +60,46 @@ const EXAMPLE: AutoReplyInput = {
 const fieldBase =
   "rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
 const field = `w-full ${fieldBase}`;
+
+function TargetThumb({ t, size }: { t: PostTarget; size: string }) {
+  return t.thumbnail ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={t.thumbnail} alt="" className={`${size} flex-none rounded-md object-cover`} loading="lazy" />
+  ) : (
+    <span className={`${size} flex flex-none items-center justify-center rounded-md bg-surface-2 text-[10px] text-ink-faint`}>{t.network === "facebook" ? "FB" : "IG"}</span>
+  );
+}
+
+function PostGrid({ posts, selected, onToggle }: { posts: RulePost[]; selected: PostTarget[]; onToggle: (p: RulePost) => void }) {
+  if (posts.length === 0) return <p className="text-sm text-ink-muted">No encontré publicaciones con este filtro. Prueba con «Todas».</p>;
+  return (
+    <ul className="grid max-h-80 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3 lg:grid-cols-5">
+      {posts.map((p) => {
+        const on = selected.some((t) => t.id === p.id);
+        return (
+          <li key={p.id}>
+            <button
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggle(p)}
+              className={`group relative block w-full overflow-hidden rounded-xl border text-left transition ${on ? "border-accent ring-2 ring-accent" : "border-border hover:border-border-strong"}`}
+            >
+              {p.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.thumbnail} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+              ) : (
+                <span className="flex aspect-square w-full items-center justify-center bg-surface-2 text-xs text-ink-faint">{p.type}</span>
+              )}
+              <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">{p.network === "facebook" ? "Facebook" : "Instagram"} · {p.type}</span>
+              {on && <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">✓</span>}
+              <span className="block truncate px-2 py-1.5 text-xs text-ink">{p.text || "Sin texto"}</span>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export function RuleForm({
   businessId,
@@ -77,6 +121,13 @@ export function RuleForm({
   const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : [""]);
   const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? "");
   const [buttons, setButtons] = useState<PrivateButton[]>(rule?.privateButtons ?? []);
+  // Which publications the rule covers: all of them, or only the ones picked here.
+  const [scope, setScope] = useState<"all" | "some">(rule?.postTargets.length ? "some" : "all");
+  const [targets, setTargets] = useState<PostTarget[]>(rule?.postTargets ?? []);
+  const [posts, setPosts] = useState<RulePost[] | null>(null);
+  const [loadingPosts, setLoadingPosts] = useState(false);
+  const [postsError, setPostsError] = useState<string | null>(null);
+  const [onlyVideos, setOnlyVideos] = useState(true);
 
   function useExample() {
     setName(EXAMPLE.name);
@@ -86,10 +137,34 @@ export function RuleForm({
     setPrivateMessage(EXAMPLE.privateMessage);
   }
 
+  async function loadPosts() {
+    setLoadingPosts(true);
+    setPostsError(null);
+    const res = await listRulePosts(businessId);
+    setLoadingPosts(false);
+    if (res.ok) setPosts(res.posts);
+    else setPostsError(res.error);
+  }
+
+  function chooseScope(next: "all" | "some") {
+    setScope(next);
+    if (next === "some" && !posts && !loadingPosts) void loadPosts();
+  }
+
+  function togglePost(p: RulePost) {
+    setTargets((prev) =>
+      prev.some((t) => t.id === p.id) ? prev.filter((t) => t.id !== p.id) : prev.length >= MAX_POST_TARGETS ? prev : [...prev, { id: p.id, network: p.network, text: p.text.slice(0, 140), thumbnail: p.thumbnail }],
+    );
+  }
+
   function save() {
     setError(null);
+    if (scope === "some" && targets.length === 0) {
+      setError("Elige al menos una publicación, o deja «Todas las publicaciones».");
+      return;
+    }
     start(async () => {
-      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords, networks, publicReplies: replies, privateMessage, privateButtons: buttons });
+      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords, networks, publicReplies: replies, privateMessage, privateButtons: buttons, postTargets: scope === "some" ? targets : [] });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -146,6 +221,60 @@ export function RuleForm({
           })}
         </div>
       </fieldset>
+
+      <div className="space-y-2">
+        <p className="text-sm font-semibold text-ink">En qué publicaciones responde</p>
+        <div role="radiogroup" aria-label="En qué publicaciones responde" className="fl-seg">
+          <button type="button" role="radio" aria-checked={scope === "all"} onClick={() => chooseScope("all")} className="fl-seg-item">
+            Todas las publicaciones
+          </button>
+          <button type="button" role="radio" aria-checked={scope === "some"} onClick={() => chooseScope("some")} className="fl-seg-item">
+            Elegir publicaciones
+          </button>
+        </div>
+        {scope === "some" && (
+          <div className="space-y-2 rounded-xl border border-border p-3">
+            {targets.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label="Publicaciones elegidas">
+                {targets.map((t) => (
+                  <li key={t.id} className="flex items-center gap-2 rounded-lg border border-accent bg-surface-2 py-1 pl-1 pr-2 text-xs text-ink">
+                    <TargetThumb t={t} size="h-8 w-8" />
+                    <span className="max-w-32 truncate">{t.text || (t.network === "facebook" ? "Publicación de Facebook" : "Publicación de Instagram")}</span>
+                    <button type="button" aria-label="Quitar publicación" onClick={() => setTargets(targets.filter((x) => x.id !== t.id))} className="text-ink-muted hover:text-ink">
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div role="radiogroup" aria-label="Qué publicaciones mostrar" className="fl-seg">
+                <button type="button" role="radio" aria-checked={onlyVideos} onClick={() => setOnlyVideos(true)} className="fl-seg-item px-3 py-1 text-xs">
+                  Solo videos
+                </button>
+                <button type="button" role="radio" aria-checked={!onlyVideos} onClick={() => setOnlyVideos(false)} className="fl-seg-item px-3 py-1 text-xs">
+                  Todas
+                </button>
+              </div>
+              <span className="text-xs text-ink-muted">
+                {targets.length}/{MAX_POST_TARGETS} elegidas
+              </span>
+            </div>
+            {loadingPosts && <p className="text-sm text-ink-muted">Cargando tus publicaciones…</p>}
+            {postsError && (
+              <p className="text-sm text-error">
+                {postsError}{" "}
+                <button type="button" onClick={() => void loadPosts()} className="font-semibold underline">
+                  Reintentar
+                </button>
+              </p>
+            )}
+            {posts && (
+              <PostGrid posts={posts.filter((p) => networks.includes(p.network) && (!onlyVideos || p.isVideo))} selected={targets} onToggle={togglePost} />
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="space-y-1.5">
         <p className="text-sm font-semibold text-ink">Respuesta pública en el comentario</p>
@@ -365,6 +494,21 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit }: { busine
                     </div>
                   )}
                 </div>
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                  {r.postTargets.length === 0 ? (
+                    "Responde en todas las publicaciones"
+                  ) : (
+                    <>
+                      Solo en:
+                      {r.postTargets.map((t) => (
+                        <span key={t.id} className="flex items-center gap-1.5 rounded-lg border border-border py-0.5 pl-0.5 pr-2">
+                          <TargetThumb t={t} size="h-6 w-6" />
+                          <span className="max-w-28 truncate">{t.text || (t.network === "facebook" ? "Facebook" : "Instagram")}</span>
+                        </span>
+                      ))}
+                    </>
+                  )}
+                </p>
                 <div className="grid gap-2 md:grid-cols-2">
                   <div className="rounded-xl border border-border bg-surface-2/50 p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">

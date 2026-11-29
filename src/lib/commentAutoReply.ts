@@ -1,4 +1,5 @@
 import { cleanPrivateButtons } from "@/lib/commentButtons";
+import { cleanPostTargets, ruleCoversPost } from "@/lib/commentPosts";
 import { Prisma, type CommentAutoReply } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
@@ -47,14 +48,14 @@ export function hasKeyword(text: string, keywords: string[]): boolean {
   return keywords.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(k)}($|[^\\p{L}\\p{N}])`, "u").test(t));
 }
 
-type RuleLike = Pick<CommentAutoReply, "id" | "keywords" | "networks" | "enabled" | "createdAt">;
+type RuleLike = Pick<CommentAutoReply, "id" | "keywords" | "networks" | "enabled" | "createdAt"> & { postTargets?: CommentAutoReply["postTargets"] };
 
-/** The oldest enabled rule for this network whose keyword is in the comment. */
-export function matchRule<R extends RuleLike>(rules: R[], network: CommentNetwork, text: string): R | null {
+/** The oldest enabled rule for this network (and publication, when the rule is limited to some) whose keyword is in the comment. */
+export function matchRule<R extends RuleLike>(rules: R[], network: CommentNetwork, text: string, postId?: string): R | null {
   return (
     [...rules]
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-      .find((r) => r.enabled && r.networks.includes(network) && hasKeyword(text, r.keywords)) ?? null
+      .find((r) => r.enabled && r.networks.includes(network) && ruleCoversPost(cleanPostTargets(r.postTargets), postId) && hasKeyword(text, r.keywords)) ?? null
   );
 }
 
@@ -85,6 +86,8 @@ export type IncomingComment = {
   text: string;
   authorName: string | null;
   createdAt: Date;
+  /** The publication the comment is on, when known. */
+  postId?: string;
 };
 
 type Connection = { businessId: string; fbPageId: string; pageAccessToken: string };
@@ -102,6 +105,7 @@ export async function handleIncomingComment(
     all.filter((r) => r.createdAt.getTime() <= comment.createdAt.getTime() + 60_000),
     comment.network,
     comment.text,
+    comment.postId,
   );
   if (!rule) return "no_match";
 
@@ -239,7 +243,7 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
     if (seen.has(m.id)) continue;
     const outcome = await handleIncomingComment(
       c,
-      { network: m.network, commentId: m.id, text: m.text, authorName: m.authorName.startsWith("Alguien") ? null : m.authorName, createdAt: new Date(m.createdAt) },
+      { network: m.network, commentId: m.id, text: m.text, authorName: m.authorName.startsWith("Alguien") ? null : m.authorName, createdAt: new Date(m.createdAt), postId: m.post.id },
       rules,
     );
     if (outcome === "sent" || outcome === "partial") answered++;
@@ -302,7 +306,7 @@ export function commentsInPayload(payload: unknown): WebhookComment[] {
         const created = typeof value.created_time === "number" ? new Date(value.created_time * 1000) : new Date();
         out.push({
           where: { fbPageId: ownerId },
-          comment: { network: "facebook", commentId, text: str(value.message) ?? "", authorName: str(from?.name) ?? null, createdAt: created },
+          comment: { network: "facebook", commentId, text: str(value.message) ?? "", authorName: str(from?.name) ?? null, createdAt: created, postId: str(value.post_id) },
         });
       } else if (body?.object === "instagram" && change?.field === "comments") {
         const commentId = str(value.id);
@@ -310,7 +314,7 @@ export function commentsInPayload(payload: unknown): WebhookComment[] {
         const username = str(from?.username);
         out.push({
           where: { igUserId: ownerId },
-          comment: { network: "instagram", commentId, text: str(value.text) ?? "", authorName: username ? `@${username}` : null, createdAt: new Date() },
+          comment: { network: "instagram", commentId, text: str(value.text) ?? "", authorName: username ? `@${username}` : null, createdAt: new Date(), postId: str(rec(value.media)?.id) },
         });
       }
     }

@@ -1141,6 +1141,8 @@ model CommentAutoReply {
   privateMessage  String?   @db.Text
   /// Up to three link buttons under the private message: [{ text, url }].
   privateButtons  Json?
+  /// Publications the rule is limited to: [{ id, network, text, thumbnail }]. Null or empty: every publication.
+  postTargets     Json?
   enabled         Boolean   @default(true)
   replyCount      Int       @default(0)
   lastTriggeredAt DateTime?

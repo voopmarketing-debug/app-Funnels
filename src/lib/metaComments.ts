@@ -315,3 +315,52 @@ export async function privateReplyToComment(params: { pageId: string; commentId:
     throw err;
   }
 }
+
+export type RulePost = { id: string; network: CommentNetwork; text: string; type: string; isVideo: boolean; thumbnail: string | null; permalink: string | null; publishedAt: string };
+
+/** The latest publications of the Page and the Instagram account, to choose which ones an auto-reply covers. */
+export async function recentPostsForRules(params: { pageId: string; igUserId: string | null; pageToken: string }): Promise<RulePost[]> {
+  const [fb, ig] = await Promise.all([
+    graph<{ data: { id: string; message?: string; created_time: string; permalink_url?: string; full_picture?: string; status_type?: string }[] }>(
+      `${params.pageId}/posts`,
+      { fields: "id,message,created_time,permalink_url,full_picture,status_type", limit: "30" },
+      params.pageToken,
+    ).catch((err) => {
+      if (err instanceof MetaApiError && err.needsReconnect) throw err;
+      return { data: [] };
+    }),
+    params.igUserId
+      ? graph<{ data: { id: string; caption?: string; media_type?: string; media_product_type?: string; permalink?: string; thumbnail_url?: string; media_url?: string; timestamp: string }[] }>(
+          `${params.igUserId}/media`,
+          { fields: "id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp", limit: "30" },
+          params.pageToken,
+        ).catch((err) => {
+          if (err instanceof MetaApiError && err.needsReconnect) throw err;
+          return { data: [] };
+        })
+      : Promise.resolve({ data: [] as never[] }),
+  ]);
+  const posts: RulePost[] = [
+    ...fb.data.map((p) => ({
+      id: p.id,
+      network: "facebook" as const,
+      text: p.message ?? "",
+      type: p.status_type === "added_video" ? "Video" : p.status_type === "added_photos" ? "Foto" : "Publicación",
+      isVideo: p.status_type === "added_video",
+      thumbnail: safeMediaUrl(p.full_picture),
+      permalink: p.permalink_url ?? null,
+      publishedAt: p.created_time,
+    })),
+    ...ig.data.map((m) => ({
+      id: m.id,
+      network: "instagram" as const,
+      text: m.caption ?? "",
+      type: m.media_product_type === "REELS" ? "Reel" : m.media_type === "VIDEO" ? "Video" : m.media_type === "CAROUSEL_ALBUM" ? "Carrusel" : "Foto",
+      isVideo: m.media_type === "VIDEO",
+      thumbnail: safeMediaUrl(m.media_type === "VIDEO" ? m.thumbnail_url : (m.media_url ?? m.thumbnail_url)),
+      permalink: m.permalink ?? null,
+      publishedAt: m.timestamp,
+    })),
+  ];
+  return posts.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+}
