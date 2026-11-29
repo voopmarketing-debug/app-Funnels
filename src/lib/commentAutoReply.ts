@@ -1,3 +1,4 @@
+import { cleanPrivateButtons } from "@/lib/commentButtons";
 import { Prisma, type CommentAutoReply } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
@@ -57,11 +58,20 @@ export function matchRule<R extends RuleLike>(rules: R[], network: CommentNetwor
   );
 }
 
-/** {nombre} → the person's first name (or @usuario on Instagram). */
+/**
+ * {nombre}, {apellido} and {nombre_completo} → the person's data. On Instagram
+ * only the @username is known, so it takes the place of the name.
+ */
 export function fillTemplate(template: string, authorName: string | null): string {
-  const name = !authorName ? "" : authorName.startsWith("@") ? authorName : authorName.split(/\s+/)[0];
+  const handle = authorName?.startsWith("@");
+  const full = (authorName ?? "").trim();
+  const parts = full.split(/\s+/).filter(Boolean);
+  const first = handle ? full : (parts[0] ?? "");
+  const last = handle ? "" : parts.slice(1).join(" ");
   return template
-    .replace(/\{nombre\}/gi, name)
+    .replace(/\{nombre_completo\}/gi, full)
+    .replace(/\{nombre\}/gi, first)
+    .replace(/\{apellido\}/gi, last)
     .replace(/\s+([,.!?])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
     .trim();
@@ -135,7 +145,7 @@ export async function handleIncomingComment(
   }
   if (rule.privateMessage) {
     try {
-      await privateReplyToComment({ pageId: connection.fbPageId, commentId: comment.commentId, text: fillTemplate(rule.privateMessage, comment.authorName), pageToken });
+      await privateReplyToComment({ pageId: connection.fbPageId, commentId: comment.commentId, text: fillTemplate(rule.privateMessage, comment.authorName), pageToken, buttons: cleanPrivateButtons(rule.privateButtons) });
       sent++;
     } catch (err) {
       console.error("[comment auto-reply] private reply failed", err);

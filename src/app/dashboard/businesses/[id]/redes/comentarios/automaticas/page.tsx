@@ -1,3 +1,4 @@
+import { cleanPrivateButtons } from "@/lib/commentButtons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -41,6 +42,7 @@ export default async function AutoRepliesPage({ params }: { params: Promise<{ id
     networks: r.networks,
     publicReplies: r.publicReplies,
     privateMessage: r.privateMessage,
+    privateButtons: cleanPrivateButtons(r.privateButtons),
     enabled: r.enabled,
     replyCount: r.replyCount,
     lastTriggeredLabel: r.lastTriggeredAt ? shortDateTime(r.lastTriggeredAt.toISOString()) : null,

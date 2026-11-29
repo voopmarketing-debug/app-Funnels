@@ -1139,6 +1139,8 @@ model CommentAutoReply {
   /// Public answers; one is picked at random so the Page doesn't repeat itself.
   publicReplies   String[]
   privateMessage  String?   @db.Text
+  /// Up to three link buttons under the private message: [{ text, url }].
+  privateButtons  Json?
   enabled         Boolean   @default(true)
   replyCount      Int       @default(0)
   lastTriggeredAt DateTime?

@@ -37,6 +37,9 @@ describe("keywords", () => {
     expect(fillTemplate("¡Hola {nombre}! Te escribimos", "Laura Gómez")).toBe("¡Hola Laura! Te escribimos");
     expect(fillTemplate("Hola {nombre}, revisa tu DM", "@ana.perez")).toBe("Hola @ana.perez, revisa tu DM");
     expect(fillTemplate("Hola {nombre}, revisa tu DM", null)).toBe("Hola, revisa tu DM");
+    expect(fillTemplate("Hola {nombre} {apellido}", "Laura Gómez Ríos")).toBe("Hola Laura Gómez Ríos");
+    expect(fillTemplate("Hola {nombre_completo}!", "Laura Gómez")).toBe("Hola Laura Gómez!");
+    expect(fillTemplate("Hola {nombre} {apellido}", "@ana.perez")).toBe("Hola @ana.perez");
   });
 });
 

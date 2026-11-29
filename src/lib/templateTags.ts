@@ -4,15 +4,17 @@
 // it; when the template is sent, every tag is filled with that person's data.
 // Pure on purpose: the template form (a client component) uses it too.
 
-export type TagKey = "nombre" | "nombre_completo" | "fecha" | "hora" | "enlace" | "negocio";
+export type TagKey = "nombre" | "nombre_completo" | "apellido" | "fecha" | "hora" | "enlace" | "negocio";
 
-export const TAGS: { key: TagKey; label: string; aliases: string[]; example: string; help: string }[] = [
-  { key: "nombre", label: "nombre del lead", aliases: ["nombre", "nombre del lead", "nombre del cliente", "primer nombre"], example: "Ana", help: "El primer nombre de la persona" },
-  { key: "nombre_completo", label: "nombre completo", aliases: ["nombre completo"], example: "Ana Pérez", help: "Su nombre completo" },
-  { key: "fecha", label: "fecha de la cita", aliases: ["fecha", "fecha de la cita", "dia de la cita", "dia"], example: "lunes 2 de noviembre", help: "El día de su cita" },
-  { key: "hora", label: "hora de la cita", aliases: ["hora", "hora de la cita"], example: "3:30 pm", help: "La hora de su cita" },
-  { key: "enlace", label: "enlace de agenda", aliases: ["enlace", "enlace de agenda", "enlace de la agenda", "link", "link de agenda"], example: "https://agente.funnelslabs.app/sitio/mi-agenda", help: "El enlace para agendar" },
-  { key: "negocio", label: "nombre del negocio", aliases: ["negocio", "nombre del negocio", "empresa", "nombre de la empresa"], example: "Clínica Sol", help: "El nombre de tu negocio" },
+/** `menu` is the name shown in the list of data (Kommo style); `label` is what goes between [brackets]. */
+export const TAGS: { key: TagKey; label: string; menu: string; aliases: string[]; example: string; help: string }[] = [
+  { key: "nombre_completo", label: "nombre completo", menu: "Nombre del contacto", aliases: ["nombre completo", "nombre del contacto"], example: "Ana Pérez", help: "Nombre y apellido" },
+  { key: "nombre", label: "nombre del lead", menu: "Nombre", aliases: ["nombre", "nombre del lead", "nombre del cliente", "primer nombre"], example: "Ana", help: "Solo el primer nombre" },
+  { key: "apellido", label: "apellido", menu: "Apellido", aliases: ["apellido", "apellidos"], example: "Pérez", help: "Su apellido" },
+  { key: "fecha", label: "fecha de la cita", menu: "Fecha de la cita", aliases: ["fecha", "fecha de la cita", "dia de la cita", "dia"], example: "lunes 2 de noviembre", help: "El día de su cita" },
+  { key: "hora", label: "hora de la cita", menu: "Hora de la cita", aliases: ["hora", "hora de la cita"], example: "3:30 pm", help: "La hora de su cita" },
+  { key: "enlace", label: "enlace de agenda", menu: "Enlace de agenda", aliases: ["enlace", "enlace de agenda", "enlace de la agenda", "link", "link de agenda"], example: "https://agente.funnelslabs.app/sitio/mi-agenda", help: "El enlace para agendar" },
+  { key: "negocio", label: "nombre del negocio", menu: "Nombre del negocio", aliases: ["negocio", "nombre del negocio", "empresa", "nombre de la empresa"], example: "Clínica Sol", help: "El nombre de tu negocio" },
 ];
 
 /** "Nombre del Lead " → "nombre del lead": no accents, no case, single spaces. */
@@ -90,6 +92,11 @@ export function firstName(name: string | null | undefined): string {
   return name?.trim().split(/\s+/)[0] || "";
 }
 
+/** Everything after the first name ("Ana María Pérez" → "María Pérez"); empty when there is one word only. */
+export function lastName(name: string | null | undefined): string {
+  return name?.trim().split(/\s+/).slice(1).join(" ") || "";
+}
+
 /** "lunes 2 de noviembre" and "3:30 pm", in the business's own time zone. */
 export function formatAppointmentWhen(startsAt: Date, timeZone: string): { date: string; time: string } {
   // Intl uses a comma after the weekday and non-breaking spaces in the time; plain text reads better in a message.
@@ -111,6 +118,7 @@ export type TagContext = {
 const MISSING_LABEL: Record<TagKey, string> = {
   nombre: "el nombre",
   nombre_completo: "el nombre",
+  apellido: "el apellido",
   fecha: "una cita agendada",
   hora: "una cita agendada",
   enlace: "una página de agenda",
@@ -130,6 +138,7 @@ export function resolveTags(tags: TagKey[], ctx: TagContext): { ok: true; values
   for (const key of tags) {
     let value: string | null = null;
     if (key === "nombre") value = firstName(ctx.name) || "cliente";
+    else if (key === "apellido") value = lastName(ctx.name) || firstName(ctx.name) || "cliente";
     else if (key === "nombre_completo") value = ctx.name?.trim() || "cliente";
     else if (key === "fecha") value = when?.date ?? null;
     else if (key === "hora") value = when?.time ?? null;

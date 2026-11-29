@@ -6,6 +6,7 @@ import { MAX_BUTTON_TEXT, MAX_PHONE_BUTTONS, MAX_QUICK_REPLY_BUTTONS, MAX_URL_BU
 import { APPOINTMENT_TEMPLATE_PRESETS } from "@/lib/appointmentTemplatePresets";
 import { checkExamples, checkTemplateVariables, fillTemplateExamples, variableCount } from "@/lib/templateVariables";
 import { TAGS, convertTags } from "@/lib/templateTags";
+import { VariableMenu } from "@/components/VariableMenu";
 
 const LANGUAGE_OPTIONS = [
   { value: "es", label: "Español" },
@@ -207,6 +208,20 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
     });
   }
 
+  /** *bold* or _italic_ around the selected text (or an empty pair to type inside). */
+  function wrapSelection(mark: string) {
+    const box = bodyRef.current;
+    const start = box?.selectionStart ?? bodyText.length;
+    const end = box?.selectionEnd ?? bodyText.length;
+    const next = `${bodyText.slice(0, start)}${mark}${bodyText.slice(start, end)}${mark}${bodyText.slice(end)}`;
+    if (next.length > MAX_BODY) return;
+    changeBody(next);
+    requestAnimationFrame(() => {
+      box?.focus();
+      box?.setSelectionRange(start + mark.length, end + mark.length);
+    });
+  }
+
   function addButton(type: DraftType) {
     setButtons((prev) => (prev.filter((b) => b.type === type).length >= (BUTTON_KINDS.find((k) => k.type === type)?.max ?? 0) ? prev : [...prev, { key: ++keySeq.current, type, text: "", url: "", phone: "" }]));
   }
@@ -338,28 +353,24 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
                 placeholder="Hola [nombre del lead] 👋 Esta semana tenemos una promoción especial para ti…"
                 className={`${inputClass} resize-none`}
               />
-              <div className="flex items-center justify-between text-xs text-ink-faint">
-                <span>Para resaltar: *negrita* y _cursiva_.</span>
-                <span className="fl-mono tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <VariableMenu items={TAGS.map((t) => ({ key: t.key, label: t.menu, help: t.help }))} onPick={(key) => insertTag(TAGS.find((t) => t.key === key)!.label)} />
+                  <button type="button" onClick={() => wrapSelection("*")} aria-label="Negrita" title="Negrita" className="h-8 w-8 rounded-lg border border-border text-sm font-bold text-ink-muted transition hover:border-accent hover:text-ink">
+                    B
+                  </button>
+                  <button type="button" onClick={() => wrapSelection("_")} aria-label="Cursiva" title="Cursiva" className="h-8 w-8 rounded-lg border border-border text-sm italic text-ink-muted transition hover:border-accent hover:text-ink">
+                    I
+                  </button>
+                </div>
+                <span className="fl-mono text-xs tabular-nums text-ink-faint">
                   {bodyText.length}/{MAX_BODY}
                 </span>
               </div>
             </div>
-            <div className="space-y-1.5">
-              <p className="text-[13px] text-ink-muted">
-                <span className="font-semibold text-ink">Personaliza para cada persona:</span> toca un dato y se pone donde tengas el cursor. Al enviar, se cambia por el de cada cliente.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {TAGS.map((t) => (
-                  <button key={t.key} type="button" onClick={() => insertTag(t.label)} title={t.help} className="rounded-full border border-border-strong px-3 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">
-                    [{t.label}]
-                  </button>
-                ))}
-              </div>
-            </div>
             {converted.unrecognized.length > 0 && (
               <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-[13px] text-ink">
-                No reconozco {converted.unrecognized.join(", ")}: se enviará tal cual, con los corchetes. Los datos que sí lleno son los botones de arriba.
+                No reconozco {converted.unrecognized.join(", ")}: se enviará tal cual, con los corchetes. Los datos que sí lleno están en el menú Datos.
               </p>
             )}
             {variablesProblem && <p className="rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-sm text-error">{variablesProblem}</p>}

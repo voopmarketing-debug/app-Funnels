@@ -281,9 +281,30 @@ export async function setCommentHidden(params: { network: CommentNetwork; commen
  * Meta's "private reply": one Messenger / Instagram Direct message to the
  * person who commented, allowed once per comment and within 7 days of it.
  */
-export async function privateReplyToComment(params: { pageId: string; commentId: string; text: string; pageToken: string }): Promise<void> {
+export async function privateReplyToComment(params: { pageId: string; commentId: string; text: string; pageToken: string; buttons?: { text: string; url: string }[] }): Promise<void> {
+  const recipient = { comment_id: params.commentId };
+  const buttons = params.buttons ?? [];
   try {
-    await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient: { comment_id: params.commentId }, message: { text: params.text } });
+    if (buttons.length === 0) {
+      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: params.text } });
+      return;
+    }
+    // Link buttons go as a "button template". If Meta won't take it for this
+    // comment (or the text is too long for one), the links go inside the text.
+    const asLinks = () => `${params.text}\n\n${buttons.map((b) => `${b.text}: ${b.url}`).join("\n")}`;
+    if (params.text.length > 640) {
+      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: asLinks().slice(0, 2000) } });
+      return;
+    }
+    try {
+      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, {
+        recipient,
+        message: { attachment: { type: "template", payload: { template_type: "button", text: params.text, buttons: buttons.map((b) => ({ type: "web_url", url: b.url, title: b.text })) } } },
+      });
+    } catch (err) {
+      if (err instanceof MetaApiError && (err.needsReconnect || /already|ya se|7 days|7 días|too old|expired/i.test(err.message))) throw err;
+      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: asLinks().slice(0, 2000) } });
+    }
   } catch (err) {
     if (err instanceof MetaApiError && /already|ya se/i.test(err.message)) {
       throw new MetaApiError("Ya le enviaste un mensaje privado por este comentario: Meta solo deja uno.", err.code, true);

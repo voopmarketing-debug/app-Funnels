@@ -10,6 +10,25 @@ import {
   type AutoReplyInput,
 } from "@/lib/socialActions";
 import { askConfirm } from "@/components/ConfirmHost";
+import { VariableMenu } from "@/components/VariableMenu";
+import { COMMENT_VARIABLES } from "@/lib/commentVariables";
+import { MAX_BUTTON_TITLE, MAX_PRIVATE_BUTTONS, type PrivateButton } from "@/lib/commentButtons";
+
+const VARIABLE_ITEMS = COMMENT_VARIABLES.map((v) => ({ key: v.token, label: v.label, help: v.help }));
+
+/** Puts a piece of data where the cursor is in the text box with this id. */
+function insertToken(id: string, token: string, current: string, set: (value: string) => void) {
+  const box = document.getElementById(id) as HTMLTextAreaElement | null;
+  const start = box?.selectionStart ?? current.length;
+  const end = box?.selectionEnd ?? current.length;
+  const next = `${current.slice(0, start)}${token}${current.slice(end)}`;
+  if (next.length > 1000) return;
+  set(next);
+  requestAnimationFrame(() => {
+    box?.focus();
+    box?.setSelectionRange(start + token.length, start + token.length);
+  });
+}
 
 export type RuleView = {
   id: string;
@@ -18,6 +37,7 @@ export type RuleView = {
   networks: string[];
   publicReplies: string[];
   privateMessage: string | null;
+  privateButtons: PrivateButton[];
   enabled: boolean;
   replyCount: number;
   lastTriggeredLabel: string | null;
@@ -55,6 +75,7 @@ export function RuleForm({
   const [networks, setNetworks] = useState<string[]>(rule?.networks ?? (hasIg ? ["facebook", "instagram"] : ["facebook"]));
   const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : [""]);
   const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? "");
+  const [buttons, setButtons] = useState<PrivateButton[]>(rule?.privateButtons ?? []);
 
   function useExample() {
     setName(EXAMPLE.name);
@@ -67,7 +88,7 @@ export function RuleForm({
   function save() {
     setError(null);
     start(async () => {
-      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords, networks, publicReplies: replies, privateMessage });
+      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords, networks, publicReplies: replies, privateMessage, privateButtons: buttons });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -128,23 +149,25 @@ export function RuleForm({
       <div className="space-y-1.5">
         <p className="text-sm font-semibold text-ink">Respuesta pública en el comentario</p>
         <p className="text-xs text-ink-muted">
-          Si escribes varias, la plataforma elige una al azar para no repetir siempre lo mismo. Usa <code className="rounded bg-surface-2 px-1">{"{nombre}"}</code> para
-          saludar a la persona.
+          Si escribes varias, la plataforma elige una al azar. Con el menú Datos pones el nombre de quien comentó.
         </p>
         {replies.map((r, i) => (
           <div key={i} className="flex gap-2">
             <label htmlFor={`rule-reply-${i}`} className="sr-only">
               Respuesta {i + 1}
             </label>
-            <textarea
-              id={`rule-reply-${i}`}
-              value={r}
-              onChange={(e) => setReplies(replies.map((x, j) => (j === i ? e.target.value : x)))}
-              rows={2}
-              maxLength={1000}
-              placeholder="¡Hola {nombre}! Te escribimos por privado 📩"
-              className={field}
-            />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <textarea
+                id={`rule-reply-${i}`}
+                value={r}
+                onChange={(e) => setReplies(replies.map((x, j) => (j === i ? e.target.value : x)))}
+                rows={2}
+                maxLength={1000}
+                placeholder="¡Hola {nombre}! Te escribimos por privado 📩"
+                className={field}
+              />
+              <VariableMenu items={VARIABLE_ITEMS} onPick={(token) => insertToken(`rule-reply-${i}`, token, r, (v) => setReplies(replies.map((x, j) => (j === i ? v : x))))} />
+            </div>
             {replies.length > 1 && (
               <button
                 type="button"
@@ -177,7 +200,41 @@ export function RuleForm({
           placeholder="¡Hola {nombre}! Gracias por comentar. Te cuento…"
           className={field}
         />
-        <p className="text-xs text-ink-muted">Le llega por Messenger o Instagram Direct. Lo que conteste aparece en Redes → Mensajes para que tu equipo siga la conversación.</p>
+        <VariableMenu items={VARIABLE_ITEMS} onPick={(token) => insertToken("rule-private", token, privateMessage, setPrivateMessage)} />
+        {privateMessage.trim() && (
+          <div className="space-y-2">
+            {buttons.map((b, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  aria-label={`Texto del botón ${i + 1}`}
+                  value={b.text}
+                  maxLength={MAX_BUTTON_TITLE}
+                  onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+                  placeholder="Texto del botón"
+                  className={`${field} w-40 flex-none`}
+                />
+                <input
+                  aria-label={`Enlace del botón ${i + 1}`}
+                  type="url"
+                  inputMode="url"
+                  value={b.url}
+                  onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
+                  placeholder="https://… (tu recurso o enlace de respuesta)"
+                  className={`${field} min-w-0 flex-1`}
+                />
+                <button type="button" onClick={() => setButtons(buttons.filter((_, j) => j !== i))} aria-label={`Quitar botón ${i + 1}`} className="h-9 flex-none rounded-lg px-2 text-ink-muted hover:bg-surface-2 hover:text-ink">
+                  ✕
+                </button>
+              </div>
+            ))}
+            {buttons.length < MAX_PRIVATE_BUTTONS && (
+              <button type="button" onClick={() => setButtons([...buttons, { text: "", url: "" }])} className="text-xs font-semibold text-accent hover:underline">
+                + Botón con enlace
+              </button>
+            )}
+          </div>
+        )}
+        <p className="text-xs text-ink-muted">Le llega por Messenger o Instagram Direct. Lo que conteste aparece en Conversaciones para que tu equipo siga la conversación.</p>
       </div>
 
       {error && <p className="text-sm text-error">{error}</p>}
@@ -301,6 +358,15 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit }: { busine
                   <div className="rounded-xl border border-border bg-surface-2/50 p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">✉️ Mensaje privado</p>
                     <p className="mt-1 text-sm text-ink">{r.privateMessage ?? <span className="text-ink-muted">No envía mensaje privado</span>}</p>
+                    {r.privateMessage && r.privateButtons.length > 0 && (
+                      <p className="mt-1.5 flex flex-wrap gap-1.5">
+                        {r.privateButtons.map((b) => (
+                          <span key={b.url} className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
+                            {b.text}
+                          </span>
+                        ))}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">

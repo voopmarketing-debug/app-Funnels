@@ -1,5 +1,6 @@
 "use server";
 
+import { cleanPrivateButtons, type PrivateButton } from "@/lib/commentButtons";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -272,9 +273,10 @@ export type AutoReplyInput = {
   networks: string[];
   publicReplies: string[];
   privateMessage: string;
+  privateButtons?: PrivateButton[];
 };
 
-function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null } } | { ok: false; error: string } {
+function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null; privateButtons: PrivateButton[] } } | { ok: false; error: string } {
   const keywords = parseKeywords(input.keywords ?? "");
   const networks = (Array.isArray(input.networks) ? input.networks : []).filter((n) => NETWORKS.has(n));
   const publicReplies = (Array.isArray(input.publicReplies) ? input.publicReplies : [])
@@ -282,11 +284,13 @@ function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; key
     .filter(Boolean)
     .slice(0, 5);
   const privateMessage = (input.privateMessage ?? "").trim().slice(0, 1000) || null;
+  // Buttons only make sense under a message.
+  const privateButtons = privateMessage ? cleanPrivateButtons(input.privateButtons) : [];
   if (keywords.length === 0) return { ok: false, error: "Escribe al menos una palabra clave" };
   if (networks.length === 0) return { ok: false, error: "Elige Facebook, Instagram o ambas" };
   if (publicReplies.length === 0 && !privateMessage) return { ok: false, error: "Escribe la respuesta pública, el mensaje privado o ambos" };
   const name = (input.name ?? "").trim().slice(0, 60) || keywords[0].toUpperCase();
-  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage } };
+  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage, privateButtons } };
 }
 
 export async function saveCommentAutoReply(

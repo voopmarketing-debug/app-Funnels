@@ -58,6 +58,12 @@ describe("resolveTags", () => {
     const r = resolveTags(["nombre", "fecha", "hora", "enlace", "negocio", "nombre_completo"], ctx);
     expect(r).toEqual({ ok: true, values: ["Ana", "lunes 2 de noviembre", "3:30 pm", "https://agente.funnelslabs.app/sitio/mi-agenda", "Clínica Sol", "Ana María Pérez"] });
   });
+  it("splits first name and last name", () => {
+    expect(resolveTags(["apellido"], ctx)).toEqual({ ok: true, values: ["María Pérez"] });
+    expect(resolveTags(["apellido"], { ...ctx, name: "Ana" })).toEqual({ ok: true, values: ["Ana"] });
+    expect(findTag("Nombre del contacto")).toBe("nombre_completo");
+    expect(findTag("apellido")).toBe("apellido");
+  });
   it("calls someone without a name 'cliente'", () => {
     expect(resolveTags(["nombre"], { ...ctx, name: null })).toEqual({ ok: true, values: ["cliente"] });
   });

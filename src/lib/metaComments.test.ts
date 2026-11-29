@@ -113,6 +113,23 @@ describe("actions", () => {
     expect(err.message).toMatch(/solo deja uno/);
   });
 
+  it("sends link buttons as a button template and falls back to links in the text when Meta refuses it", async () => {
+    const buttons = [{ text: "Ver precios", url: "https://ejemplo.com/precios" }];
+    const ok = mockFetch(() => ({ body: { message_id: "mid" } }));
+    await privateReplyToComment({ pageId: "page1", commentId: "c1", text: "Aquí está", pageToken: "t", buttons });
+    expect(JSON.parse(String(ok.mock.calls[0][1]?.body)).message.attachment.payload).toEqual({
+      template_type: "button",
+      text: "Aquí está",
+      buttons: [{ type: "web_url", url: "https://ejemplo.com/precios", title: "Ver precios" }],
+    });
+
+    let calls = 0;
+    const fallback = mockFetch(() => (calls++ === 0 ? { status: 400, body: { error: { message: "(#100) Invalid parameter", code: 100 } } } : { body: { message_id: "mid" } }));
+    await privateReplyToComment({ pageId: "page1", commentId: "c1", text: "Aquí está", pageToken: "t", buttons });
+    expect(fallback).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fallback.mock.calls[1][1]?.body)).message.text).toBe("Aquí está\n\nVer precios: https://ejemplo.com/precios");
+  });
+
   it("only accepts Meta-shaped comment ids", () => {
     expect(isCommentId("1234567890_9876543210")).toBe(true);
     expect(isCommentId("17890000000000001")).toBe(true);
