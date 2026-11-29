@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { DailyPoint } from "@/lib/analytics";
 
 const HEIGHT = 220;
-const PADDING = { top: 16, right: 12, bottom: 28, left: 32 };
+const PADDING = { top: 16, right: 24, bottom: 28, left: 32 };
 // Theme accent (lime on dark, deep green on light) so the line reads on both.
 const LINE_COLOR = "var(--accent)";
 
@@ -56,7 +56,8 @@ export function ConversationsTrendChart({ data }: { data: DailyPoint[] }) {
   const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${PADDING.top + plotHeight} L ${points[0].x.toFixed(1)} ${PADDING.top + plotHeight} Z`;
 
   const yTicks = [0, 0.5, 1].map((f) => Math.round(maxValue * f));
-  const labelEvery = Math.ceil(data.length / Math.max(2, Math.floor(WIDTH / 90)));
+  // A label for every day while they fit (a week, two weeks), then every other, every third…
+  const labelEvery = Math.ceil(data.length / Math.max(2, Math.floor(plotWidth / 58)));
 
   function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();

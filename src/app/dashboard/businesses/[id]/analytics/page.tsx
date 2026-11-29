@@ -233,20 +233,11 @@ export default async function AnalyticsPage({
             ]}
           />
         </Card>
-        <Card title="Clientes nuevos por día">
-          <ConversationsTrendChart data={analytics.conversationsTrend} />
-        </Card>
         <Card title="Mensajes">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Donut slices={messageSlices} center={n0(messageTotal)} sub="mensajes" />
             <Legend rows={messageSlices.map((s) => ({ label: s.label, value: n0(s.value), color: s.color }))} />
           </div>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Mensajes por día">
-          <MessagesStackedChart data={analytics.messagesTrend} />
         </Card>
         <Card title="Clientes por etapa del embudo">
           {analytics.stageDistribution.length === 0 ? (
@@ -254,6 +245,16 @@ export default async function AnalyticsPage({
           ) : (
             <StageDistributionChart stages={analytics.stageDistribution} />
           )}
+        </Card>
+      </div>
+
+      {/* The daily charts get half a row each, so a week's days (or two) all fit under the bars. */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Clientes nuevos por día">
+          <ConversationsTrendChart data={analytics.conversationsTrend} />
+        </Card>
+        <Card title="Mensajes por día">
+          <MessagesStackedChart data={analytics.messagesTrend} />
         </Card>
       </div>
 

@@ -79,9 +79,11 @@ export function SalesDiagnosisPanel({
   // the thing you just asked for is the thing you see.
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("todo");
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [open, setOpen] = useState(false);
 
   function handleGenerate() {
     setNotice(null);
+    setOpen(true);
     startTransition(async () => {
       const result: SalesDiagnosisResult = await generateSalesDiagnosis(businessId);
       if (result.status === "ok") {
@@ -104,13 +106,23 @@ export function SalesDiagnosisPanel({
     <section className="fl-ai-frame rounded-[1.35rem] p-[1.5px]">
       <div className="space-y-4 rounded-[1.3rem] bg-surface p-4 md:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-start gap-3">
+          <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
             <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white">✦</span>
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold leading-tight text-ink">Diagnóstico de ventas con IA</h2>
-              <p className="text-sm text-ink-muted">La IA leyó tus conversaciones reales y te dice qué mejorar para vender más.</p>
-            </div>
-          </div>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-base font-semibold leading-tight text-ink">Diagnóstico de ventas con IA</span>
+                {d && verdict && !open && (
+                  <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: verdict.bg, color: verdict.text }}>
+                    {d.puntuacion}/10
+                  </span>
+                )}
+              </span>
+              {!open && <span className="block text-sm text-ink-muted">{current ? "Toca para ver el diagnóstico" : "Toca para ver o generar el diagnóstico"}</span>}
+            </span>
+            <span className={`flex-none text-ink-muted transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
+              ⌄
+            </span>
+          </button>
           <div className="flex flex-wrap items-center gap-2">
             {current && (
               <button
@@ -133,6 +145,8 @@ export function SalesDiagnosisPanel({
           </div>
         </div>
 
+        {open && (
+          <>
         {isPending && (
           <p className="flex items-center gap-2 text-sm text-ink-muted">
             <span className="fl-ai-badge h-2 w-2 animate-ping rounded-full" />
@@ -214,6 +228,8 @@ export function SalesDiagnosisPanel({
                 ))}
               </ul>
             </div>
+          </>
+        )}
           </>
         )}
       </div>

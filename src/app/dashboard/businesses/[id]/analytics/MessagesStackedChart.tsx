@@ -65,7 +65,8 @@ export function MessagesStackedChart({ data }: { data: DailyMessagePoint[] }) {
   const barWidth = Math.min(24, slot * 0.65);
 
   const yTicks = [0, 0.5, 1].map((f) => Math.round(maxValue * f));
-  const labelEvery = Math.ceil(data.length / Math.max(2, Math.floor(WIDTH / 90)));
+  // A label for every day while they fit (a week, two weeks), then every other, every third…
+  const labelEvery = Math.ceil(data.length / Math.max(2, Math.floor(plotWidth / 58)));
 
   function handlePointerMove(e: React.PointerEvent<SVGSVGElement>) {
     const rect = e.currentTarget.getBoundingClientRect();

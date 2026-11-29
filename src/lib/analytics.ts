@@ -21,7 +21,7 @@ function isSystemNotice(role: string, content: string): boolean {
 
 export type DailyPoint = { date: string; value: number };
 export type DailyMessagePoint = { date: string; cliente: number; ia: number; humano: number };
-export type StagePoint = { name: string; position: number; count: number };
+export type StagePoint = { name: string; position: number; count: number; /** The funnel it belongs to and the stage's own name, so a chart can group by funnel. */ pipeline: string; stage: string };
 export type ResponseTimeStats = { avgMinutes: number | null; medianMinutes: number | null; sampleSize: number };
 
 export type BusinessAnalytics = {
@@ -307,6 +307,8 @@ export async function getBusinessAnalytics(
         name: hasMultiplePipelines ? `${s.pipeline.name} · ${s.name}` : s.name,
         position: s.position,
         count: s._count.conversations,
+        pipeline: s.pipeline.name,
+        stage: s.name,
       }));
     })(),
     websiteViews,
