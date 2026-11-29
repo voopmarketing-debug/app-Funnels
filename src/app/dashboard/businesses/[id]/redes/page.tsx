@@ -16,7 +16,7 @@ import { DateRangePicker } from "./DateRangePicker";
 import { RedesTabs } from "./RedesTabs";
 import { PostsTable } from "./tables";
 import { ContentDiagnosisPanel } from "./ContentDiagnosisPanel";
-import { FormatReactionCard, OrganicInsights } from "./OrganicInsights";
+import { FormatReactionCard, OrganicHighlights, VideoWatchCard } from "./OrganicInsights";
 import { EyeIcon, GridIcon, HeartIcon, PercentIcon, UsersIcon } from "./icons";
 import { SectionError, dec, fmt } from "./ui";
 
@@ -93,14 +93,6 @@ async function Dashboard({
   const viewsPrev = sums((n) => n.viewsPrev);
   const engagement = sums((n) => n.engagement);
   const engagementPrev = sums((n) => n.engagementPrev);
-  // Followers per day, all chosen networks together (only days every network has).
-  const combined = days
-    .map((day) => {
-      const vals = okNetworks.map((n) => (data[n] as { ok: true; data: NetworkSummary }).data.followersSeries[day]);
-      return vals.length > 0 && vals.every((v) => v != null) ? vals.reduce((a, b) => a + (b as number), 0) : null;
-    })
-    .filter((v): v is number => v != null);
-
   const allPosts = data.posts?.ok ? data.posts.data : [];
   const posts = allPosts.filter((p) => networks.includes(p.network));
   const rate = engagementRate(posts);
@@ -123,7 +115,6 @@ async function Dashboard({
             total={followers}
             gained={gained}
             base={followers != null && gained != null ? followers - gained : null}
-            series={combined}
             networks={okNetworks.map((n) => ({ label: n === "facebook" ? "Facebook" : "Instagram", value: (data[n] as { ok: true; data: NetworkSummary }).data.followers }))}
           />
 
@@ -197,11 +188,16 @@ async function Dashboard({
             </Card>
           )}
 
-          {data.posts?.ok && <FormatReactionCard posts={posts} />}
+          {data.posts?.ok && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              <FormatReactionCard posts={posts} />
+              <VideoWatchCard posts={posts} />
+            </div>
+          )}
         </>
       )}
 
-      {data.posts?.ok && <OrganicInsights posts={posts} />}
+      {data.posts?.ok && <OrganicHighlights posts={posts} />}
 
       {data.posts && <ContentDiagnosisPanel businessId={businessId} initial={initialDiagnosis} />}
 

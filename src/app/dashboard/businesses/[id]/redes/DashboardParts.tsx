@@ -42,26 +42,7 @@ export function Change({ now, before, className = "" }: { now: number | null | u
 
 // ---- Banner -------------------------------------------------------------------------------------------------------
 
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return null;
-  const w = 320;
-  const h = 84;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 8 - ((v - min) / span) * (h - 22)] as const);
-  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
-  const last = pts[pts.length - 1];
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-20 w-full max-w-xs" role="img" aria-label="Evolución de seguidores" preserveAspectRatio="none">
-      <path d={`${line} L${w} ${h} L0 ${h} Z`} fill="rgba(255,255,255,0.18)" />
-      <path d={line} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={last[0] - 4} cy={last[1]} r="4" fill="#fff" />
-    </svg>
-  );
-}
-
-export function FollowersBanner({ total, gained, base, series, networks }: { total: number | null; gained: number | null; base: number | null; series: number[]; networks: { label: string; value: number | null }[] }) {
+export function FollowersBanner({ total, gained, base, networks }: { total: number | null; gained: number | null; base: number | null; networks: { label: string; value: number | null }[] }) {
   return (
     <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
       <div className="flex min-w-0 items-center gap-4">
@@ -83,20 +64,18 @@ export function FollowersBanner({ total, gained, base, series, networks }: { tot
               </span>
             )}
           </p>
-          {networks.length > 1 && (
-            <p className="mt-1.5 flex flex-wrap gap-x-4 text-xs text-white/85">
-              {networks.map((n) => (
-                <span key={n.label}>
-                  {n.label} <span className="font-semibold tabular-nums text-white">{fmt(n.value)}</span>
-                </span>
-              ))}
-            </p>
-          )}
         </div>
       </div>
-      <div className="ml-auto flex min-w-[10rem] flex-1 justify-end">
-        <Sparkline values={series} />
-      </div>
+      {networks.length > 1 && (
+        <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
+          {networks.map((n) => (
+            <div key={n.label} className="text-right">
+              <p className="text-xs font-medium text-white/85">{n.label}</p>
+              <p className="text-2xl font-bold tabular-nums leading-tight">{fmt(n.value)}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -339,5 +318,72 @@ export function BestPosts({ posts }: { posts: SocialPost[] }) {
         );
       })}
     </ul>
+  );
+}
+
+// ---- Charts of the content section ----------------------------------------------------------------------------------
+
+/** Vertical columns (soft colour, the best one striped) with the number above each. */
+export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: { key: string; label: string; sub?: string; value: number; text: string; best?: boolean }[]; color?: string }) {
+  const max = Math.max(...columns.map((c) => c.value), 0.0001);
+  return (
+    <div className="flex items-end gap-3 pt-2" role="img" aria-label="Reacción por tipo de publicación">
+      {columns.map((c) => (
+        <div key={c.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+          <span className="text-sm font-bold tabular-nums text-ink">{c.text}</span>
+          <div className="flex h-44 w-full items-end justify-center">
+            <div
+              className="w-full max-w-14 rounded-t-xl"
+              style={{
+                height: `${Math.max(4, (c.value / max) * 100)}%`,
+                background: c.best
+                  ? `repeating-linear-gradient(135deg, ${color}, ${color} 5px, color-mix(in srgb, ${color} 78%, white) 5px, color-mix(in srgb, ${color} 78%, white) 10px)`
+                  : `color-mix(in srgb, ${color} 38%, transparent)`,
+              }}
+            />
+          </div>
+          <span className="max-w-full truncate text-xs font-medium text-ink">{c.label}</span>
+          {c.sub && <span className="-mt-1 max-w-full truncate text-[11px] text-ink-muted">{c.sub}</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const RING_COLORS = ["var(--series-ig)", "var(--series-fb)", "#d99200", "#7c5cf0", "#2aa876"];
+
+/** Concentric rings: each ring is one item, its arc as long as its share of the biggest value. */
+export function RingChart({ items }: { items: { key: string; label: string; value: number; text: string }[] }) {
+  const max = Math.max(...items.map((i) => i.value), 0.0001);
+  const size = 190;
+  const center = size / 2;
+  const stroke = 12;
+  const gap = 5;
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+      <ul className="min-w-[11rem] flex-1 space-y-3 text-sm">
+        {items.map((it, i) => (
+          <li key={it.key} className="flex items-center gap-2.5">
+            <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: RING_COLORS[i % RING_COLORS.length] }} />
+            <span className="min-w-0 flex-1 truncate text-ink">{it.label}</span>
+            <span className="font-bold tabular-nums text-ink">{it.text}</span>
+          </li>
+        ))}
+      </ul>
+      <svg viewBox={`0 0 ${size} ${size}`} className="h-44 w-44 flex-none" role="img" aria-label="Tiempo que se ve cada video">
+        {items.map((it, i) => {
+          const r = center - stroke / 2 - 2 - i * (stroke + gap);
+          if (r <= 6) return null;
+          const c = 2 * Math.PI * r;
+          const len = (it.value / max) * c * 0.8; // longest ring covers 80% of the circle
+          return (
+            <g key={it.key} transform={`rotate(-90 ${center} ${center})`}>
+              <circle cx={center} cy={center} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+              <circle cx={center} cy={center} r={r} fill="none" stroke={RING_COLORS[i % RING_COLORS.length]} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${len} ${c - len}`} />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
