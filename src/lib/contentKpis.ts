@@ -72,7 +72,7 @@ export function holdRate(c: CreativeNumbers): number | null {
 export const linkClickRate = (c: CreativeNumbers): number | null => pct(c.linkClicks, c.impressions);
 export const costPerConversation = (c: { spend: number; conversations: number }): number | null => (c.conversations > 0 ? c.spend / c.conversations : null);
 
-export type RetentionStep = { label: string; pct: number };
+export type RetentionStep = { label: string; pct: number; /** People who reached this point. */ people: number };
 
 /** Of the people who watched 3 seconds, how many reached each quarter of the video. */
 export function retentionSteps(v: VideoStats | null): RetentionStep[] {
@@ -84,7 +84,7 @@ export function retentionSteps(v: VideoStats | null): RetentionStep[] {
     ["75%", v.p75],
     ["100%", v.p100],
   ];
-  return points.filter((p): p is [string, number] => p[1] != null).map(([label, n]) => ({ label, pct: Math.min(100, (n / base) * 100) }));
+  return points.filter((p): p is [string, number] => p[1] != null).map(([label, n]) => ({ label, pct: Math.min(100, (n / base) * 100), people: n }));
 }
 
 const num1 = (n: number) => (n < 10 ? n.toFixed(1) : String(Math.round(n))).replace(".", ",");
@@ -258,19 +258,20 @@ export function accountCreativeKpis(rows: CreativeNumbers[]) {
  */
 export function accountVideoFunnel(rows: CreativeNumbers[]): { videos: number; steps: RetentionStep[] } {
   const videos = rows.filter((r) => r.video && (r.video.views3s ?? 0) >= MIN_VIDEO_VIEWS);
-  const pct = (pick: (v: VideoStats) => number | null): number | null => {
+  const reached = (pick: (v: VideoStats) => number | null): RetentionStep | null => {
     const used = videos.filter((r) => pick(r.video!) != null);
     const base = used.reduce((a, r) => a + (r.video!.views3s ?? 0), 0);
     if (base <= 0) return null;
-    return Math.min(100, (used.reduce((a, r) => a + (pick(r.video!) ?? 0), 0) / base) * 100);
+    const people = used.reduce((a, r) => a + (pick(r.video!) ?? 0), 0);
+    return { label: "", pct: Math.min(100, (people / base) * 100), people };
   };
-  const points: [string, number | null][] = [
-    ["25%", pct((v) => v.p25)],
-    ["50%", pct((v) => v.p50)],
-    ["75%", pct((v) => v.p75)],
-    ["100%", pct((v) => v.p100)],
+  const points: [string, RetentionStep | null][] = [
+    ["25%", reached((v) => v.p25)],
+    ["50%", reached((v) => v.p50)],
+    ["75%", reached((v) => v.p75)],
+    ["100%", reached((v) => v.p100)],
   ];
-  return { videos: videos.length, steps: points.filter((p): p is [string, number] => p[1] != null).map(([label, n]) => ({ label, pct: n })) };
+  return { videos: videos.length, steps: points.filter((p): p is [string, RetentionStep] => p[1] != null).map(([label, step]) => ({ ...step, label })) };
 }
 
 /** The few things to do first with the whole set of ads. */

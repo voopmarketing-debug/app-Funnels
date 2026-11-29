@@ -1,12 +1,12 @@
 import { getCreativesSection } from "@/lib/socialDashboard";
 import { rangeLabel, type DayRange } from "@/lib/socialRanges";
 import {
+  MIN_VIDEO_VIEWS,
   THRESHOLDS,
   accountCreativeKpis,
   accountVideoFunnel,
   adviseCreative,
   costPerConversation,
-  creativeHighlights,
   holdRate,
   hookRate,
   levelOf,
@@ -19,18 +19,14 @@ import {
   type Level,
   type Segment,
 } from "@/lib/contentKpis";
-import { CursorClickIcon } from "../analytics/StatIcons";
-import { EyeIcon, PercentIcon, TargetIcon } from "./icons";
-import { Card, ColumnChart, KpiTile, SummaryList } from "./DashboardParts";
-import { CreativeList, type CreativeCard } from "./CreativeList";
-import { BarList, LevelPill, Note, ToneList, type BarRow } from "./kpiParts";
+import { CreativeExplorer, type CreativeCard } from "./CreativeExplorer";
+import { BarList, Note, ToneList, type BarRow } from "./kpiParts";
 import { moneyFormatter } from "./format";
-import { ChartCard, Section, SectionError, dec } from "./ui";
+import { ChartCard, Section, SectionError } from "./ui";
 
 // Anuncios, below the account totals: each ad with its video funnel and what
 // to do about it, then who the ads reach and where they work best.
 
-const pctText = (n: number | null) => (n == null ? "—" : `${n < 10 ? dec(n, 1) : Math.round(n)}%`);
 
 function SegmentCard({ title, subtitle, segments, money, what }: { title: string; subtitle: string; segments: Segment[]; money: (n: number) => string; what: string }) {
   const reading = readSegments(segments);
@@ -71,19 +67,105 @@ export async function CreativesReport({ businessId, range, currency }: { busines
       const ctx = scoreContext(list.map((c) => c.numbers));
       const totalSpend = list.reduce((a, c) => a + c.numbers.spend, 0);
       const entries = list.map((c) => ({ name: c.name, numbers: c.numbers, advice: adviseCreative(c.numbers, ctx) }));
-      const cards: CreativeCard[] = list.map((c, i) => {
-        const advice = entries[i].advice;
+      type Row = { c: (typeof list)[number]; advice: (typeof entries)[number]["advice"] };
+      const rows: Row[] = list.map((c, i) => ({ c, advice: entries[i].advice }));
+      const freqLevel = (f: number | null): Level | null => (f == null ? null : f <= THRESHOLDS.frequency.watch ? "good" : f <= THRESHOLDS.frequency.tired ? "ok" : "weak");
+
+      // The numbers of a group of ads (everything, or one campaign), read the way the account is read.
+      const groupNumbers = (group: Row[]) => {
+        const nums = group.map((r) => r.c.numbers);
+        const kpis = accountCreativeKpis(nums);
+        const funnel = accountVideoFunnel(nums);
+        const spend = nums.reduce((a, n) => a + n.spend, 0);
+        const conversations = nums.reduce((a, n) => a + n.conversations, 0);
+        const imp = nums.reduce((a, n) => a + n.impressions, 0);
+        const freq = imp > 0 ? nums.reduce((a, n) => a + (n.frequency ?? 0) * n.impressions, 0) / imp : null;
+        const watched = nums.filter((n) => n.video?.avgWatchSeconds != null && (n.video?.views3s ?? 0) > 0);
+        const watchBase = watched.reduce((a, n) => a + (n.video?.views3s ?? 0), 0);
+        const avgWatch = watchBase > 0 ? watched.reduce((a, n) => a + (n.video?.avgWatchSeconds ?? 0) * (n.video?.views3s ?? 0), 0) / watchBase : null;
+        const scored = group.filter((r) => r.advice.score != null);
+        const scoredSpend = scored.reduce((a, r) => a + r.c.numbers.spend, 0);
+        const score = scoredSpend > 0 ? Math.round(scored.reduce((a, r) => a + (r.advice.score ?? 0) * r.c.numbers.spend, 0) / scoredSpend) : null;
+        return {
+          spend,
+          conversations,
+          hook: kpis.hook,
+          hold: kpis.hold,
+          ctr: kpis.ctr,
+          cost: conversations > 0 ? spend / conversations : null,
+          frequency: freq,
+          avgWatch,
+          score,
+          retention: funnel.steps,
+          videoCount: funnel.videos,
+          watchers: funnel.videos > 0 ? nums.filter((n) => n.video && (n.video.views3s ?? 0) >= MIN_VIDEO_VIEWS).reduce((a, n) => a + (n.video?.views3s ?? 0), 0) : null,
+          hookLevel: kpis.hook == null ? null : levelOf(kpis.hook, THRESHOLDS.hook),
+          holdLevel: kpis.hold == null ? null : levelOf(kpis.hold, THRESHOLDS.hold),
+          ctrLevel: kpis.ctr == null ? null : levelOf(kpis.ctr, THRESHOLDS.ctr),
+        };
+      };
+      const top = (items: { label: string; value: number }[]) => {
+        const sorted = [...items].sort((a, b) => b.value - a.value);
+        const head = sorted.slice(0, 4);
+        const rest = sorted.slice(4).reduce((a, s) => a + s.value, 0);
+        return rest > 0 ? [...head, { label: "Otros", value: rest }] : head;
+      };
+
+      const campaigns = [...new Set(list.map((c) => c.campaignName))];
+      const campaignSpend = (name: string) => rows.filter((r) => r.c.campaignName === name).reduce((a, r) => a + r.c.numbers.spend, 0);
+      const groupCard = (id: string, kind: "all" | "campaign", name: string, subtitle: string, group: Row[], splitTitle: string, split: { label: string; value: number }[]): CreativeCard => {
+        const g = groupNumbers(group);
+        const score = g.score;
+        return {
+          id,
+          kind,
+          name,
+          subtitle,
+          status: null,
+          thumbnail: group.find((r) => r.c.thumbnail)?.c.thumbnail ?? null,
+          isVideo: g.videoCount > 0,
+          adCount: group.length,
+          videoCount: g.videoCount,
+          spend: g.spend,
+          share: totalSpend > 0 ? g.spend / totalSpend : 0,
+          verdict: null,
+          verdictLabel: null,
+          score,
+          scoreLabel: score == null ? null : scoreLabel(score),
+          hook: g.hook,
+          hookLevel: g.hookLevel,
+          hold: g.hold,
+          holdLevel: g.holdLevel,
+          ctr: g.ctr,
+          ctrLevel: g.ctrLevel,
+          cost: g.cost,
+          costLevel: null,
+          conversations: g.conversations,
+          frequency: g.frequency,
+          frequencyLevel: freqLevel(g.frequency),
+          avgWatchSeconds: g.avgWatch,
+          retention: g.retention,
+          watchers: g.watchers,
+          rankings: null,
+          splitTitle,
+          split,
+        };
+      };
+
+      const adCards: CreativeCard[] = rows.map(({ c, advice }) => {
         const hook = hookRate(c.numbers);
         const hold = holdRate(c.numbers);
-        const ctr = linkClickRate(c.numbers);
         const factor = (key: string) => advice.factors.find((f) => f.key === key)?.level ?? null;
         return {
           id: c.id,
+          kind: "ad",
           name: c.name,
-          campaignName: c.campaignName,
+          subtitle: c.campaignName,
           status: c.status,
           thumbnail: c.thumbnail,
           isVideo: c.isVideo,
+          adCount: 1,
+          videoCount: c.isVideo ? 1 : 0,
           spend: c.numbers.spend,
           share: totalSpend > 0 ? c.numbers.spend / totalSpend : 0,
           verdict: advice.verdict,
@@ -94,7 +176,7 @@ export async function CreativesReport({ businessId, range, currency }: { busines
           hookLevel: hook == null ? null : levelOf(hook, THRESHOLDS.hook),
           hold,
           holdLevel: hold == null ? null : levelOf(hold, THRESHOLDS.hold),
-          ctr,
+          ctr: linkClickRate(c.numbers),
           ctrLevel: factor("ctr"),
           cost: costPerConversation(c.numbers),
           costLevel: factor("cost"),
@@ -103,73 +185,30 @@ export async function CreativesReport({ businessId, range, currency }: { busines
           frequencyLevel: factor("frequency"),
           avgWatchSeconds: c.numbers.video?.avgWatchSeconds ?? null,
           retention: retentionSteps(c.numbers.video),
+          watchers: c.numbers.video?.views3s ?? null,
           rankings: c.rankings,
-          actions: advice.actions,
+          splitTitle: "Parte de la inversión",
+          split: [
+            { label: "Este anuncio", value: c.numbers.spend },
+            { label: "Los demás", value: Math.max(0, totalSpend - c.numbers.spend) },
+          ],
         };
       });
-      const kpis = accountCreativeKpis(list.map((c) => c.numbers));
-      const funnel = accountVideoFunnel(list.map((c) => c.numbers));
-      const scored = entries.filter((e) => e.advice.score != null);
-      const avgScore = scored.length ? Math.round(scored.reduce((a, e) => a + (e.advice.score ?? 0) * e.numbers.spend, 0) / scored.reduce((a, e) => a + e.numbers.spend, 0)) : null;
-      const highlights = creativeHighlights(entries, m);
+      const campaignCards = [...campaigns]
+        .sort((a, b) => campaignSpend(b) - campaignSpend(a))
+        .map((name) => {
+          const group = rows.filter((r) => r.c.campaignName === name);
+          return groupCard(`campaign:${name}`, "campaign", name, `${group.length} ${group.length === 1 ? "anuncio" : "anuncios"}`, group, "Inversión por anuncio", top(group.map((r) => ({ label: r.c.name, value: r.c.numbers.spend }))));
+        });
+      const scopes: CreativeCard[] = [
+        groupCard("all", "all", "Todos tus anuncios", `${list.length} ${list.length === 1 ? "anuncio" : "anuncios"} · ${campaigns.length} ${campaigns.length === 1 ? "campaña" : "campañas"}`, rows, "Inversión por campaña", top(campaigns.map((n) => ({ label: n, value: campaignSpend(n) })))),
+        ...campaignCards,
+        ...adCards,
+      ];
 
       creativesBlock = (
         <>
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <KpiTile
-              label="Gancho · 3 seg"
-              value={pctText(kpis.hook)}
-              tone="fb"
-              icon={<EyeIcon />}
-              hint="De cada 100 que ven tu video, cuántos se detienen 3 segundos. Referencia: 25% o más."
-              footer={kpis.hook == null ? null : <LevelPill level={levelOf(kpis.hook, THRESHOLDS.hook)} />}
-            />
-            {(["25%", "50%", "100%"] as const).map((label, i) => {
-              const step = funnel.steps.find((s) => s.label === label);
-              return (
-                <KpiTile
-                  key={label}
-                  label={`Vieron el ${label}`}
-                  value={pctText(step?.pct ?? null)}
-                  tone={(["ig", "amber", "violet"] as const)[i]}
-                  icon={<PercentIcon />}
-                  hint={`De los que se detienen 3 segundos, cuántos llegan al ${label} del video`}
-                  footer={<span className="text-ink-muted">de los que ven 3 seg</span>}
-                />
-              );
-            })}
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card title="Embudo de tus videos">
-              {funnel.steps.length > 0 ? (
-                <ColumnChart
-                  color="var(--series-fb)"
-                  columns={[
-                    { key: "3s", label: "3 seg", value: 100, text: "100%" },
-                    ...funnel.steps.map((s) => ({ key: s.label, label: s.label, value: s.pct, text: pctText(s.pct), best: false })),
-                  ]}
-                />
-              ) : (
-                <p className="text-sm text-ink-muted">Todavía no hay videos con suficientes vistas</p>
-              )}
-            </Card>
-            <Card title="Resumen">
-              <SummaryList
-                rows={[
-                  { label: "Retención (hasta el final)", value: pctText(kpis.hold), tone: "violet", icon: <PercentIcon />, change: kpis.hold == null ? null : <LevelPill level={levelOf(kpis.hold, THRESHOLDS.hold)} /> },
-                  { label: "Clics al enlace", value: kpis.ctr == null ? "—" : `${dec(kpis.ctr, 2)}%`, tone: "accent", icon: <CursorClickIcon />, change: kpis.ctr == null ? null : <LevelPill level={levelOf(kpis.ctr, THRESHOLDS.ctr)} /> },
-                  { label: "Nota de tus anuncios", value: avgScore == null ? "—" : `${avgScore}`, tone: "amber", icon: <TargetIcon />, change: avgScore == null ? null : <span className="text-ink-muted">{scoreLabel(avgScore)}</span> },
-                  { label: "Videos con datos", value: String(funnel.videos), tone: "fb", icon: <EyeIcon />, change: null },
-                ]}
-              />
-            </Card>
-            <Card title="Qué hacer">
-              {highlights.length > 0 ? <ToneList items={highlights} /> : <p className="text-sm text-ink-muted">Sin recomendaciones por ahora.</p>}
-            </Card>
-          </div>
-
-          <CreativeList creatives={cards} currency={currency} />
+          <CreativeExplorer scopes={scopes} currency={currency} />
 
           <details className="group rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink-muted">
             <summary className="cursor-pointer list-none font-semibold text-ink">¿Cómo se calcula la nota y qué es «bueno»?</summary>
@@ -195,7 +234,7 @@ export async function CreativesReport({ businessId, range, currency }: { busines
   return (
     <>
       {creativesBlock && (
-        <Section title="Tus anuncios, uno por uno" subtitle={`${rangeLabel(range)} · los de mayor inversión. Cada uno con su gancho, su retención y qué hacer con él para mejorar.`}>
+        <Section title="Tus anuncios, uno por uno" subtitle={`${rangeLabel(range)} · todo junto, por campaña o por anuncio`}>
           {creativesBlock}
         </Section>
       )}

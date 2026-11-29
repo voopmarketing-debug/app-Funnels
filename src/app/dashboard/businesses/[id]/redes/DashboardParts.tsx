@@ -324,13 +324,18 @@ export function BestPosts({ posts }: { posts: SocialPost[] }) {
 // ---- Charts of the content section ----------------------------------------------------------------------------------
 
 /** Vertical columns (soft colour, the best one striped) with the number above each. */
-export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: { key: string; label: string; sub?: string; value: number; text: string; best?: boolean }[]; color?: string }) {
+export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: { key: string; label: string; sub?: string; value: number; text: string; best?: boolean; /** Shown in a bubble when the pointer is over the column. */ hint?: string }[]; color?: string }) {
   const max = Math.max(...columns.map((c) => c.value), 0.0001);
   return (
     <div className="flex items-end gap-3 pt-2" role="img" aria-label="Reacción por tipo de publicación">
       {columns.map((c) => (
-        <div key={c.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+        <div key={c.key} className="group/col relative flex min-w-0 flex-1 flex-col items-center gap-1.5" tabIndex={c.hint ? 0 : undefined} aria-label={c.hint ? `${c.label}: ${c.text}, ${c.hint}` : undefined}>
           <span className="text-sm font-bold tabular-nums text-ink">{c.text}</span>
+          {c.hint && (
+            <span className="pointer-events-none absolute left-1/2 top-7 z-10 -translate-x-1/2 whitespace-nowrap rounded-md border border-border-strong bg-surface-2 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-ink opacity-0 shadow-lg transition group-hover/col:opacity-100 group-focus/col:opacity-100">
+              {c.hint}
+            </span>
+          )}
           <div className="flex h-44 w-full items-end justify-center">
             <div
               className="w-full max-w-14 rounded-t-xl"
