@@ -76,10 +76,10 @@ export const BROADCAST_LIMITS: Record<PlanTier, number | null> = {
 // Never mentioned to the end customer.
 export const AI_REPLY_LIMITS: Record<PlanTier, number | null> = {
   STARTER: 6000,
-  PRO: 18000,
+  PRO: 12000,
   // High on purpose: a safety net so one account can never run up an
   // unbounded AI bill. Raise it by hand (or sell packs) for a bigger deal.
-  SCALE: 40000,
+  SCALE: 25000,
 };
 export const AI_REPLY_OVERFLOW = 0.2;
 export const REPLIES_PER_EXTRA_CONTACT = 15;
@@ -136,7 +136,8 @@ export function monthlyPriceCop(planTier: PlanTier, customPriceUsd: number | nul
 
 // Which models the agency can pick for a client's WhatsApp replies (see
 // setAgentModel in lib/actions.ts). Haiku answers at roughly half the cost
-// per message; Sonnet is the default and the better closer.
+// per message; Sonnet is the better closer. New agents start on "auto": Haiku
+// for the small stuff, Sonnet when there is money or a booking.
 export const AGENT_MODELS = [
   { id: "claude-sonnet-5", label: "Sonnet 5 · calidad máxima" },
   { id: "claude-haiku-4-5", label: "Haiku 4.5 · económico" },
