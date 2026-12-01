@@ -75,7 +75,7 @@ export const BROADCAST_LIMITS: Record<PlanTier, number | null> = {
 // account buys a pack (each extra contact adds REPLIES_PER_EXTRA_CONTACT).
 // Never mentioned to the end customer.
 export const AI_REPLY_LIMITS: Record<PlanTier, number | null> = {
-  STARTER: 6000,
+  STARTER: 4500,
   PRO: 12000,
   // High on purpose: a safety net so one account can never run up an
   // unbounded AI bill. Raise it by hand (or sell packs) for a bigger deal.

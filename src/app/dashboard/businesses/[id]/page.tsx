@@ -14,6 +14,7 @@ import { isAgencyAdmin } from "@/lib/authz";
 import { AgentMediaManager } from "./AgentMediaManager";
 import { AgentPowerButton } from "./AgentPowerButton";
 import { PlanUsageCard } from "./PlanUsageCard";
+import { getAiReplyAllowance } from "@/lib/aiReplyBudget";
 import { StatTile } from "./analytics/StatTile";
 import { ChatIcon, ClockIcon, BoltIcon, HourglassIcon } from "./analytics/StatIcons";
 import { WhatsAppHealthPanel } from "./WhatsAppHealthPanel";
@@ -143,6 +144,7 @@ export default async function BusinessPage({
   const basePlanLimit = PLAN_LIMITS[business.planTier];
   const planLimit = basePlanLimit === null ? null : basePlanLimit + (addonCapacity?.extraContacts ?? 0);
   const planStatus = planUsageStatus(activeContacts, planLimit);
+  const replyAllowance = canManageBusiness ? await getAiReplyAllowance(id, business.planTier, ownerId) : null;
   // Back from Mercado Pago (?compra=<pack id>): say whether it's active yet.
   const purchase =
     compra && ownerId ? await prisma.accountAddon.findFirst({ where: { id: compra, userId: ownerId }, select: { status: true, packKey: true } }) : null;
@@ -477,6 +479,8 @@ export default async function BusinessPage({
             used={activeContacts}
             limit={planLimit}
             status={planStatus}
+            repliesUsed={replyAllowance?.used ?? 0}
+            repliesLimit={replyAllowance?.limit ?? null}
             canEditPlan={canEditPlan}
           />
         )}

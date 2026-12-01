@@ -45,6 +45,13 @@ export async function aiRepliesThisMonth(businessIds: string[]): Promise<number>
   });
 }
 
+/** What the account's AI replies look like this month, for the meter in the dashboard. */
+export async function getAiReplyAllowance(businessId: string, planTier: PlanTier, ownerUserId: string | null): Promise<{ used: number; limit: number | null }> {
+  const limit = await accountReplyLimit(planTier, ownerUserId);
+  const used = await aiRepliesThisMonth(await accountBusinessIds(businessId, ownerUserId));
+  return { used, limit };
+}
+
 /** One notification per type per business per month. */
 async function notifyOnce(businessId: string, type: string, message: string, title: string): Promise<void> {
   const already = await prisma.notification.findFirst({ where: { businessId, type, createdAt: { gte: monthStart() } }, select: { id: true } });
