@@ -79,7 +79,7 @@ export const AI_REPLY_LIMITS: Record<PlanTier, number | null> = {
   PRO: 18000,
   // High on purpose: a safety net so one account can never run up an
   // unbounded AI bill. Raise it by hand (or sell packs) for a bigger deal.
-  SCALE: 60000,
+  SCALE: 40000,
 };
 export const AI_REPLY_OVERFLOW = 0.2;
 export const REPLIES_PER_EXTRA_CONTACT = 15;
