@@ -9,6 +9,12 @@ import { checkFlow, checkTriggers, MAX_STEPS, type Flow, type Trigger } from "./
 import { referenceErrors, type KnownIds } from "./references";
 import { buildRecipe, recipeProblems, RecipeInputSchema } from "./recipes";
 import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { anthropic } from "@/lib/anthropicClient";
+import { recordAnthropicUsage, withAiUsage } from "@/lib/aiUsage";
+import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
+import { libraryFlow } from "./flowLibrary";
+import { DRAFT_SYSTEM_PROMPT, DraftSchema, draftToFlow } from "./flowDraft";
 
 // Creating, saving, switching on, copying and deleting flows. A flow sends
 // WhatsApp messages by itself, so only the owner or the agency can change one.
@@ -210,4 +216,65 @@ export async function createRecipeAutomation(businessId: string, raw: unknown): 
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id };
+}
+
+/** Starts a flow from the ready-made library: a draft the person completes and switches on. */
+export async function createFlowFromLibrary(businessId: string, key: string): Promise<Result<{ id: string }>> {
+  const allowed = await guard(businessId);
+  if (!allowed.ok) return allowed;
+  const item = libraryFlow(key);
+  if (!item) return { ok: false, error: "Ese flujo ya no está disponible." };
+  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const created = await prisma.automation.create({
+    data: { businessId, name: item.title, enabled: false, triggers: item.triggers as unknown as Prisma.InputJsonValue, definition: item.flow as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath(path(businessId));
+  return { ok: true, id: created.id };
+}
+
+const DRAFT_MODEL = "claude-sonnet-5";
+const DRAFTS_PER_DAY = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * "Descríbelo y lo armo": the model fills a small outline from the person's
+ * words, which becomes a draft flow (switched off) to review in the editor.
+ */
+export async function draftFlowFromDescription(businessId: string, description: string): Promise<Result<{ id: string; summary: string }>> {
+  const allowed = await guard(businessId, { active: true });
+  if (!allowed.ok) return allowed;
+  const text = String(description ?? "").trim().slice(0, 1200);
+  if (text.length < 15) return { ok: false, error: "Cuéntame un poco más: qué debe pasar cuando el cliente escribe y qué quieres que responda." };
+  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const limitKey = `flow-draft:${businessId}`;
+  if (await isRateLimited(limitKey, DRAFTS_PER_DAY, DAY_MS)) return { ok: false, error: `Llegaste al límite de ${DRAFTS_PER_DAY} flujos con IA por hoy. Puedes seguir con las automatizaciones listas o armar uno a mano.` };
+
+  let draft;
+  try {
+    const res = await withAiUsage(businessId, "AUTOMATION", async () => {
+      const out = await anthropic.messages.parse({
+        model: DRAFT_MODEL,
+        max_tokens: 4000,
+        system: [{ type: "text", text: DRAFT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+        output_config: { format: zodOutputFormat(DraftSchema) },
+        messages: [{ role: "user", content: `Lo que la persona quiere:\n${text}` }],
+      });
+      await recordAnthropicUsage(DRAFT_MODEL, out.usage);
+      return out;
+    });
+    draft = res.parsed_output;
+  } catch (err) {
+    console.error("[flow draft] model call failed:", err instanceof Error ? err.name : "unknown");
+    return { ok: false, error: "No pude armar el flujo ahora. Intenta de nuevo en un momento." };
+  }
+  await recordRateLimitEvent(limitKey);
+  if (!draft) return { ok: false, error: "No pude entender cómo armarlo. Descríbelo con otras palabras." };
+
+  const built = draftToFlow(draft);
+  if (!built.ok) return { ok: false, error: "No me salió un flujo válido con esa descripción. Prueba con más detalle o elige uno de los listos." };
+  const created = await prisma.automation.create({
+    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: built.flow as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath(path(businessId));
+  return { ok: true, id: created.id, summary: built.summary };
 }

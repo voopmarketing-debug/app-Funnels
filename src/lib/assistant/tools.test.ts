@@ -89,6 +89,27 @@ describe("proposals", () => {
     expect(r.payload.keywords).toEqual(["info", "cuanto"]);
   });
 
+  it("sends the model back to fix a template Meta would reject, and lets a good one through", async () => {
+    await expect(
+      buildProposal("propose_whatsapp_template", { businessId: "biz1", name: "oferta", category: "UTILITY", bodyText: "Hola [nombre del lead], aprovecha el descuento de este mes en tu próxima visita.", explanation: "x" }, mine),
+    ).rejects.toThrow(/Meta rechazaría/);
+    await expect(
+      buildProposal("propose_whatsapp_template", { businessId: "biz1", name: "novedades", category: "MARKETING", bodyText: "Mira todo aquí: https://bit.ly/abc123 y escríbenos cuando quieras.", explanation: "x" }, mine),
+    ).rejects.toThrow(/acortados/);
+    const ok = await buildProposal(
+      "propose_whatsapp_template",
+      { businessId: "biz1", name: "recordatorio_cita", category: "UTILITY", bodyText: "Hola [nombre del lead], te recordamos tu cita el [fecha de la cita] a las [hora de la cita]. Si no puedes asistir, avísanos por aquí.", explanation: "x" },
+      mine,
+    );
+    expect(ok.preview.lines.some((l) => l.label === "Ojo")).toBe(false);
+  });
+
+  it("offers a ready-made automation tool that needs approved templates", () => {
+    const tool = BUSINESS_TOOLS.find((t) => t.name === "propose_recipe");
+    expect(tool).toBeTruthy();
+    expect(AGENCY_MODE_TOOLS.some((t) => t.name === "propose_recipe")).toBe(false);
+  });
+
   it("asks for content when a rule or broadcast has nothing to send", async () => {
     await expect(
       buildProposal("propose_comment_rule", { businessId: "biz1", name: "x", keywords: ["info"], networks: ["facebook"], publicReplies: [], explanation: "x" }, mine),

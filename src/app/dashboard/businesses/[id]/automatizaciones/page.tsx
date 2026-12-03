@@ -7,6 +7,7 @@ import { triggerSummary } from "@/lib/automations/flowEdit";
 import { canEditFlows } from "@/lib/flowAccess";
 import { AutomationList, type AutomationRow } from "./AutomationList";
 import { RecipeGallery } from "./RecipeGallery";
+import { FlowStarters } from "./FlowStarters";
 import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 export const metadata = { title: "Automatizaciones" };
@@ -56,6 +57,7 @@ export default async function AutomationsPage({ params, searchParams }: { params
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">Conversaciones de WhatsApp que se arman solas: mensajes, botones, preguntas, etiquetas y cambios de etapa, según lo que haga cada cliente.</p>
         </div>
       </header>
+      <FlowStarters businessId={id} canEdit={canEditFlows(membership.role, membership.canManageFlows)} />
       <RecipeGallery
         businessId={id}
         canEdit={canEditFlows(membership.role, membership.canManageFlows) && !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId}

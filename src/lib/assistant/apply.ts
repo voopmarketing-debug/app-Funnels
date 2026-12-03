@@ -9,6 +9,7 @@ import {
 } from "@/lib/actions";
 import { saveProduct, type ProductInput } from "@/lib/productActions";
 import { saveCommentAutoReply } from "@/lib/socialActions";
+import { createRecipeAutomation } from "@/lib/automations/automationActions";
 import type { ProposeToolName } from "./tools";
 
 // Runs a confirmed proposal through the platform's own server actions, so
@@ -58,6 +59,17 @@ export async function executeProposal(kind: ProposeToolName, businessId: string,
       );
       if (!res.ok) throw new Error(res.error);
       return `Listo: la plantilla «${res.name}» se envió a Meta. La aprobación suele tardar desde minutos hasta 24 horas; míralo en Plantillas.${res.renamedFrom ? ` (Se llamó «${res.name}» porque Meta todavía tiene reservado el nombre «${res.renamedFrom}».)` : ""}`;
+    }
+    case "propose_recipe": {
+      const messages = (p.messages as { templateId: string; amount: number; unit: string }[]).map((m) => ({ ...m, body: "x" }));
+      const res = await createRecipeAutomation(
+        businessId,
+        p.kind === "stage_sequence"
+          ? { kind: "stage_sequence", name: p.name, stageId: p.stageId, messages, stopOnReply: (p.stopOnReply as boolean | undefined) ?? true, quietHours: true, moveToStageId: (p.moveToStageId as string | undefined) ?? null }
+          : { kind: "appointment_sequence", name: p.name, messages },
+      );
+      if (!res.ok) throw new Error(res.error);
+      return `Listo: la automatización «${p.name}» quedó activa. La ves en Automatizaciones, donde también puedes editarla.`;
     }
     case "propose_comment_rule": {
       const res = await saveCommentAutoReply(businessId, null, {

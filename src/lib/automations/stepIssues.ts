@@ -1,5 +1,6 @@
 import type { Flow, Step } from "./flow";
 import { TERMINAL_TYPES } from "./flowEdit";
+import { PLACEHOLDER } from "./flowLibrary";
 
 // What is still missing in a step, in the words of the editor. The schema
 // (flow.ts) decides whether a flow may run; this says what to fix, step by
@@ -21,6 +22,7 @@ export function stepIssues(step: Step, flow: Flow): string[] {
         else if (b.title.length > 20) out.push(`El botón «${b.title}» tiene más de 20 letras (WhatsApp no lo permite).`);
       }
       if (step.text.length > 1000) out.push("El mensaje es demasiado largo (máximo 1.000 letras).");
+      if (PLACEHOLDER.test(step.text)) out.push("Reemplaza lo que dice «(escribe aquí …)» por tu información.");
       break;
     case "reaction":
       if (blank(step.emoji)) out.push("Elige el emoji de la reacción.");

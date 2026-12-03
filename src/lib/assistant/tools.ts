@@ -8,6 +8,8 @@ import { WebsiteContentV2Schema } from "@/lib/websiteContentV2";
 import { parseKeywords } from "@/lib/commentAutoReply";
 import { getClientRows } from "@/lib/clientRows";
 import { getProfitabilityReport } from "@/lib/profitability";
+import { lintTemplate } from "@/lib/templateLint";
+import { recipeProblems, MAX_REMINDERS, MAX_STAGE_MESSAGES } from "@/lib/automations/recipes";
 
 // The Asistente Funnels' tools. "Read" tools answer right away from the
 // database, scoped to the businesses the person can open. "Propose" tools
@@ -98,13 +100,30 @@ const PROPOSE_TOOLS = {
   },
   propose_whatsapp_template: {
     description:
-      "Propone una plantilla de WhatsApp para enviar a aprobación de Meta. name: minúsculas y guiones bajos. Variables como {{1}} no son compatibles aquí: escribe el texto final. Máximo 2 botones de enlace.",
+      "Propone una plantilla de WhatsApp para enviar a aprobación de Meta. name: minúsculas y guiones bajos. Para personalizar usa etiquetas entre corchetes en el texto: [nombre del lead], [apellido], [fecha de la cita], [hora de la cita], [enlace de agenda], [nombre del negocio] (nunca {{1}}; no pueden ir al inicio ni al final del texto ni pegadas entre sí). La plataforma revisa la plantilla antes de enviarla a Meta y te devuelve el motivo si hay algo que Meta rechazaría: corrígelo y vuelve a proponerla. Máximo 2 botones de enlace.",
     schema: z.object({
       businessId: BusinessId,
       name: z.string().min(3).max(60),
       category: z.enum(["MARKETING", "UTILITY"]),
       bodyText: z.string().min(10).max(1024),
       buttons: z.array(z.object({ text: z.string().min(1).max(25), url: z.string().url() })).max(2).optional(),
+      explanation: Explanation,
+    }),
+  },
+  propose_recipe: {
+    description:
+      "Propone una automatización lista que envía plantillas APROBADAS de WhatsApp. kind «stage_sequence»: cuando un contacto entra a una etapa (stageId), envía una o más plantillas después de una espera (seguimiento, promoción, bienvenida, reactivar, post-venta); la primera puede salir al instante (amount 0), las demás necesitan espera. kind «appointment_sequence»: recordatorios un tiempo ANTES de la cita (amount ≥ 1). Cada mensaje usa un templateId de una plantilla con estado APPROVED (míralo con list_templates): si todavía está en revisión, dile a la persona que espere la aprobación de Meta. Solo se envía de 8 am a 6 pm. Antes de proponerla, mira el negocio con get_business para usar ids de etapa reales.",
+    schema: z.object({
+      businessId: BusinessId,
+      kind: z.enum(["stage_sequence", "appointment_sequence"]),
+      name: z.string().min(1).max(80),
+      stageId: z.string().max(40).optional().describe("Solo para stage_sequence: la etapa que dispara"),
+      messages: z
+        .array(z.object({ templateId: z.string().min(1).max(40), amount: z.number().int().min(0).max(365), unit: z.enum(["minutes", "hours", "days"]) }))
+        .min(1)
+        .max(Math.max(MAX_STAGE_MESSAGES, MAX_REMINDERS)),
+      stopOnReply: z.boolean().optional().describe("Parar si el cliente responde (por defecto sí); solo stage_sequence"),
+      moveToStageId: z.string().max(40).optional().describe("Etapa a la que se mueve el contacto al terminar; solo stage_sequence"),
       explanation: Explanation,
     }),
   },
@@ -312,8 +331,9 @@ export async function runReadTool(name: string, input: unknown, scope: ToolScope
       };
     }
     case "list_templates": {
-      const rows = await prisma.messageTemplate.findMany({ where: { businessId }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, name: true, category: true, status: true, bodyText: true } });
-      return rows.map((t) => ({ ...t, bodyText: clip(t.bodyText, 300) }));
+      const rows = await prisma.messageTemplate.findMany({ where: { businessId }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, name: true, category: true, status: true, bodyText: true, rejectionReason: true } });
+      // A rejected one carries Meta's reason, so a corrected version can be proposed.
+      return rows.map(({ rejectionReason, ...t }) => ({ ...t, bodyText: clip(t.bodyText, 300), ...(rejectionReason ? { motivoDeRechazo: clip(rejectionReason, 300) } : {}) }));
     }
     case "list_products": {
       return prisma.product.findMany({
@@ -452,6 +472,10 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
       const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/(^_|_$)+/g, "");
       if (!slug) throw new ToolInputError("El nombre de la plantilla necesita letras o números");
       base.payload.name = slug;
+      // The usual reasons Meta rejects a template are caught here, so the model corrects them before the person sees a card.
+      const lint = lintTemplate({ bodyText: p.bodyText, category: p.category === "UTILITY" ? "UTILITY" : "MARKETING", buttons: p.buttons });
+      const blocking = [...lint.errors, ...lint.promo];
+      if (blocking.length > 0) throw new ToolInputError(`Meta rechazaría esta plantilla. Corrige y vuelve a proponerla: ${blocking.join(" ")}`);
       return {
         ...base,
         preview: {
@@ -460,10 +484,54 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
             biz,
             { label: "Nombre", value: slug },
             { label: "Categoría", value: p.category === "UTILITY" ? "Utilidad" : "Marketing" },
+            ...lint.warnings.map((w) => ({ label: "Ojo", value: w })),
             ...(p.buttons ?? []).map((b, i) => ({ label: `Botón ${i + 1}`, value: `${b.text} → ${b.url}` })),
             { label: "Por qué", value: explanation },
           ],
           body: p.bodyText,
+        },
+      };
+    }
+    case "propose_recipe": {
+      const p = payload as { kind: "stage_sequence" | "appointment_sequence"; name: string; stageId?: string; messages: { templateId: string; amount: number; unit: "minutes" | "hours" | "days" }[]; stopOnReply?: boolean; moveToStageId?: string };
+      const templates = await prisma.messageTemplate.findMany({ where: { businessId, id: { in: p.messages.map((m) => m.templateId) } }, select: { id: true, name: true, status: true, category: true } });
+      for (const m of p.messages) {
+        const t = templates.find((x) => x.id === m.templateId);
+        if (!t) throw new ToolInputError("Una de las plantillas no existe en este negocio. Míralas con list_templates.");
+        if (t.status !== "APPROVED") throw new ToolInputError(`La plantilla «${t.name}» todavía no está aprobada por Meta (estado ${t.status}). Dile a la persona que espere la aprobación y propón la automatización después.`);
+      }
+      let stageLabel: string | null = null;
+      if (p.kind === "stage_sequence") {
+        if (!p.stageId) throw new ToolInputError("Falta la etapa que dispara la automatización (stageId).");
+        const stages = await prisma.pipelineStage.findMany({ where: { businessId, id: { in: [p.stageId, ...(p.moveToStageId ? [p.moveToStageId] : [])] } }, select: { id: true, name: true } });
+        const trigger = stages.find((s) => s.id === p.stageId);
+        if (!trigger) throw new ToolInputError("Esa etapa no existe en este negocio. Míralas con get_business.");
+        if (p.moveToStageId && !stages.some((s) => s.id === p.moveToStageId)) throw new ToolInputError("La etapa a la que se mueve el contacto no existe. Míralas con get_business.");
+        stageLabel = trigger.name;
+      }
+      const stub = p.messages.map((m) => ({ ...m, body: "x" }));
+      const problems = recipeProblems(
+        p.kind === "stage_sequence"
+          ? { kind: "stage_sequence", name: p.name, stageId: p.stageId ?? "", messages: stub, stopOnReply: p.stopOnReply ?? true, quietHours: true, moveToStageId: p.moveToStageId ?? null }
+          : { kind: "appointment_sequence", name: p.name, messages: stub.map((m) => ({ ...m, amount: Math.max(1, m.amount) })) },
+      );
+      if (problems.length > 0) throw new ToolInputError(problems[0]);
+      const unit = (m: { amount: number; unit: string }) => `${m.amount} ${m.unit === "minutes" ? "min" : m.unit === "hours" ? "horas" : "días"}`;
+      return {
+        ...base,
+        preview: {
+          title: p.kind === "stage_sequence" ? "Automatización por etapa" : "Recordatorios de cita",
+          lines: [
+            biz,
+            { label: "Nombre", value: p.name },
+            ...(stageLabel ? [{ label: "Cuando entren a", value: stageLabel }] : []),
+            ...p.messages.map((m, i) => ({
+              label: `Mensaje ${i + 1}`,
+              value: `${p.kind === "appointment_sequence" ? `${unit(m)} antes de la cita` : m.amount === 0 ? "al instante" : `${unit(m)} después`} · ${templates.find((t) => t.id === m.templateId)?.name}`,
+            })),
+            { label: "Horario", value: "Solo de 8 am a 6 pm" },
+            { label: "Por qué", value: explanation },
+          ],
         },
       };
     }

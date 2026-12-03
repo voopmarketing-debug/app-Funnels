@@ -7,16 +7,16 @@ import type { StepType } from "@/lib/automations/flow";
 export type StepGroup = "mensajes" | "logica" | "datos" | "tiempo" | "control" | "integracion";
 
 export const STEP_META: Record<StepType, { label: string; hint: string; group: StepGroup }> = {
-  message: { label: "Mensaje", hint: "Envía una plantilla aprobada.", group: "mensajes" },
+  message: { label: "Mensaje", hint: "Envía un texto, con botones si quieres, o una plantilla aprobada.", group: "mensajes" },
   reaction: { label: "Reacción", hint: "Pone un emoji al último mensaje del cliente.", group: "mensajes" },
   comment: { label: "Comentario", hint: "Deja una nota interna que solo ve tu equipo.", group: "datos" },
   internal: { label: "Enviar mensaje interno", hint: "Avisa a tu equipo con una notificación.", group: "datos" },
   list: { label: "Mensaje de lista (WhatsApp)", hint: "Un menú de opciones; cada una lleva a un camino.", group: "mensajes" },
   ai_condition: { label: "Condición de IA", hint: "La IA entiende lo que dijo el cliente y elige el camino.", group: "logica" },
-  pause: { label: "Pausa", hint: "Espera un tiempo y continúa.", group: "tiempo" },
-  actions: { label: "Acciones", hint: "Mueve de etapa, pone etiquetas, cambia datos del contacto.", group: "datos" },
-  condition: { label: "Condición", hint: "Elige un camino según etiquetas, etapa, hora o datos.", group: "logica" },
-  validation: { label: "Validación", hint: "Pide un dato (correo, teléfono, fecha) y revisa que esté bien.", group: "logica" },
+  pause: { label: "Esperar", hint: "Espera un tiempo (o hasta antes de una cita) y continúa.", group: "tiempo" },
+  actions: { label: "Cambiar datos del contacto", hint: "Mueve de etapa, pone etiquetas o guarda datos.", group: "datos" },
+  condition: { label: "Si pasa esto…", hint: "Elige un camino según etiquetas, etapa, hora, o si el cliente respondió.", group: "logica" },
+  validation: { label: "Preguntar un dato", hint: "Pide un correo, teléfono o fecha y revisa que esté bien.", group: "logica" },
   goto: { label: "Ir a otro paso", hint: "Salta a otro punto del flujo.", group: "control" },
   start_flow: { label: "Iniciar otro flujo", hint: "Pasa la conversación a otro flujo.", group: "control" },
   http: { label: "Enviar a una URL", hint: "Avisa a otro sistema con los datos del lead.", group: "integracion" },

@@ -62,6 +62,7 @@ import { WhatsAppApiError, describeWhatsAppErrorKind } from "@/lib/whatsappError
 import { exchangeSignupCode, isValidPin, registerPhoneNumber } from "@/lib/whatsappSignup";
 import { checkExamples, checkTemplateVariables } from "@/lib/templateVariables";
 import { convertTags } from "@/lib/templateTags";
+import { lintTemplate } from "@/lib/templateLint";
 import { agendaUrlForBusiness, templateBodyParams } from "@/lib/templateSending";
 import { resubscribeWhatsAppWebhook, runWhatsAppHealthCheck, type WhatsAppHealth } from "@/lib/whatsappHealth";
 import { MAX_IMPORT_ROWS, type ImportContactRow } from "@/lib/contactImport";
@@ -772,6 +773,9 @@ async function createMessageTemplateOrThrow(businessId: string, formData: FormDa
   const variableTags = usesTags ? converted.tags : null;
   const variablesProblem = checkTemplateVariables(bodyText);
   if (variablesProblem) throw new Error(variablesProblem);
+  // The avoidable reasons Meta rejects a template (shortened links, secret requests, variables jammed together) are caught before sending.
+  const lint = lintTemplate({ bodyText: typedBody, category, buttons: buttons.flatMap((b) => (b.type === "URL" ? [{ text: b.text, url: b.url }] : [])) });
+  if (lint.errors.length > 0) throw new Error(lint.errors[0]);
   const bodyExamples = usesTags ? converted.examples : parseBodyExamples(formData);
   const examplesProblem = checkExamples(bodyText, bodyExamples);
   if (examplesProblem) throw new Error(examplesProblem);

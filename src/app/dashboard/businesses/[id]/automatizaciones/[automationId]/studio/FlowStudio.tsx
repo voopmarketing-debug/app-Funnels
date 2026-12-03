@@ -12,6 +12,7 @@ import { STEP_META } from "../../stepMeta";
 import { StepForm, inputClass, type EditorData } from "../StepForm";
 import { TriggerPanel } from "../TriggerPanel";
 import { StudioCanvas } from "./StudioCanvas";
+import { FlowSimulator } from "./FlowSimulator";
 
 // The flow editor as a full-screen window: a bar on top (name, switch, cancel,
 // save, close), the canvas filling the rest and, when a card is touched, a
@@ -45,6 +46,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
   const [enabled, setEnabled] = useState(initialEnabled);
   const [saved, setSaved] = useState(() => snapshot(initialName, initialTriggers, initialFlow));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -113,7 +115,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
   }
 
   const selectedStep = selectedId && selectedId !== "trigger" ? (flow.steps[selectedId] ?? null) : null;
-  const panel: "trigger" | "step" | null = selectedId === "trigger" ? "trigger" : selectedStep ? "step" : null;
+  const panel: "trigger" | "step" | null = !testing && selectedId === "trigger" ? "trigger" : !testing && selectedStep ? "step" : null;
 
   function onStepChange(step: Step) {
     const result = updateStep(flow, step, { prune: false });
@@ -203,6 +205,10 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
               <span className="hidden sm:inline">{enabled ? "Encendido" : "Apagado"}</span>
             </button>
           )}
+          <button type="button" onClick={() => setTesting((t) => !t)} aria-pressed={testing} className={`${bar} gap-1.5 bg-surface text-ink hover:border-accent`}>
+            <span aria-hidden="true">▶</span>
+            <span className="hidden sm:inline">Probar</span>
+          </button>
           <button type="button" onClick={close} className={`${bar} hidden text-ink-muted hover:text-ink sm:flex`}>
             Cancelar
           </button>
@@ -225,6 +231,11 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           <p className="border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">
             <span className="font-semibold text-ink">Para poder encenderlo falta: </span>
             {problems.join(" ")}
+            {Object.keys(issues).length > 0 && (
+              <button type="button" onClick={() => setSelectedId(Object.keys(issues)[0])} className="ml-2 font-semibold text-accent underline">
+                Ir al primero
+              </button>
+            )}
           </p>
         )}
       </div>
@@ -239,13 +250,15 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           data={data}
           canUndo={history.past.length > 0}
           canRedo={history.future.length > 0}
-          rightInset={panel ? PANEL_WIDTH : 0}
+          rightInset={panel || testing ? PANEL_WIDTH : 0}
           onSelect={setSelectedId}
           onChange={commit}
           onError={(text) => show("error", text)}
           onUndo={undo}
           onRedo={redo}
         />
+
+        {testing && <FlowSimulator flow={flow} triggers={triggers} data={data} onClose={() => setTesting(false)} />}
 
         {panel && (
           <aside aria-label={panel === "trigger" ? "Disparadores" : "Editar el paso"} className="absolute inset-y-0 right-0 z-10 flex w-full flex-col border-l border-border bg-surface shadow-2xl sm:w-[400px]">

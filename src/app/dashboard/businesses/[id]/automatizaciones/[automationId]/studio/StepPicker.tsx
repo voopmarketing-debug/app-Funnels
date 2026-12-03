@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { StepType } from "@/lib/automations/flow";
 import { StepIcon } from "../../StepIcon";
 import { MENU_ORDER, STEP_META } from "../../stepMeta";
@@ -8,9 +8,12 @@ import { MENU_ORDER, STEP_META } from "../../stepMeta";
 // The menu of steps that opens where you dropped an arrow or pressed "+".
 
 const WIDTH = 300;
+// The steps most people need come first; the technical ones wait under "Más opciones".
+const ADVANCED: StepType[] = ["reaction", "comment", "goto", "start_flow", "http", "round_robin"];
 
 export function StepPicker({ x, y, onPick, onClose, disabled }: { x: number; y: number; onPick: (type: StepType) => void; onClose: () => void; disabled?: StepType[] }) {
   const box = useRef<HTMLDivElement>(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const outside = (e: MouseEvent) => {
@@ -36,7 +39,7 @@ export function StepPicker({ x, y, onPick, onClose, disabled }: { x: number; y: 
     <div ref={box} role="menu" aria-label="Agrega el siguiente paso" style={{ position: "fixed", left, top, width: WIDTH, maxHeight }} className="z-[90] overflow-y-auto rounded-2xl border border-border-strong bg-surface p-2 shadow-2xl">
       <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Agrega el siguiente paso</p>
       <ul>
-        {MENU_ORDER.map((type) => {
+        {MENU_ORDER.filter((type) => showAll || !ADVANCED.includes(type)).map((type) => {
           const off = disabled?.includes(type);
           return (
             <li key={type}>
@@ -57,6 +60,9 @@ export function StepPicker({ x, y, onPick, onClose, disabled }: { x: number; y: 
           );
         })}
       </ul>
+      <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll} className="mt-1 w-full rounded-xl px-2 py-2 text-left text-xs font-semibold text-ink-muted transition hover:bg-surface-2 hover:text-ink">
+        {showAll ? "Menos opciones ▴" : "Más opciones (avanzado) ▾"}
+      </button>
     </div>
   );
 }
