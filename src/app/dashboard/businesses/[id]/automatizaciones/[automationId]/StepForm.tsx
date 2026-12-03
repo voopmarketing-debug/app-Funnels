@@ -505,9 +505,9 @@ export function StepForm({ step, flow, data, onChange }: { step: Step; flow: Flo
                 id={`${id}-between`}
                 type="checkbox"
                 checked={!!step.between}
-                onChange={(e) => onChange({ ...step, between: e.target.checked ? { from: 8, to: 20 } : undefined })}
+                onChange={(e) => onChange({ ...step, between: e.target.checked ? { from: 8, to: 18 } : undefined })}
               />
-              Enviar solo de 8 am a 8 pm (si cae de noche, espera a la mañana)
+              Enviar solo de 8 am a 6 pm (fuera de ese horario, espera a la mañana)
             </label>
           )}
         </div>

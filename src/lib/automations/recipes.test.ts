@@ -44,7 +44,7 @@ describe("buildRecipe", () => {
     expect(triggers).toEqual([{ type: "stage_changed", stageId: "st1" }]);
     expect(definition.start).toBe("wait_0");
     const wait = definition.steps.wait_0;
-    expect(wait).toMatchObject({ type: "pause", amount: 1, unit: "days", between: { from: 8, to: 20 }, next: "check_0" });
+    expect(wait).toMatchObject({ type: "pause", amount: 1, unit: "days", between: { from: 8, to: 18 }, next: "check_0" });
     expect(definition.steps.check_0).toMatchObject({ type: "condition", yes: "send_0", no: "end" });
     expect(definition.steps.send_1).toMatchObject({ type: "message", asTemplate: true, templateId: "t2", next: "move" });
   });
@@ -149,10 +149,13 @@ describe("shiftIntoWindow", () => {
   const zone = "America/Bogota"; // UTC-5, no daylight saving
   it("leaves a moment inside the hours alone", () => {
     const at = new Date("2026-12-01T17:00:00Z"); // 12:00
-    expect(shiftIntoWindow(at, { from: 8, to: 20 }, zone)).toEqual(at);
+    expect(shiftIntoWindow(at, { from: 8, to: 18 }, zone)).toEqual(at);
+  });
+  it("moves the evening after 6 pm to the next morning", () => {
+    expect(shiftIntoWindow(new Date("2026-12-01T23:30:00Z"), { from: 8, to: 18 }, zone).toISOString()).toBe("2026-12-02T13:00:00.000Z"); // 18:30 → next 08:00
   });
   it("moves night to the next morning", () => {
-    expect(shiftIntoWindow(new Date("2026-12-02T03:30:00Z"), { from: 8, to: 20 }, zone).toISOString()).toBe("2026-12-02T13:00:00.000Z"); // 22:30 → 08:00
-    expect(shiftIntoWindow(new Date("2026-12-01T09:10:00Z"), { from: 8, to: 20 }, zone).toISOString()).toBe("2026-12-01T13:00:00.000Z"); // 04:10 → 08:00
+    expect(shiftIntoWindow(new Date("2026-12-02T03:30:00Z"), { from: 8, to: 18 }, zone).toISOString()).toBe("2026-12-02T13:00:00.000Z"); // 22:30 → 08:00
+    expect(shiftIntoWindow(new Date("2026-12-01T09:10:00Z"), { from: 8, to: 18 }, zone).toISOString()).toBe("2026-12-01T13:00:00.000Z"); // 04:10 → 08:00
   });
 });

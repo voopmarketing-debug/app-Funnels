@@ -326,7 +326,7 @@ function RecipeForm({
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">
             <input type="checkbox" checked={quietHours} onChange={(e) => setQuietHours(e.target.checked)} />
-            No enviar de noche (solo de 8 am a 8 pm)
+            Enviar solo de 8 am a 6 pm (fuera de ese horario, espera a la mañana)
           </label>
           <p className="text-xs text-ink-muted">Si el contacto cambia de etapa antes del envío, el mensaje no sale.</p>
           <div className="space-y-1 pt-1">

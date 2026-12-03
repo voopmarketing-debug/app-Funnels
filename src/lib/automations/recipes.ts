@@ -11,7 +11,7 @@ import { MAX_PAUSE_MS, checkFlow, checkTriggers, pauseMs, type Flow, type Step, 
 // They only ever wait on timers, so they run in the background.
 
 /** The sending hours of "no enviar de noche" (business time). */
-export const QUIET_HOURS = { from: 8, to: 20 } as const;
+export const QUIET_HOURS = { from: 8, to: 18 } as const;
 export const MAX_STAGE_MESSAGES = 4;
 export const MAX_REMINDERS = 3;
 
