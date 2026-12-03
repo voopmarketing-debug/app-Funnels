@@ -50,6 +50,8 @@ export const RuleSchema = z.union([
   z.object({ field: z.literal("appointment"), op: HasOps }),
   z.object({ field: z.literal("email"), op: HasOps }),
   z.object({ field: z.literal("name"), op: HasOps }),
+  /** Whether the customer wrote since this flow started for them (a follow-up stops when they answered). */
+  z.object({ field: z.literal("replied"), op: z.enum(["yes", "no"]) }),
 ]);
 export type Rule = z.infer<typeof RuleSchema>;
 
@@ -85,7 +87,17 @@ export const StepSchema = z.discriminatedUnion("type", [
     otherwise: Next,
   }),
   z.object({ id: Id, type: z.literal("ai_condition"), question: Text(300), outcomes: z.array(Outcome).min(2).max(6), otherwise: Next }),
-  z.object({ id: Id, type: z.literal("pause"), amount: z.number().int().min(1), unit: z.enum(["minutes", "hours", "days"]), next: Next }),
+  z.object({
+    id: Id,
+    type: z.literal("pause"),
+    amount: z.number().int().min(1),
+    unit: z.enum(["minutes", "hours", "days"]),
+    /** "appointment": wait until this long BEFORE the customer's appointment instead of from now. */
+    anchor: z.literal("appointment").optional(),
+    /** Only send between these hours (business time): a wait that ends outside them goes on at `from`. Not used with an anchor. */
+    between: z.object({ from: z.number().int().min(0).max(23), to: z.number().int().min(1).max(24) }).optional(),
+    next: Next,
+  }),
   z.object({ id: Id, type: z.literal("actions"), actions: z.array(ActionSchema).min(1).max(8), next: Next }),
   z.object({ id: Id, type: z.literal("condition"), match: z.enum(["all", "any"]), rules: z.array(RuleSchema).min(1).max(6), yes: Next, no: Next }),
   z.object({

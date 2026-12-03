@@ -20,6 +20,8 @@ export type LeadView = {
   timeZone: string;
   /** Hour of the day (0-23) in the business's time zone, for time-of-day conditions. */
   hour: number;
+  /** The customer wrote after the current flow started for them (false when unknown). */
+  repliedSinceStart?: boolean;
 };
 
 const tagContext = (lead: LeadView): TagContext => ({
@@ -117,7 +119,27 @@ export function evaluateRule(rule: Rule, lead: LeadView): boolean {
       return rule.op === "exists" ? !!lead.email?.trim() : !lead.email?.trim();
     case "name":
       return rule.op === "exists" ? !!lead.name?.trim() : !lead.name?.trim();
+    case "replied":
+      return rule.op === "yes" ? lead.repliedSinceStart === true : lead.repliedSinceStart !== true;
   }
+}
+
+const hourOf = (date: Date, zone: string) => Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: zone }).format(date));
+
+/**
+ * Moves a moment that falls outside the sending hours (from ≤ hour < to, business
+ * time) to the next whole hour inside them, so an automatic message is never sent at night.
+ */
+export function shiftIntoWindow(at: Date, window: { from: number; to: number }, zone: string): Date {
+  const inside = (d: Date) => {
+    const h = hourOf(d, zone);
+    return h >= window.from && h < window.to;
+  };
+  if (inside(at)) return at;
+  const HOUR = 3_600_000;
+  let probe = new Date(Math.floor(at.getTime() / HOUR) * HOUR + HOUR);
+  for (let i = 0; i < 48 && !inside(probe); i++) probe = new Date(probe.getTime() + HOUR);
+  return probe;
 }
 
 export function evaluateRules(match: "all" | "any", rules: Rule[], lead: LeadView): boolean {

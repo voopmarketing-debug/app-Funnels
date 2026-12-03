@@ -54,6 +54,7 @@ export const RULE_FIELDS = [
   { field: "appointment", label: "Cita agendada" },
   { field: "email", label: "Correo" },
   { field: "name", label: "Nombre" },
+  { field: "replied", label: "El cliente respondió" },
 ] as const;
 
 export const VALIDATION_LABELS = { email: "Un correo", phone: "Un teléfono", number: "Un número", date: "Una fecha (25/12/2026)", text: "Un texto" } as const;

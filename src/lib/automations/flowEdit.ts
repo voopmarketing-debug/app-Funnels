@@ -285,7 +285,7 @@ export function stepTitle(step: Step): string {
     case "ai_condition":
       return `Condición de IA: ${clip(step.question)}`;
     case "pause":
-      return `Pausa de ${step.amount} ${step.unit === "minutes" ? "min" : step.unit === "hours" ? "h" : "días"}`;
+      return `Pausa de ${step.amount} ${step.unit === "minutes" ? "min" : step.unit === "hours" ? "h" : "días"}${step.anchor === "appointment" ? " antes de la cita" : ""}`;
     case "actions":
       return "Acciones";
     case "condition":

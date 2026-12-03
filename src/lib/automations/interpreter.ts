@@ -1,5 +1,5 @@
 import { pauseMs, type Action, type Flow, type Step } from "./flow";
-import { evaluateRules, matchesChoice, renderText, validateAnswer, type LeadView } from "./text";
+import { evaluateRules, matchesChoice, renderText, shiftIntoWindow, validateAnswer, type LeadView } from "./text";
 
 // Walks a flow step by step. It decides the order; everything that touches the
 // outside world (WhatsApp, the database, Claude) goes through `FlowIo`, so the
@@ -32,7 +32,12 @@ export interface FlowIo {
 export type Vars = {
   /** How many times a list or validation step was answered wrongly. */
   attempts?: Record<string, number>;
+  /** The appointment (ISO) a "wait until before the appointment" step was counting down to. */
+  appt?: string;
 };
+
+/** A reminder whose moment passed by more than this (the appointment was booked too close) is skipped. */
+const LATE_REMINDER_GRACE_MS = 10 * 60_000;
 
 export type RunOutcome =
   | { status: "WAITING_REPLY"; stepId: string; vars: Vars; executed: string[] }
@@ -104,6 +109,11 @@ export async function resumeAfterReply(flow: Flow, waitingStepId: string, reply:
 export function resumeAfterPause(flow: Flow, pauseStepId: string, vars: Vars, io: FlowIo): Promise<RunOutcome> {
   const step = flow.steps[pauseStepId];
   if (!step) return Promise.resolve({ status: "FAILED", stepId: pauseStepId, error: "El paso de pausa ya no existe.", vars, executed: [] });
+  if (step.type === "pause" && step.anchor === "appointment") {
+    // The appointment was moved, cancelled or already took place while it waited: the reminder no longer applies.
+    const appt = io.lead().appointmentAt;
+    if (!appt || appt.toISOString() !== vars.appt || io.now().getTime() >= appt.getTime()) return Promise.resolve({ status: "STOPPED", vars, executed: [] });
+  }
   return runFrom(flow, nextOf(step), vars, io);
 }
 
@@ -125,8 +135,13 @@ async function runFrom(flow: Flow, from: string | null | undefined, vars: Vars, 
     try {
       const result = await execute(step, io);
       if (result.kind === "wait") return { status: "WAITING_REPLY", stepId: step.id, vars, executed };
-      if (result.kind === "sleep") return { status: "WAITING_TIME", stepId: step.id, resumeAt: result.resumeAt, vars, executed };
+      if (result.kind === "sleep") return { status: "WAITING_TIME", stepId: step.id, resumeAt: result.resumeAt, vars: result.appt ? { ...vars, appt: result.appt } : vars, executed };
       if (result.kind === "stop") return { status: result.status, vars, executed };
+      if (result.kind === "skipNext") {
+        const skipped = step.type === "pause" && step.next ? flow.steps[step.next] : undefined;
+        current = skipped ? (nextOf(skipped) ?? null) : null;
+        continue;
+      }
       current = result.next ?? null;
     } catch (err) {
       return { status: "FAILED", stepId: step.id, error: errorText(err), vars, executed };
@@ -135,7 +150,7 @@ async function runFrom(flow: Flow, from: string | null | undefined, vars: Vars, 
   return { status: "DONE", vars, executed };
 }
 
-type StepResult = { kind: "next"; next: string | null | undefined } | { kind: "wait" } | { kind: "sleep"; resumeAt: Date } | { kind: "stop"; status: "DONE" | "STOPPED" };
+type StepResult = { kind: "next"; next: string | null | undefined } | { kind: "wait" } | { kind: "sleep"; resumeAt: Date; appt?: string } | { kind: "skipNext" } | { kind: "stop"; status: "DONE" | "STOPPED" };
 
 async function execute(step: Step, io: FlowIo): Promise<StepResult> {
   switch (step.type) {
@@ -169,8 +184,19 @@ async function execute(step: Step, io: FlowIo): Promise<StepResult> {
       return { kind: "next", next: outcome ? outcome.next : step.otherwise };
     }
 
-    case "pause":
-      return { kind: "sleep", resumeAt: new Date(io.now().getTime() + pauseMs(step)) };
+    case "pause": {
+      const now = io.now();
+      if (step.anchor === "appointment") {
+        const appt = io.lead().appointmentAt;
+        if (!appt) return { kind: "stop", status: "STOPPED" };
+        const at = appt.getTime() - pauseMs(step);
+        // That moment already passed (the appointment was booked closer than this reminder asks): the step after it is skipped.
+        if (at < now.getTime() - LATE_REMINDER_GRACE_MS) return { kind: "skipNext" };
+        return { kind: "sleep", resumeAt: new Date(Math.max(at, now.getTime())), appt: appt.toISOString() };
+      }
+      const resumeAt = new Date(now.getTime() + pauseMs(step));
+      return { kind: "sleep", resumeAt: step.between ? shiftIntoWindow(resumeAt, step.between, io.lead().timeZone) : resumeAt };
+    }
 
     case "actions": {
       for (const action of step.actions) {

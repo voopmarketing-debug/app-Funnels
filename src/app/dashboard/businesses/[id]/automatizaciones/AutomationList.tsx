@@ -14,6 +14,8 @@ export type AutomationRow = {
   launches: number;
   completed: number;
   active: number;
+  /** Built from a ready-made automation. */
+  recipe?: string | null;
 };
 
 const percent = (completed: number, launches: number) => (launches > 0 ? `${Math.round((completed / launches) * 100)}%` : "—");
@@ -115,6 +117,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                     <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}`} className="font-semibold text-accent hover:underline">
                       {r.name}
                     </Link>
+                    {r.recipe && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Lista</span>}
                   </td>
                   <td className="px-4 py-3">
                     {r.triggers.length === 0 ? (

@@ -40,6 +40,8 @@ export type FlowRunContext = {
   automationId: string;
   /** The reply being handled (or, for a continued pause, the customer's last message). */
   customerText: string;
+  /** When this run started: lets "the customer replied" conditions look only at what came after. */
+  runStartedAt?: Date;
 };
 
 export type IoState = {
@@ -58,6 +60,10 @@ export async function createFlowIo(ctx: FlowRunContext): Promise<{ io: FlowIo; s
   const state: IoState = { sent: 0, pendingStart: null };
   const now = () => new Date();
 
+  const repliedSinceStart = ctx.runStartedAt
+    ? (await prisma.message.count({ where: { conversationId: ctx.conversationId, role: "CUSTOMER", createdAt: { gt: ctx.runStartedAt } } })) > 0
+    : false;
+
   const lead: LeadView = {
     name: conversation.customerName,
     phone: conversation.customerPhone,
@@ -70,6 +76,7 @@ export async function createFlowIo(ctx: FlowRunContext): Promise<{ io: FlowIo; s
     agendaUrl,
     timeZone: TIME_ZONE,
     hour: hourIn(TIME_ZONE, now()),
+    repliedSinceStart,
   };
 
   const channel = () => {

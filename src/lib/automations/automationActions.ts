@@ -7,6 +7,8 @@ import { prisma } from "@/lib/prisma";
 import { requireActiveAccount, requireFlowEditor } from "@/lib/authz";
 import { checkFlow, checkTriggers, MAX_STEPS, type Flow, type Trigger } from "./flow";
 import { referenceErrors, type KnownIds } from "./references";
+import { buildRecipe, recipeProblems, RecipeInputSchema } from "./recipes";
+import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 // Creating, saving, switching on, copying and deleting flows. A flow sends
 // WhatsApp messages by itself, so only the owner or the agency can change one.
@@ -144,6 +146,8 @@ export async function duplicateAutomation(businessId: string, id: string): Promi
       enabled: false,
       triggers: source.triggers as Prisma.InputJsonValue,
       definition: source.definition as Prisma.InputJsonValue,
+      background: source.background,
+      recipe: source.recipe,
     },
   });
   revalidatePath(path(businessId));
@@ -157,4 +161,53 @@ export async function deleteAutomation(businessId: string, id: string): Promise<
   if (removed.count === 0) return { ok: false, error: "Este flujo ya no existe." };
   revalidatePath(path(businessId));
   return { ok: true };
+}
+
+/**
+ * Builds and switches on a ready-made automation ("receta") from what the
+ * person chose: which template goes out and how long after. The result is an
+ * ordinary flow the visual editor can open.
+ */
+export async function createRecipeAutomation(businessId: string, raw: unknown): Promise<Result<{ id: string }>> {
+  const allowed = await guard(businessId, { active: true });
+  if (!allowed.ok) return allowed;
+  const parsed = RecipeInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "Revisa los datos: falta elegir una plantilla o una espera no es válida." };
+  const input = parsed.data;
+  const problems = recipeProblems(input);
+  if (problems.length > 0) return { ok: false, error: problems[0] };
+  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+
+  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { wabaAccessToken: true, wabaPhoneNumberId: true } });
+  if (!business?.wabaAccessToken || !business.wabaPhoneNumberId) return { ok: false, error: "Conecta tu WhatsApp antes de activar una automatización: sin él no hay a dónde enviar los mensajes." };
+
+  // The text on each card is the template's own body, never what the browser sent.
+  const templates = await prisma.messageTemplate.findMany({
+    where: { businessId, status: "APPROVED", id: { in: input.messages.map((m) => m.templateId) } },
+    select: { id: true, bodyText: true, variableTags: true },
+  });
+  const messages = input.messages.map((m) => {
+    const t = templates.find((x) => x.id === m.templateId);
+    return t ? { ...m, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)).slice(0, 1000) } : null;
+  });
+  if (messages.some((m) => m === null)) return { ok: false, error: "Una de las plantillas ya no está aprobada. Elige otra." };
+  const ready = { ...input, messages: messages as NonNullable<(typeof messages)[number]>[] } as typeof input;
+
+  const built = buildRecipe(ready);
+  const issues = await flowProblems(businessId, "", built.triggers, built.definition);
+  if (issues.length > 0) return { ok: false, error: issues[0] };
+
+  const created = await prisma.automation.create({
+    data: {
+      businessId,
+      name: cleanName(input.name),
+      enabled: true,
+      triggers: built.triggers as unknown as Prisma.InputJsonValue,
+      definition: built.definition as unknown as Prisma.InputJsonValue,
+      background: true,
+      recipe: input.kind,
+    },
+  });
+  revalidatePath(path(businessId));
+  return { ok: true, id: created.id };
 }

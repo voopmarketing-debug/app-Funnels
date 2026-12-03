@@ -99,7 +99,17 @@ export function CrmBoard({
                 isDropTarget ? "bg-accent/10 ring-2 ring-accent/50" : "bg-surface-2/40"
               }`}
             >
-              <header className="px-3 pt-3 text-center">
+              <header className="relative px-3 pt-3 text-center">
+                <Link
+                  href={`/dashboard/businesses/${businessId}/automatizaciones?receta=seguimiento&etapa=${stage.id}`}
+                  title="Automatizar esta etapa: seguimientos, promociones y recordatorios"
+                  aria-label={`Automatizar la etapa ${stage.name}`}
+                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-ink-faint transition hover:bg-surface hover:text-accent"
+                >
+                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
+                    <path d="M11 1 3 11.5h5L7 19l9-11.5h-5L11 1Z" />
+                  </svg>
+                </Link>
                 <h3 className="truncate text-xs font-bold uppercase tracking-wider text-ink">{stage.name}</h3>
                 <p className="mt-0.5 text-xs text-ink-muted">
                   {items.length} {items.length === 1 ? "contacto" : "contactos"}

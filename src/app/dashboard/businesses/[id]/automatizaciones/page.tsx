@@ -6,11 +6,14 @@ import { checkTriggers } from "@/lib/automations/flow";
 import { triggerSummary } from "@/lib/automations/flowEdit";
 import { canEditFlows } from "@/lib/flowAccess";
 import { AutomationList, type AutomationRow } from "./AutomationList";
+import { RecipeGallery } from "./RecipeGallery";
+import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 export const metadata = { title: "Automatizaciones" };
 
-export default async function AutomationsPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AutomationsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ receta?: string; etapa?: string }> }) {
   const { id } = await params;
+  const { receta, etapa } = await searchParams;
   const session = await auth();
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
@@ -19,10 +22,11 @@ export default async function AutomationsPage({ params }: { params: Promise<{ id
   });
   if (!membership) notFound();
 
-  const [automations, active, stages] = await Promise.all([
+  const [automations, active, stages, templates] = await Promise.all([
     prisma.automation.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" } }),
     prisma.automationRun.groupBy({ by: ["automationId"], where: { businessId: id, status: { in: ["RUNNING", "WAITING_REPLY", "WAITING_TIME"] } }, _count: { _all: true } }),
-    prisma.pipelineStage.findMany({ where: { businessId: id }, select: { id: true, name: true } }),
+    prisma.pipelineStage.findMany({ where: { businessId: id }, orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }], select: { id: true, name: true, pipeline: { select: { name: true } } } }),
+    prisma.messageTemplate.findMany({ where: { businessId: id, status: "APPROVED" }, orderBy: { name: "asc" }, select: { id: true, name: true, category: true, bodyText: true, variableTags: true } }),
   ]);
   const activeBy = new Map(active.map((a) => [a.automationId, a._count._all]));
   const stageName = (stageId: string) => stages.find((s) => s.id === stageId)?.name ?? null;
@@ -37,6 +41,7 @@ export default async function AutomationsPage({ params }: { params: Promise<{ id
       launches: a.launches,
       completed: a.completed,
       active: activeBy.get(a.id) ?? 0,
+      recipe: a.recipe,
     };
   });
 
@@ -51,6 +56,15 @@ export default async function AutomationsPage({ params }: { params: Promise<{ id
           <p className="mt-1 max-w-2xl text-sm text-ink-muted">Conversaciones de WhatsApp que se arman solas: mensajes, botones, preguntas, etiquetas y cambios de etapa, según lo que haga cada cliente.</p>
         </div>
       </header>
+      <RecipeGallery
+        businessId={id}
+        canEdit={canEditFlows(membership.role, membership.canManageFlows) && !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId}
+        stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
+        templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
+        templatesHref={`/dashboard/businesses/${id}/templates`}
+        initialKey={receta}
+        initialStageId={etapa}
+      />
       <AutomationList businessId={id} rows={rows} canEdit={canEditFlows(membership.role, membership.canManageFlows)} whatsappConnected={!!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
     </div>
   );

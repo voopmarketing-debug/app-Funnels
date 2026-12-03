@@ -82,8 +82,16 @@ async function launch(automation: Automation, business: BusinessLite, conversati
     console.error(`[flows] «${automation.name}» has an invalid definition: ${checked.errors[0]}`);
     return null;
   }
-  const busy = await prisma.automationRun.findFirst({ where: { conversationId, status: { in: ACTIVE } }, select: { id: true } });
-  if (busy) return null;
+  if (automation.background) {
+    // A recipe waits in the background: it never blocks other flows, and entering again restarts it.
+    await prisma.automationRun.updateMany({
+      where: { conversationId, automationId: automation.id, status: { in: ["WAITING_TIME", "RUNNING"] } },
+      data: { status: "STOPPED", lastError: "Volvió a empezar.", finishedAt: new Date() },
+    });
+  } else {
+    const busy = await prisma.automationRun.findFirst({ where: { conversationId, status: { in: ACTIVE }, automation: { background: false } }, select: { id: true } });
+    if (busy) return null;
+  }
 
   const run = await prisma.automationRun.create({
     data: { businessId: business.id, automationId: automation.id, conversationId, status: "RUNNING", stepId: checked.flow.start },
@@ -134,7 +142,7 @@ export async function handleInboundForFlows(args: {
   if (!business) return { handled: false };
 
   const active = await prisma.automationRun.findFirst({
-    where: { conversationId: args.conversationId, status: { in: ACTIVE } },
+    where: { conversationId: args.conversationId, status: { in: ACTIVE }, automation: { background: false } },
     orderBy: { startedAt: "desc" },
     include: { automation: true },
   });
@@ -214,7 +222,7 @@ async function resumeRun(run: RunWithAutomation, business: BusinessLite, reply: 
   if (!(await claim(run))) return null;
   let resumed: Launched;
   try {
-    const { io, state } = await createFlowIo({ business, conversationId: run.conversationId, automationId: run.automationId, customerText: reply.text });
+    const { io, state } = await createFlowIo({ business, conversationId: run.conversationId, automationId: run.automationId, customerText: reply.text, runStartedAt: run.startedAt });
     resumed = { outcome: await resumeAfterReply(checked.flow, run.stepId, reply, (run.vars ?? {}) as Vars, io), state };
   } catch (err) {
     resumed = { outcome: { status: "FAILED", stepId: run.stepId, error: err instanceof Error ? err.message.slice(0, 300) : String(err), vars: (run.vars ?? {}) as Vars, executed: [] }, state: { sent: 0, pendingStart: null } };
@@ -238,7 +246,7 @@ async function resumePause(run: RunWithAutomation): Promise<void> {
   if (!(await claim(run))) return;
   let resumed: Launched;
   try {
-    const { io, state } = await createFlowIo({ business, conversationId: run.conversationId, automationId: run.automationId, customerText: await lastCustomerText(run.conversationId) });
+    const { io, state } = await createFlowIo({ business, conversationId: run.conversationId, automationId: run.automationId, customerText: await lastCustomerText(run.conversationId), runStartedAt: run.startedAt });
     resumed = { outcome: await resumeAfterPause(checked.flow, run.stepId, (run.vars ?? {}) as Vars, io), state };
   } catch (err) {
     resumed = { outcome: { status: "FAILED", stepId: run.stepId, error: err instanceof Error ? err.message.slice(0, 300) : String(err), vars: (run.vars ?? {}) as Vars, executed: [] }, state: { sent: 0, pendingStart: null } };

@@ -166,6 +166,10 @@ const RULE_OPS: Record<Rule["field"], { op: string; label: string }[]> = {
     { op: "exists", label: "Tiene" },
     { op: "missing", label: "No tiene" },
   ],
+  replied: [
+    { op: "yes", label: "Sí, escribió" },
+    { op: "no", label: "No, sigue sin responder" },
+  ],
 };
 
 function ruleFor(field: Rule["field"], data: EditorData): Rule {
@@ -178,6 +182,8 @@ function ruleFor(field: Rule["field"], data: EditorData): Rule {
       return { field, op: "contains", value: "precio" };
     case "hour":
       return { field, op: "gte", value: 9 };
+    case "replied":
+      return { field, op: "no" };
     default:
       return { field, op: "missing" };
   }
@@ -470,16 +476,41 @@ export function StepForm({ step, flow, data, onChange }: { step: Step; flow: Flo
 
     case "pause":
       return (
-        <Field label="Esperar" htmlFor={`${id}-amount`} hint="Máximo 30 días.">
-          <div className="flex items-center gap-2">
-            <input id={`${id}-amount`} type="number" min={1} value={step.amount} onChange={(e) => onChange({ ...step, amount: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className={`${inputClass} w-28`} />
-            <select id={`${id}-unit`} aria-label="Unidad" value={step.unit} onChange={(e) => onChange({ ...step, unit: e.target.value as "minutes" | "hours" | "days" })} className={`${inputClass} w-36`}>
-              <option value="minutes">minutos</option>
-              <option value="hours">horas</option>
-              <option value="days">días</option>
-            </select>
-          </div>
-        </Field>
+        <div className="space-y-3">
+          <Field label="Esperar" htmlFor={`${id}-amount`} hint="Máximo 30 días.">
+            <div className="flex flex-wrap items-center gap-2">
+              <input id={`${id}-amount`} type="number" min={1} value={step.amount} onChange={(e) => onChange({ ...step, amount: Math.max(1, Math.floor(Number(e.target.value) || 1)) })} className={`${inputClass} w-28`} />
+              <select id={`${id}-unit`} aria-label="Unidad" value={step.unit} onChange={(e) => onChange({ ...step, unit: e.target.value as "minutes" | "hours" | "days" })} className={`${inputClass} w-36`}>
+                <option value="minutes">minutos</option>
+                <option value="hours">horas</option>
+                <option value="days">días</option>
+              </select>
+              <select
+                id={`${id}-anchor`}
+                aria-label="Desde cuándo"
+                value={step.anchor === "appointment" ? "appointment" : "now"}
+                onChange={(e) => onChange(e.target.value === "appointment" ? { ...step, anchor: "appointment", between: undefined } : { ...step, anchor: undefined })}
+                className={`${inputClass} w-52`}
+              >
+                <option value="now">desde ahora</option>
+                <option value="appointment">antes de la cita</option>
+              </select>
+            </div>
+          </Field>
+          {step.anchor === "appointment" ? (
+            <p className="text-xs text-ink-muted">Espera hasta ese tiempo antes de la cita del cliente. Si la cita se mueve o se cancela, el flujo se detiene solo. Si ya pasó ese momento, se salta el paso que sigue.</p>
+          ) : (
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input
+                id={`${id}-between`}
+                type="checkbox"
+                checked={!!step.between}
+                onChange={(e) => onChange({ ...step, between: e.target.checked ? { from: 8, to: 20 } : undefined })}
+              />
+              Enviar solo de 8 am a 8 pm (si cae de noche, espera a la mañana)
+            </label>
+          )}
+        </div>
       );
 
     case "actions":

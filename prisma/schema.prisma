@@ -1058,6 +1058,10 @@ model Automation {
   /// How many conversations entered the flow, and how many reached its end.
   launches   Int      @default(0)
   completed  Int      @default(0)
+  /// Timer-only flows (the ready-made recipes): they wait in the background without taking the chat from other flows.
+  background Boolean  @default(false)
+  /// stage_sequence | appointment_sequence when it was built from a recipe.
+  recipe     String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

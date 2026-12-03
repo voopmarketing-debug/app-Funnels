@@ -40,7 +40,7 @@ export function stepSummary(step: Step): string {
     case "validation":
       return clip(step.prompt, 140);
     case "pause":
-      return `Espera ${step.amount} ${step.unit === "minutes" ? "min" : step.unit === "hours" ? "h" : step.amount === 1 ? "día" : "días"}`;
+      return `Espera ${step.amount} ${step.unit === "minutes" ? "min" : step.unit === "hours" ? "h" : step.amount === 1 ? "día" : "días"}${step.anchor === "appointment" ? " antes de la cita" : ""}`;
     case "actions":
       return `${step.actions.length} ${step.actions.length === 1 ? "acción" : "acciones"}`;
     case "condition":
