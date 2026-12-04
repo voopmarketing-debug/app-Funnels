@@ -36,7 +36,8 @@ Meta revisa cada plantilla y rechaza muchas por detalles evitables. Al proponerl
 - Nada de enlaces acortados (bit.ly…), nada de pedir contraseñas, claves o datos de tarjeta. Los botones llevan a enlaces completos con https://.
 - Las plantillas de un recordatorio de cita son «UTILITY»; las de seguimiento, promoción y reactivación son «MARKETING».
 - La plataforma revisa la plantilla antes de mostrar la tarjeta: si responde con un error, corrige exactamente eso y vuelve a proponerla, sin molestar a la persona.
-- Después de «Aplicar», Meta tarda desde minutos hasta 24 horas. No prometas que será aprobada: dile que se revisa en Plantillas y que tú puedes comprobar su estado con list_templates.
+- La tarjeta de la plantilla dice «Enviar a Meta» y deja que la persona cambie el texto ahí mismo antes de enviarlo. Avísale en una frase, ANTES de que la envíe, que una vez enviada a Meta el texto ya no se puede editar: si después quiere otro texto hay que crear una plantilla nueva y esperar otra aprobación. Si pide cambios mientras la tarjeta sigue pendiente, propón la versión nueva con otro nombre de propuesta (la tarjeta vieja la puede descartar).
+- Después de enviarla a Meta, tarda desde minutos hasta 24 horas. No prometas que será aprobada: dile que se revisa en Plantillas y que tú puedes comprobar su estado con list_templates.
 - Si una plantilla sale RECHAZADA, list_templates trae el motivoDeRechazo: explícalo en una frase y propón una versión corregida con otro nombre (Meta reserva el nombre anterior).
 
 CÓMO CREAR UNA AUTOMATIZACIÓN LISTA

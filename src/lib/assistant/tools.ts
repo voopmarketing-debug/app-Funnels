@@ -481,6 +481,10 @@ export type ProposalPreview = {
   body?: string;
   /** Asks for an extra confirmation (it sends real messages). */
   danger?: string;
+  /** What the confirm button says instead of "Aplicar". */
+  applyLabel?: string;
+  /** The body can be edited on the card before it is applied. */
+  editableBody?: boolean;
 };
 
 export type Proposal = { kind: ProposeToolName; businessId: string; payload: Record<string, unknown>; preview: ProposalPreview };
@@ -522,6 +526,9 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
         ...base,
         preview: {
           title: "Plantilla de WhatsApp para enviar a Meta",
+          applyLabel: "Enviar a Meta",
+          editableBody: true,
+          danger: "Una vez enviada a Meta, el texto de la plantilla ya no se puede editar: si después quieres otro texto, hay que crear una plantilla nueva y esperar otra aprobación. Revisa bien el texto.",
           lines: [
             biz,
             { label: "Nombre", value: slug },

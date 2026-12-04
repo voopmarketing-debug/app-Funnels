@@ -1,5 +1,6 @@
 "use server";
 
+import { lintTemplate } from "@/lib/templateLint";
 import type Anthropic from "@anthropic-ai/sdk";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -229,8 +230,21 @@ export async function listAssistantThreads(): Promise<{ id: string; title: strin
 }
 
 /** "Aplicar": runs the proposal once, with the person's own permissions. */
-export async function applyAssistantAction(actionId: string): Promise<ChatAction> {
+export async function applyAssistantAction(actionId: string, edits?: { bodyText?: string }): Promise<ChatAction> {
   const uid = await userId();
+  // A template can be reworded on the card before it goes to Meta (afterwards Meta does not let it be edited).
+  const edited = typeof edits?.bodyText === "string" ? edits.bodyText.trim() : "";
+  if (edited) {
+    const current = await prisma.assistantAction.findFirst({ where: { id: actionId, userId: uid, status: "pending" } });
+    const payload = current?.payload as ({ preview: ProposalPreview } & Record<string, unknown>) | undefined;
+    if (current && payload && current.kind === "propose_whatsapp_template" && edited !== payload.bodyText) {
+      const lint = lintTemplate({ bodyText: edited, category: payload.category === "UTILITY" ? "UTILITY" : "MARKETING", buttons: payload.buttons as { text: string; url: string }[] | undefined });
+      const blocking = [...(edited.length < 10 || edited.length > 1024 ? ["El texto debe tener entre 10 y 1.024 letras."] : []), ...lint.errors, ...lint.promo];
+      if (blocking.length > 0) return { id: current.id, status: "pending", result: `No se envió: ${blocking[0]}`, preview: payload.preview };
+      const next = { ...payload, bodyText: edited, preview: { ...payload.preview, body: edited } };
+      await prisma.assistantAction.update({ where: { id: current.id }, data: { payload: next as object } });
+    }
+  }
   // Claim it first so a double tap can't apply it twice.
   const claimed = await prisma.assistantAction.updateMany({ where: { id: actionId, userId: uid, status: "pending" }, data: { status: "applying" } });
   const action = await prisma.assistantAction.findFirstOrThrow({ where: { id: actionId, userId: uid } });

@@ -207,6 +207,9 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
   const { preview } = action;
+  // A template can be reworded here before it is sent to Meta.
+  const [draft, setDraft] = useState(initial.preview.body ?? "");
+  const editing = !!preview.editableBody && (action.status === "pending" || action.status === "applying");
 
   function apply() {
     if (preview.danger && !confirming) {
@@ -214,7 +217,7 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
       return;
     }
     start(async () => {
-      setAction(await applyAssistantAction(action.id));
+      setAction(await applyAssistantAction(action.id, editing ? { bodyText: draft } : undefined));
       setConfirming(false);
       router.refresh();
     });
@@ -236,7 +239,24 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
           </div>
         ))}
       </dl>
-      {preview.body && (
+      {editing && (
+        <div className="space-y-1">
+          <label htmlFor={`edit-${action.id}`} className="text-xs font-semibold text-ink-muted">
+            Puedes cambiar el texto antes de enviarlo
+          </label>
+          <textarea
+            id={`edit-${action.id}`}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={6}
+            maxLength={1024}
+            disabled={pending}
+            className="w-full resize-y rounded-xl border border-border bg-background/70 p-2.5 text-xs leading-relaxed text-ink outline-none focus:border-accent"
+          />
+          <p className="text-right text-[11px] text-ink-faint">{draft.length} / 1.024</p>
+        </div>
+      )}
+      {preview.body && !editing && (
         <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-background/70 p-2.5 font-sans text-xs leading-relaxed text-ink">
           {preview.body}
         </pre>
@@ -252,7 +272,7 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
               onClick={apply}
               className="flex-1 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
             >
-              {pending || action.status === "applying" ? "Aplicando…" : confirming ? "Sí, aplicar" : "Aplicar"}
+              {pending || action.status === "applying" ? "Aplicando…" : confirming ? `Sí, ${(preview.applyLabel ?? "Aplicar").charAt(0).toLowerCase()}${(preview.applyLabel ?? "Aplicar").slice(1)}` : (preview.applyLabel ?? "Aplicar")}
             </button>
             <button
               type="button"
