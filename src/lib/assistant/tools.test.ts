@@ -104,6 +104,33 @@ describe("proposals", () => {
     expect(ok.preview.lines.some((l) => l.label === "Ojo")).toBe(false);
   });
 
+  it("builds the card of a new flow, and sends back an outline that does not hold together", async () => {
+    const ok = await buildProposal(
+      "propose_flow",
+      {
+        businessId: "biz1",
+        name: "Precios",
+        trigger: { kind: "keywords", keywords: ["precio"] },
+        start: "a",
+        steps: [{ id: "a", type: "message", text: "Hola [nombre del lead]", next: "b" }, { id: "b", type: "tag", tag: "Pidió precio" }],
+        summary: "Responde por precio.",
+        explanation: "x",
+      },
+      mine,
+    );
+    expect(ok.preview.title).toMatch(/Flujo nuevo/);
+    expect(ok.preview.body).toContain("Hola [nombre del lead]");
+    await expect(
+      buildProposal("propose_flow", { businessId: "biz1", name: "x", trigger: { kind: "new_conversation" }, start: "a", steps: [{ id: "a", type: "message" }], summary: "x", explanation: "x" }, mine),
+    ).rejects.toThrow(/no quedó bien armado/);
+  });
+
+  it("lets the assistant read and edit flows, only inside one business", () => {
+    const names = BUSINESS_TOOLS.map((t) => t.name);
+    for (const n of ["list_flows", "get_flow", "propose_flow_edit", "propose_flow"]) expect(names).toContain(n);
+    expect(AGENCY_MODE_TOOLS.map((t) => t.name)).not.toContain("propose_flow_edit");
+  });
+
   it("offers a ready-made automation tool that needs approved templates", () => {
     const tool = BUSINESS_TOOLS.find((t) => t.name === "propose_recipe");
     expect(tool).toBeTruthy();

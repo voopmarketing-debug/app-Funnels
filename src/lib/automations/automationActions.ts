@@ -14,6 +14,8 @@ import { anthropic } from "@/lib/anthropicClient";
 import { recordAnthropicUsage, withAiUsage } from "@/lib/aiUsage";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
 import { libraryFlow } from "./flowLibrary";
+import { z } from "zod";
+import { applyFlowOps, FlowOpSchema } from "./flowOps";
 import { DRAFT_SYSTEM_PROMPT, DraftSchema, draftToFlow } from "./flowDraft";
 
 // Creating, saving, switching on, copying and deleting flows. A flow sends
@@ -277,4 +279,61 @@ export async function draftFlowFromDescription(businessId: string, description: 
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id, summary: built.summary };
+}
+
+/**
+ * Applies the changes the assistant proposed to an existing flow and saves it.
+ * A flow that is on stays on only if it is still complete. Chats waiting at a
+ * step that was removed stop (they go back to the AI agent).
+ */
+export async function applyFlowEdit(businessId: string, automationId: string, rawOps: unknown): Promise<Result<{ message: string }>> {
+  const allowed = await guard(businessId);
+  if (!allowed.ok) return allowed;
+  const ops = z.array(FlowOpSchema).min(1).max(12).safeParse(rawOps);
+  if (!ops.success) return { ok: false, error: "Los cambios no tienen el formato correcto." };
+  const automation = await prisma.automation.findFirst({ where: { id: automationId, businessId } });
+  if (!automation) return { ok: false, error: "Este flujo ya no existe." };
+  const flow = checkFlow(automation.definition);
+  const triggers = checkTriggers(automation.triggers);
+  if (!flow.ok || !triggers.ok) return { ok: false, error: "El flujo está incompleto: termínalo en el editor antes de cambiarlo." };
+
+  const result = applyFlowOps({ name: automation.name, triggers: triggers.triggers, flow: flow.flow }, ops.data);
+  if (!result.ok) return { ok: false, error: result.error };
+  const problems = await flowProblems(businessId, automationId, result.triggers, result.flow);
+  const stillOn = automation.enabled && problems.length === 0;
+  await prisma.automation.update({
+    where: { id: automationId },
+    data: { name: cleanName(result.name) || automation.name, triggers: result.triggers as unknown as Prisma.InputJsonValue, definition: result.flow as unknown as Prisma.InputJsonValue, enabled: stillOn },
+  });
+  let closed = 0;
+  if (result.removedStepIds.length > 0) {
+    const stopped = await prisma.automationRun.updateMany({
+      where: { automationId, status: { in: ["WAITING_REPLY", "WAITING_TIME"] }, stepId: { in: result.removedStepIds } },
+      data: { status: "STOPPED", lastError: "Se quitó el paso donde esperaba.", finishedAt: new Date() },
+    });
+    closed = stopped.count;
+  }
+  revalidatePath(path(businessId));
+  const notes = [
+    `${result.changes.length === 1 ? "Se hizo 1 cambio" : `Se hicieron ${result.changes.length} cambios`} al flujo «${result.name}».`,
+    automation.enabled && !stillOn ? `Se apagó porque quedó incompleto: ${problems[0] ?? "revisa los pasos"}.` : null,
+    closed > 0 ? `${closed} ${closed === 1 ? "chat que esperaba" : "chats que esperaban"} en un paso quitado volvió a la IA.` : null,
+  ].filter(Boolean);
+  return { ok: true, message: notes.join(" ") };
+}
+
+/** Saves a flow the assistant described as a draft: switched off, to be reviewed and turned on by the person. */
+export async function createFlowFromDraft(businessId: string, raw: unknown): Promise<Result<{ id: string; name: string }>> {
+  const allowed = await guard(businessId);
+  if (!allowed.ok) return allowed;
+  const parsed = DraftSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: "El flujo no tiene el formato correcto." };
+  const built = draftToFlow(parsed.data);
+  if (!built.ok) return { ok: false, error: built.error };
+  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const created = await prisma.automation.create({
+    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: built.flow as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath(path(businessId));
+  return { ok: true, id: created.id, name: built.name };
 }

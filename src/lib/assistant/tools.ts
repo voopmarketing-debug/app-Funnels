@@ -10,6 +10,9 @@ import { getClientRows } from "@/lib/clientRows";
 import { getProfitabilityReport } from "@/lib/profitability";
 import { lintTemplate } from "@/lib/templateLint";
 import { recipeProblems, MAX_REMINDERS, MAX_STAGE_MESSAGES } from "@/lib/automations/recipes";
+import { applyFlowOps, FlowOpSchema } from "@/lib/automations/flowOps";
+import { DraftSchema, draftToFlow } from "@/lib/automations/flowDraft";
+import { checkFlow, checkTriggers } from "@/lib/automations/flow";
 
 // The Asistente Funnels' tools. "Read" tools answer right away from the
 // database, scoped to the businesses the person can open. "Propose" tools
@@ -57,6 +60,14 @@ const READ_TOOLS = {
   list_websites: {
     description: "Páginas web del negocio (id, nombre, tipo, si se pueden editar con IA) y el texto principal de cada una.",
     schema: z.object({ businessId: BusinessId }),
+  },
+  list_flows: {
+    description: "Lista los flujos de conversación (automatizaciones) del negocio: id, nombre, si está encendido, qué los dispara y cuántos chats han pasado por ellos.",
+    schema: z.object({ businessId: BusinessId }),
+  },
+  get_flow: {
+    description: "Un flujo completo: su nombre, sus disparadores y todos sus pasos con sus ids y a dónde lleva cada uno. Úsalo antes de proponer un cambio con propose_flow_edit.",
+    schema: z.object({ businessId: BusinessId, automationId: z.string().min(1).max(40) }),
   },
   list_comment_rules: {
     description: "Reglas de respuesta automática a comentarios de Facebook/Instagram por palabra clave.",
@@ -109,6 +120,21 @@ const PROPOSE_TOOLS = {
       buttons: z.array(z.object({ text: z.string().min(1).max(25), url: z.string().url() })).max(2).optional(),
       explanation: Explanation,
     }),
+  },
+  propose_flow_edit: {
+    description:
+      "Propone cambios puntuales a un flujo que ya existe (mira primero list_flows y get_flow para usar ids reales). Cada operación es una de: set_text (cambia el texto de un mensaje, lista, aviso, comentario o pregunta), set_wait (cambia una espera), set_button_title (cambia el texto de un botón u opción, buttonIndex desde 0), set_tag (cambia la etiqueta que pone un paso), add_message_after (agrega un mensaje de texto después de un paso), add_wait_after (agrega una espera), remove_step (quita un paso), rename_flow, set_keywords (cambia las palabras que lo disparan). Varias operaciones juntas en una sola propuesta. No cambia el texto de un paso que envía una plantilla aprobada. Para reestructurar de verdad (ramas nuevas, otro disparador), crea un flujo nuevo con propose_flow o dile a la persona que use el editor.",
+    schema: z.object({
+      businessId: BusinessId,
+      automationId: z.string().min(1).max(40),
+      operations: z.array(FlowOpSchema).min(1).max(12),
+      explanation: Explanation,
+    }),
+  },
+  propose_flow: {
+    description:
+      "Propone un flujo de conversación NUEVO, que se guarda como borrador apagado para que la persona lo revise y lo encienda. Se describe con un disparador (trigger), el id del primer paso (start) y la lista de pasos conectados con «next». Tipos de paso: message (texto), buttons (2 o 3 botones; cada uno con su «next»), ask (pregunta un dato: askKind y saveTo), tag (pone una etiqueta), notify (avisa al equipo), wait (hasta 12 horas), stop. Nunca inventes precios, horarios ni enlaces: donde falte un dato escribe «(escribe aquí …)» para que la persona lo complete. Personaliza con [nombre del lead], [nombre del negocio], [enlace de agenda].",
+    schema: DraftSchema.extend({ businessId: BusinessId, explanation: Explanation }),
   },
   propose_recipe: {
     description:
@@ -213,6 +239,8 @@ export const READ_TOOL_LABELS: Record<string, string> = {
   list_products: "Revisé tu catálogo",
   list_websites: "Revisé tus páginas web",
   list_comment_rules: "Revisé tus respuestas automáticas",
+  list_flows: "Revisé tus flujos",
+  get_flow: "Leí un flujo",
 };
 
 export class ToolInputError extends Error {}
@@ -329,6 +357,20 @@ export async function runReadTool(name: string, input: unknown, scope: ToolScope
         websiteLeads: a.websiteLeads,
         stages: a.stageDistribution,
       };
+    }
+    case "list_flows": {
+      const rows = await prisma.automation.findMany({ where: { businessId }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, name: true, enabled: true, triggers: true, launches: true, completed: true, recipe: true } });
+      return rows.map((a) => ({ id: a.id, name: a.name, encendido: a.enabled, disparadores: a.triggers, chatsQueEntraron: a.launches, chatsQueTerminaron: a.completed, ...(a.recipe ? { automatizacionLista: true } : {}) }));
+    }
+    case "get_flow": {
+      const { automationId } = rest as { automationId: string };
+      const a = await prisma.automation.findFirst({ where: { id: automationId, businessId }, select: { id: true, name: true, enabled: true, triggers: true, definition: true } });
+      if (!a) throw new ToolInputError("Ese flujo no existe en este negocio. Míralos con list_flows.");
+      const flow = checkFlow(a.definition);
+      if (!flow.ok) return { id: a.id, name: a.name, encendido: a.enabled, problema: "El flujo está incompleto o dañado." };
+      // The positions on the canvas mean nothing here.
+      const steps = Object.fromEntries(Object.entries(flow.flow.steps).map(([id, s]) => [id, "text" in s ? { ...s, text: clip(s.text, 400) } : s]));
+      return { id: a.id, name: a.name, encendido: a.enabled, disparadores: a.triggers, inicio: flow.flow.start, pasos: steps };
     }
     case "list_templates": {
       const rows = await prisma.messageTemplate.findMany({ where: { businessId }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, name: true, category: true, status: true, bodyText: true, rejectionReason: true } });
@@ -489,6 +531,39 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
             { label: "Por qué", value: explanation },
           ],
           body: p.bodyText,
+        },
+      };
+    }
+    case "propose_flow_edit": {
+      const p = payload as { automationId: string; operations: Parameters<typeof applyFlowOps>[1] };
+      const a = await prisma.automation.findFirst({ where: { id: p.automationId, businessId }, select: { name: true, enabled: true, triggers: true, definition: true } });
+      if (!a) throw new ToolInputError("Ese flujo no existe en este negocio. Míralos con list_flows.");
+      const flow = checkFlow(a.definition);
+      const triggers = checkTriggers(a.triggers);
+      if (!flow.ok || !triggers.ok) throw new ToolInputError("Ese flujo está incompleto: dile a la persona que lo termine en el editor antes de cambiarlo.");
+      const result = applyFlowOps({ name: a.name, triggers: triggers.triggers, flow: flow.flow }, p.operations);
+      if (!result.ok) throw new ToolInputError(result.error);
+      return {
+        ...base,
+        preview: {
+          title: `Cambios al flujo «${a.name}»`,
+          lines: [biz, ...result.changes.map((c) => ({ label: "Cambio", value: c })), ...(a.enabled ? [{ label: "Ojo", value: "El flujo está encendido: los cambios valen para los próximos chats." }] : []), { label: "Por qué", value: explanation }],
+        },
+      };
+    }
+    case "propose_flow": {
+      const { businessId: _b, explanation: _e, ...draft } = data;
+      void _b;
+      void _e;
+      const built = draftToFlow(draft as unknown as Parameters<typeof draftToFlow>[0]);
+      if (!built.ok) throw new ToolInputError(`El flujo no quedó bien armado: ${built.error} Corrígelo y vuelve a proponerlo.`);
+      const texts = Object.values(built.flow.steps).flatMap((s) => ("text" in s ? [`• ${clip(s.text, 160)}`] : "prompt" in s ? [`• ${clip(s.prompt, 160)}`] : []));
+      return {
+        ...base,
+        preview: {
+          title: "Flujo nuevo (borrador apagado)",
+          lines: [biz, { label: "Nombre", value: built.name }, { label: "Pasos", value: String(Object.keys(built.flow.steps).length) }, { label: "Qué hace", value: built.summary }, { label: "Por qué", value: explanation }],
+          body: texts.join("\n"),
         },
       };
     }

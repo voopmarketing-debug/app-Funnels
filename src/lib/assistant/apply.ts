@@ -9,7 +9,7 @@ import {
 } from "@/lib/actions";
 import { saveProduct, type ProductInput } from "@/lib/productActions";
 import { saveCommentAutoReply } from "@/lib/socialActions";
-import { createRecipeAutomation } from "@/lib/automations/automationActions";
+import { applyFlowEdit, createFlowFromDraft, createRecipeAutomation } from "@/lib/automations/automationActions";
 import type { ProposeToolName } from "./tools";
 
 // Runs a confirmed proposal through the platform's own server actions, so
@@ -59,6 +59,18 @@ export async function executeProposal(kind: ProposeToolName, businessId: string,
       );
       if (!res.ok) throw new Error(res.error);
       return `Listo: la plantilla «${res.name}» se envió a Meta. La aprobación suele tardar desde minutos hasta 24 horas; míralo en Plantillas.${res.renamedFrom ? ` (Se llamó «${res.name}» porque Meta todavía tiene reservado el nombre «${res.renamedFrom}».)` : ""}`;
+    }
+    case "propose_flow_edit": {
+      const res = await applyFlowEdit(businessId, String(p.automationId), p.operations);
+      if (!res.ok) throw new Error(res.error);
+      return `Listo: ${res.message} Míralo en Automatizaciones.`;
+    }
+    case "propose_flow": {
+      const { explanation: _e, ...draft } = p;
+      void _e;
+      const res = await createFlowFromDraft(businessId, draft);
+      if (!res.ok) throw new Error(res.error);
+      return `Listo: guardé el flujo «${res.name}» como borrador apagado. Ábrelo en Automatizaciones, revisa los textos que dicen «(escribe aquí …)», pruébalo con «Probar» y enciéndelo.`;
     }
     case "propose_recipe": {
       const messages = (p.messages as { templateId: string; amount: number; unit: string }[]).map((m) => ({ ...m, body: "x" }));
