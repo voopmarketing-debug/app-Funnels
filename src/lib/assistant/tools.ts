@@ -625,6 +625,8 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
         ...base,
         preview: {
           title: p.kind === "stage_sequence" ? "Automatización por etapa" : "Recordatorios de cita",
+          applyLabel: "Activar",
+          danger: "Queda encendida y enviará mensajes reales a tus contactos en los horarios indicados.",
           lines: [
             biz,
             { label: "Nombre", value: p.name },

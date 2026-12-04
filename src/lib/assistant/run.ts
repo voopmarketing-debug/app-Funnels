@@ -60,8 +60,8 @@ export async function runAssistant(params: {
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         output_config: { effort: "medium" },
-        cache_control: { type: "ephemeral" },
-        system: [{ type: "text", text: ASSISTANT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+        cache_control: { type: "ephemeral", ttl: "1h" },
+        system: [{ type: "text", text: ASSISTANT_SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }],
         tools,
         messages: withoutOldThinking(messages, keepFrom),
       });
@@ -122,7 +122,7 @@ export async function runAssistant(params: {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low" },
-      system: [{ type: "text", text: ASSISTANT_SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: ASSISTANT_SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }],
       tools,
       messages: withoutOldThinking(messages, keepFrom),
     });

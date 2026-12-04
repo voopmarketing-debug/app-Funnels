@@ -914,7 +914,10 @@ export async function resubmitMessageTemplate(
     if (template.headerImageUrl) {
       const appId = process.env.META_APP_ID;
       if (!appId) throw new Error("Falta configurar META_APP_ID en el servidor para reenviar la imagen del encabezado.");
-      const image = await fetch(template.headerImageUrl);
+      // Only our own storage: the address is never fetched from anywhere else.
+      const imageUrl = new URL(template.headerImageUrl);
+      if (imageUrl.protocol !== "https:" || !imageUrl.hostname.endsWith(".public.blob.vercel-storage.com")) throw new Error("La imagen del encabezado no está en nuestro almacenamiento: crea la plantilla de nuevo.");
+      const image = await fetch(imageUrl);
       if (!image.ok) throw new Error("No se pudo leer la imagen del encabezado para reenviarla.");
       const contentType = image.headers.get("content-type") ?? "image/jpeg";
       headerImageHandle = (await uploadTemplateHeaderImage({ appId, accessToken, bytes: Buffer.from(await image.arrayBuffer()), contentType })).handle;

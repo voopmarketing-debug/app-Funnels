@@ -1,6 +1,7 @@
 "use server";
 
 import { lintTemplate } from "@/lib/templateLint";
+import { ASSISTANT_BUDGET_MESSAGE, assistantBudgetState } from "@/lib/assistantBudget";
 import type Anthropic from "@anthropic-ai/sdk";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -127,6 +128,12 @@ export async function sendAssistantMessage(input: {
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : "Tu cuenta no puede usar el asistente ahora." };
     }
+  }
+
+  // Monthly budget of the assistant per account (the agency is never limited).
+  if (business && !isAgency) {
+    const budget = await assistantBudgetState(business.id, (await prisma.business.findUniqueOrThrow({ where: { id: business.id }, select: { planTier: true } })).planTier);
+    if (budget.exceeded) return { ok: false, error: ASSISTANT_BUDGET_MESSAGE };
   }
 
   // The agency's own line pays for agency-mode chats.

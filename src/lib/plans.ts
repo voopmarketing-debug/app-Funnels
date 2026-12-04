@@ -82,6 +82,16 @@ export const AI_REPLY_LIMITS: Record<PlanTier, number | null> = {
   SCALE: 25000,
 };
 export const AI_REPLY_OVERFLOW = 0.2;
+
+// The assistant and "Cuéntanos qué quieres y lo armamos" read a large fixed
+// prompt (~10k tokens) on each use, so besides the daily message limit each
+// account has a monthly budget in dollars for them (all its lines together).
+// Reached: they pause until the month renews; the agent keeps answering.
+export const ASSISTANT_MONTHLY_BUDGET_USD: Record<PlanTier, number> = {
+  STARTER: 5,
+  PRO: 12,
+  SCALE: 25,
+};
 export const REPLIES_PER_EXTRA_CONTACT = 15;
 export const ECONOMY_AGENT_MODEL = "claude-haiku-4-5";
 

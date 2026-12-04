@@ -14,6 +14,8 @@ import { anthropic } from "@/lib/anthropicClient";
 import { recordAnthropicUsage, withAiUsage } from "@/lib/aiUsage";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
 import { libraryFlow } from "./flowLibrary";
+import { ASSISTANT_BUDGET_MESSAGE, assistantBudgetState } from "@/lib/assistantBudget";
+import { isAgencyAdmin } from "@/lib/authz";
 import { z } from "zod";
 import { applyFlowOps, FlowOpSchema } from "./flowOps";
 import { DRAFT_SYSTEM_PROMPT, DraftSchema, draftToFlow } from "./flowDraft";
@@ -248,12 +250,14 @@ export async function draftFlowFromDescription(businessId: string, description: 
   const text = String(description ?? "").trim().slice(0, 1200);
   if (text.length < 15) return { ok: false, error: "Cuéntame un poco más: qué debe pasar cuando el cliente escribe y qué quieres que responda." };
   if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { planTier: true } });
+  if (!(await isAgencyAdmin(allowed.userId)) && (await assistantBudgetState(businessId, business.planTier)).exceeded) return { ok: false, error: ASSISTANT_BUDGET_MESSAGE };
   const limitKey = `flow-draft:${businessId}`;
   if (await isRateLimited(limitKey, DRAFTS_PER_DAY, DAY_MS)) return { ok: false, error: `Llegaste al límite de ${DRAFTS_PER_DAY} flujos con IA por hoy. Puedes seguir con las automatizaciones listas o armar uno a mano.` };
 
   let draft;
   try {
-    const res = await withAiUsage(businessId, "AUTOMATION", async () => {
+    const res = await withAiUsage(businessId, "ASSISTANT", async () => {
       const out = await anthropic.messages.parse({
         model: DRAFT_MODEL,
         max_tokens: 4000,
