@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { stageStyle } from "@/lib/crmStages";
-import { contactInitial, contactLabel } from "@/lib/contactDisplay";
+import { contactLabel } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
 import type { CrmStage, CrmConversation } from "../CrmBoard";
 import { previewText, useListTimeFormatter } from "./crmDisplay";
 
@@ -119,9 +120,7 @@ export function ConversationList({
               }`}
             >
               {isActive && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
-              <div className="fl-mono mt-0.5 flex h-10 w-10 flex-none items-center justify-center rounded-full border border-border bg-surface-2 text-xs font-bold text-ink-muted">
-                {contactInitial(c.customerName, c.customerPhone).slice(0, 2)}
-              </div>
+              <ContactAvatar name={c.customerName} phone={c.customerPhone} size="lg" className="mt-0.5" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <p className={`min-w-0 flex-1 truncate text-sm ${isUnread ? "font-bold text-ink" : "font-semibold text-ink"}`}>

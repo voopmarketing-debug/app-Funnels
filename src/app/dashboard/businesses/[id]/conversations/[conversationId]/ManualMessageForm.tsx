@@ -6,6 +6,7 @@ import { sendManualMessage, sendTemplateMessage } from "@/lib/actions";
 import { MAX_ATTACHMENT_BYTES, maxMbFor, resolveMediaType } from "@/lib/attachmentLimits";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { TemplateMenu, type TemplateOption } from "./TemplateMenu";
+import { REPLY_EVENT, type ReplyTarget } from "../../ReplyButton";
 
 type SendState = { sentCount: number; error: string | null };
 
@@ -86,6 +87,7 @@ export function ManualMessageForm({
   const recordingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const discardRecordingRef = useRef(false);
 
+  const [quote, setQuote] = useState<{ target: ReplyTarget; conversationId: string } | null>(null);
   const [state, formAction, isPending] = useActionState<SendState, FormData>(
     async (prevState, formData) => {
       try {
@@ -94,6 +96,7 @@ export function ManualMessageForm({
           : await sendManualMessage(businessId, conversationId, formData);
         // The actions return the reason (production masks thrown errors).
         if (!result.ok) return { sentCount: prevState.sentCount, error: result.error };
+        setQuote(null);
         return { sentCount: prevState.sentCount + 1, error: null };
       } catch (err) {
         return {
@@ -108,6 +111,17 @@ export function ManualMessageForm({
   // The chosen template stays until it is sent (a new send makes `state.sentCount` move on, which clears it).
   const [picked, setPicked] = useState<{ template: TemplateOption; at: number } | null>(null);
   const template = picked && picked.at === state.sentCount ? picked.template : null;
+  // The message being replied to (quoted), kept until a send goes through or it is cancelled.
+  const replyTo = quote && quote.conversationId === conversationId ? quote.target : null;
+  useEffect(() => {
+    function onReply(e: Event) {
+      const target = (e as CustomEvent<ReplyTarget>).detail;
+      setQuote({ target, conversationId });
+      setTimeout(() => textareaRef.current?.focus(), 0);
+    }
+    window.addEventListener(REPLY_EVENT, onReply);
+    return () => window.removeEventListener(REPLY_EVENT, onReply);
+  }, [conversationId]);
   const [isRecording, setIsRecording] = useState(false);
   const [pendingFileName, setPendingFileName] = useState<string | null>(null);
   const [selectedMicId, setSelectedMicId] = useState<string>("");
@@ -156,6 +170,7 @@ export function ManualMessageForm({
       return;
     }
     if (!file && !String(formData.get("text") ?? "").trim()) return;
+    if (replyTo) formData.set("replyTo", replyTo.id);
 
     if (file) {
       const contentType = (file.type || "application/octet-stream").split(";")[0].trim();
@@ -318,6 +333,17 @@ export function ManualMessageForm({
       {/* Kommo-style composer: the text gets the full width, tools sit in a
           quiet row underneath with the 24h window countdown and Enviar. */}
       <div className="rounded-xl border border-border bg-background transition focus-within:border-accent/60">
+        {replyTo && !isRecording && (
+          <div className="mx-2 mt-2 flex items-start gap-2 rounded-lg border-l-4 border-accent bg-surface-2 px-3 py-1.5 text-xs">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-accent">Respondiendo a {replyTo.who}</p>
+              <p className="truncate text-ink-muted">{replyTo.text}</p>
+            </div>
+            <button type="button" aria-label="Cancelar respuesta" onClick={() => setQuote(null)} className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-ink-muted hover:bg-border/60 hover:text-ink">
+              ✕
+            </button>
+          </div>
+        )}
         {recipientLabel && !isRecording && (
           <p className="hidden truncate px-3 pt-2 text-[13px] text-ink-faint md:block">
             Responder a <span className="font-semibold text-ink-muted">{recipientLabel}</span> por WhatsApp

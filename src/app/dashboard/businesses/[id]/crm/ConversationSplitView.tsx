@@ -53,6 +53,8 @@ export function ConversationSplitView({
       mediaFilename: string | null;
       deliveryStatus: string | null;
       deliveryError: string | null;
+      whatsappMsgId: string | null;
+      replyToWhatsappId: string | null;
     }[];
   } | null;
 }) {

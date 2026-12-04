@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { stageStyle } from "@/lib/crmStages";
-import { contactInitial, contactLabel, formatPhone } from "@/lib/contactDisplay";
+import { contactLabel, formatPhone } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import type { CrmStage, CrmConversation } from "./CrmBoard";
 import { useListTimeFormatter } from "./crm/crmDisplay";
@@ -128,9 +129,7 @@ export function ContactsTable({
                   </td>
                   <td className="px-4 py-2.5">
                     <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} className="group flex items-center gap-3">
-                      <span className="fl-mono flex h-8 w-8 flex-none items-center justify-center rounded-full bg-surface-2 text-[12px] font-bold text-ink-muted">
-                        {contactInitial(c.customerName, c.customerPhone).slice(0, 2)}
-                      </span>
+                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
                       <span className="min-w-0">
                         <span className={`block truncate text-ink group-hover:text-accent ${c.unreadCount > 0 ? "font-bold" : "font-semibold"}`}>
                           {contactLabel(c.customerName, c.customerPhone)}

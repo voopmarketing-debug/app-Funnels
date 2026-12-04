@@ -42,6 +42,8 @@ async function postMessage(params: {
   accessToken: string;
   to: string;
   message: Record<string, unknown>;
+  /** WhatsApp id of the message being replied to: the customer sees it quoted. */
+  replyTo?: string;
 }): Promise<{ messageId: string }> {
   const url = `https://graph.facebook.com/${GRAPH_API_VERSION}/${params.phoneNumberId}/messages`;
   const addressings: Record<string, string>[] = isBsuid(params.to)
@@ -57,7 +59,12 @@ async function postMessage(params: {
         response = await fetch(url, {
           method: "POST",
           headers: { Authorization: `Bearer ${params.accessToken}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ messaging_product: "whatsapp", ...addressing, ...params.message }),
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            ...addressing,
+            ...params.message,
+            ...(params.replyTo ? { context: { message_id: params.replyTo } } : {}),
+          }),
         });
       } catch (err) {
         lastError = `No se pudo contactar a Meta: ${err instanceof Error ? err.message : String(err)}`;
@@ -79,6 +86,11 @@ async function postMessage(params: {
       if (attempt < RETRY_DELAYS_MS.length) await sleep(RETRY_DELAYS_MS[attempt]);
     }
   }
+  // Meta rejects a quote of a message it no longer has (too old, deleted):
+  // the reply is still worth sending, just without the quote.
+  if (params.replyTo && (lastInfo.code === 131009 || lastInfo.code === 100)) {
+    return postMessage({ ...params, replyTo: undefined });
+  }
   const error = new WhatsAppApiError(lastError, lastInfo);
   // Never the token, the message text or the recipient: only what is needed to see why it failed.
   console.error(`[whatsapp] send failed: kind=${error.kind} code=${error.code ?? "-"} subcode=${error.subcode ?? "-"} http=${error.httpStatus ?? "-"} phoneNumberId=${params.phoneNumberId}`);
@@ -90,13 +102,15 @@ export async function sendWhatsAppTextMessage(params: {
   accessToken: string;
   to: string;
   text: string;
+  replyTo?: string;
 }): Promise<{ messageId: string }> {
-  const { phoneNumberId, accessToken, to, text } = params;
+  const { phoneNumberId, accessToken, to, text, replyTo } = params;
 
   return postMessage({
     phoneNumberId,
     accessToken,
     to,
+    replyTo,
     message: {
       type: "text",
       text: { body: text },
@@ -391,8 +405,9 @@ export async function sendWhatsAppMediaMessage(params: {
   link: string;
   caption?: string;
   filename?: string;
+  replyTo?: string;
 }): Promise<{ messageId: string }> {
-  const { phoneNumberId, accessToken, to, type, link, caption, filename } = params;
+  const { phoneNumberId, accessToken, to, type, link, caption, filename, replyTo } = params;
 
   // Meta doesn't support a caption on audio messages — silently dropped if passed.
   const mediaPayload: Record<string, string> = { link };
@@ -403,6 +418,7 @@ export async function sendWhatsAppMediaMessage(params: {
     phoneNumberId,
     accessToken,
     to,
+    replyTo,
     message: {
       type,
       [type]: mediaPayload,
@@ -686,6 +702,8 @@ export type WhatsAppInboundMessage = {
   media?: { type: InboundMediaType; mediaId: string; filename?: string };
   // The id of the button or list row the customer tapped (the text is its title).
   replyId?: string;
+  // WhatsApp id of the earlier message this one quotes ("reply to this message").
+  replyToId?: string;
   // Nothing the AI can read (Meta sent no content: a promo or button message
   // from another business, a view-once photo, a poll…). Saved for the team,
   // never answered by the AI — it would only guess and spend a reply.
@@ -820,11 +838,12 @@ export function parseInboundMessages(payload: unknown): WhatsAppInboundMessage[]
         const from = senderIdentity(msg, contact);
         const whatsappMsgId = typeof msg.id === "string" ? msg.id : undefined;
         if (!from || !whatsappMsgId) continue;
+        const replyToId = isRecord(msg.context) && typeof msg.context.id === "string" ? msg.context.id : undefined;
 
         if (msg.type === "text") {
           const text = isRecord(msg.text) && typeof msg.text.body === "string" ? msg.text.body : undefined;
           if (!text) continue;
-          messages.push({ phoneNumberId, from, contactName, whatsappMsgId, text });
+          messages.push({ phoneNumberId, from, contactName, whatsappMsgId, text, replyToId });
           continue;
         }
 
@@ -841,6 +860,7 @@ export function parseInboundMessages(payload: unknown): WhatsAppInboundMessage[]
             contactName,
             whatsappMsgId,
             text: caption,
+            replyToId,
             media: { type: msg.type as InboundMediaType, mediaId, filename },
           });
           continue;
@@ -852,7 +872,7 @@ export function parseInboundMessages(payload: unknown): WhatsAppInboundMessage[]
         // business (and the AI) can read. Reactions are the one exception:
         // an emoji on an earlier message isn't a new message to answer.
         const described = describeNonTextMessage(msg);
-        if (described) messages.push({ phoneNumberId, from, contactName, whatsappMsgId, ...described, replyId: replyIdOf(msg) });
+        if (described) messages.push({ phoneNumberId, from, contactName, whatsappMsgId, ...described, replyId: replyIdOf(msg), replyToId });
       }
     }
   }

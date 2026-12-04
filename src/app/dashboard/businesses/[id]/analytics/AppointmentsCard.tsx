@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { contactInitial, formatPhone } from "@/lib/contactDisplay";
+import { formatPhone } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
 import type { AppointmentRow } from "@/lib/appointmentsList";
 import { Card } from "../redes/DashboardParts";
 
@@ -22,9 +23,7 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
   return (
     <li>
       <div className="flex items-center gap-3 py-2.5">
-        <span className="fl-mono flex h-9 w-9 flex-none items-center justify-center rounded-full bg-surface-2 text-xs font-bold text-ink-muted" aria-hidden="true">
-          {contactInitial(r.name, r.phone).slice(0, 2)}
-        </span>
+        <ContactAvatar name={r.name} phone={r.phone} size="md" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-ink">
             {r.conversationId ? (

@@ -263,6 +263,7 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
       role: "CUSTOMER",
       content: messageContent,
       whatsappMsgId: message.whatsappMsgId,
+      replyToWhatsappId: message.replyToId ?? null,
       ...mediaFields,
     },
   });

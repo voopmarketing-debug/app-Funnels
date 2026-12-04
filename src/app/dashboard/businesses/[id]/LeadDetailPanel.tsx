@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateContactInfo, updateConversationDetails } from "@/lib/actions";
-import { contactInitial, contactLabel, formatPhone, isBsuid } from "@/lib/contactDisplay";
+import { contactLabel, formatPhone, isBsuid } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
 import { LeadSalesSection } from "./LeadSalesSection";
 import { AiPauseButton } from "./conversations/[conversationId]/AiPauseButton";
 
@@ -173,9 +174,7 @@ export function LeadDetailPanel({
       {/* Kommo-style header: who this is, at a glance. */}
       <div className="space-y-3 border-b border-border bg-surface-2/60 p-4">
         <div className="flex items-start gap-3">
-          <div className="fl-mono flex h-12 w-12 flex-none items-center justify-center rounded-full border border-border bg-background text-sm font-bold text-ink-muted">
-            {contactInitial(nameValue || customerName, customerPhone).slice(0, 2)}
-          </div>
+          <ContactAvatar name={nameValue || customerName} phone={customerPhone} size="xl" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-bold text-ink">{displayName}</p>
             <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[#25d366]/40 bg-[#25d366]/10 px-2 py-0.5 text-[12px] font-semibold text-[#1aa851]">

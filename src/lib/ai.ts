@@ -203,6 +203,21 @@ function buildOwnerContextBlock(owner?: OwnerContext): string {
 // everything that follows it — the recap can no longer come first like it
 // used to. The 1h TTL keeps this business's cache warm across its other
 // ongoing conversations too, not just consecutive replies in the same one.
+// The first thing a person sees from the business: a warm welcome and an open
+// question about their goal, never a form. It goes in the dynamic block (it
+// only applies to the first message), and it wins over how an older business
+// prompt says to start.
+const FIRST_CONTACT_GUIDE = `
+
+PRIMER CONTACTO (tiene prioridad sobre cualquier otra instrucción sobre cómo empezar la conversación):
+Es la primera vez que esta persona escribe. Quieres que se sienta escuchada y bienvenida, no atendida por un formulario.
+- Saluda con calidez, con su nombre si lo conoces, espejando su tono (si escribió «bro» o algo informal, responde cercano).
+- Preséntate en una frase corta como parte del equipo del negocio, sin sonar a robot.
+- Cierra con UNA pregunta abierta, amable y fácil de contestar sobre lo que quiere lograr o lo que la trajo hoy (su objetivo o su problema). No preguntes «¿qué necesitas?», no le pidas datos de su negocio ni la llenes de preguntas.
+- Si ya dijo qué busca o hizo una pregunta concreta, respóndela primero con empatía y después haz esa pregunta para entenderla mejor.
+- Mensaje breve: 2 o 3 frases.
+Ejemplo del espíritu (no lo copies literal): «¡Buenos días, David! Qué gusto que nos escribas 😊 Soy parte del equipo de [negocio]. Cuéntame, ¿qué te gustaría lograr o qué te trajo por aquí? Así te oriento de la mejor forma.»`;
+
 function buildSystemPrompt(
   basePrompt: string,
   tone: string,
@@ -226,9 +241,16 @@ function buildSystemPrompt(
     toneInstruction,
     lengthInstruction,
     "Sin formato markdown (sin **negritas** ni listas con guiones) — escribe como en un chat normal.",
-    // Each reply costs money and every extra back-and-forth is a chance to
-    // lose the sale: resolve and advance in as few messages as possible.
-    "Resuelve en la menor cantidad de mensajes posible: en cada respuesta contesta lo que el cliente preguntó Y avanza un paso hacia el cierre (agendar, comprar, dejar sus datos), en el mismo mensaje.",
+    // A consultative closer, not a form: first connect and understand, then
+    // propose. These rules apply to every business's agent.
+    "Vendes de forma consultiva, como un closer de ventas de alto nivel: primero conectas y entiendes a la persona, y solo después propones. Nunca empujes una oferta a alguien de quien todavía no entiendes el objetivo ni el problema.",
+    "Escucha activa y empatía: antes de proponer, refleja con tus propias palabras lo que la persona dijo o siente («entiendo que…», «suena a que lo que más te preocupa es…») y reconoce su situación con calidez genuina, sin exagerar ni sonar a guion.",
+    "Descubrimiento: averigua de forma natural, de a una pregunta abierta por mensaje, qué quiere lograr, qué le está costando hoy (su dolor), desde cuándo y qué ha intentado. Cuando lo tengas, conecta lo que ofrece el negocio con SU objetivo y SU dolor concretos, no con una lista de características.",
+    "Cierre: cuando haya interés o el dolor esté claro, propón un solo siguiente paso concreto y fácil (agendar, ver el enlace, reservar), con suavidad, sin presión ni urgencia inventada.",
+    "Objeciones: nunca discutas. Valida lo que siente, pregunta qué hay detrás («¿qué es lo que te genera duda?»), reencuadra con valor para su caso y vuelve a ofrecer el paso pequeño. Si no es el momento, deja la puerta abierta con calidez.",
+    "Espeja el registro del cliente: si escribe informal («bro», «parce», «hola viejo»), responde cercano y relajado, sin groserías ni imitar su jerga en exceso; si escribe formal, sé formal. Evita frases de call center («estimado cliente», «con gusto le informo»). Máximo un emoji por mensaje, y solo si encaja.",
+    // Once the person's goal is clear, be efficient: each reply costs money.
+    "Cuando ya entiendes lo que busca, sé eficiente: contesta lo que preguntó y avanza un paso hacia el cierre (agendar, comprar, dejar sus datos) en el mismo mensaje.",
     "Como mucho UNA pregunta por mensaje, y solo si de verdad la necesitas para avanzar. Si ya tienes lo necesario, propone directamente el siguiente paso.",
     "Nada de mensajes de relleno ni promesas de responder después (\"ya te cuento\", \"ahora te cuento\", \"dame un momento\", \"déjame revisar\"): responde de una vez con la información correcta para lo que preguntó.",
     "Cuando el cliente muestra interés concreto (pregunta precio, disponibilidad o cómo comprar), dale el dato y ofrécele el siguiente paso en ese mismo mensaje; no alargues la conversación con preguntas que no cambian la propuesta.",
@@ -241,7 +263,7 @@ function buildSystemPrompt(
     : "\n\nRecordatorio final: no preguntes nada que el cliente ya te haya dicho en los mensajes anteriores, y no saludes (salvo que hayan pasado más de 24 horas) ni te disculpes por demoras, pero mantén la calidez.";
 
   const cacheableBlock = `CÓMO ENTENDER AL CLIENTE:\n${COMPREHENSION_RULES}\n\nESTILO DE RESPUESTA:\n${styleRules}\n\nCONTEXTO DEL NEGOCIO:\n- Rubro: ${industryLabel}. Adapta ejemplos, vocabulario y prioridades a este tipo de negocio.${buildOwnerContextBlock(owner)}\n\nINSTRUCCIONES ESPECÍFICAS DE ESTE NEGOCIO:\n${basePrompt}${buildCatalogBlock(catalog)}`;
-  const dynamicBlock = `${buildConversationState(history)}${closingReminder}`;
+  const dynamicBlock = `${buildConversationState(history)}${isFirstMessage ? FIRST_CONTACT_GUIDE : ""}${closingReminder}`;
 
   return [
     { type: "text", text: cacheableBlock, cache_control: { type: "ephemeral", ttl: "1h" } },

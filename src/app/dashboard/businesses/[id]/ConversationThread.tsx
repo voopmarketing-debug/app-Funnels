@@ -5,7 +5,9 @@ import { StageSelector } from "./conversations/[conversationId]/StageSelector";
 import { SaleButton } from "./SaleDialog";
 import { AiPauseButton, HumanAttentionBanner } from "./conversations/[conversationId]/AiPauseButton";
 import { MessageScrollArea } from "./MessageScrollArea";
-import { contactInitial, contactLabel, formatPhone } from "@/lib/contactDisplay";
+import { contactLabel, formatPhone } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
+import { ReplyButton } from "./ReplyButton";
 import { ContactFormDialog } from "./ContactFormDialog";
 import { ThreadActions } from "./ThreadActions";
 import { ImageLightbox } from "./ImageLightbox";
@@ -63,7 +65,16 @@ type ThreadMessage = {
   mediaFilename?: string | null;
   deliveryStatus?: string | null;
   deliveryError?: string | null;
+  whatsappMsgId?: string | null;
+  replyToWhatsappId?: string | null;
 };
+
+/** What a quoted message looks like in a reply: its text, or the kind of attachment. */
+function quotePreview(m: ThreadMessage): string {
+  const text = m.content.startsWith("[") && m.mediaUrl ? "" : m.content.trim();
+  if (text) return text.length > 140 ? `${text.slice(0, 140)}…` : text;
+  return { image: "📷 Foto", audio: "🎤 Audio", video: "🎥 Video", document: "📄 Documento" }[m.mediaType ?? ""] ?? "Mensaje";
+}
 
 // The stored notice is "[ERROR INTERNO - IA|WHATSAPP] <raw error>" — this
 // turns the common causes into something the business owner can act on.
@@ -139,10 +150,10 @@ export function ConversationThread({
   // its own breadcrumb already.
   mobileBackHref?: string;
 }) {
-  const customerInitial = contactInitial(customerName, customerPhone);
   const businessInitial = businessName.trim()[0]?.toUpperCase() ?? "F";
   const label = contactLabel(customerName, customerPhone);
   const phoneLabel = formatPhone(customerPhone);
+  const byWaId = new Map(messages.filter((m) => m.whatsappMsgId).map((m) => [m.whatsappMsgId!, m]));
   const now = new Date();
   const todayKey = bogotaDayKey(now);
   const yesterdayKey = bogotaDayKey(new Date(now.getTime() - 24 * 60 * 60 * 1000));
@@ -166,7 +177,7 @@ export function ConversationThread({
           </Link>
         )}
         <div className="hidden md:block">
-          <Avatar initial={customerInitial} variant="customer" />
+          <ContactAvatar name={customerName} phone={customerPhone} size="lg" />
         </div>
         <div className="order-2 min-w-0 flex-1 md:order-none md:min-w-[9rem]">
           <h2 className="truncate text-base font-bold md:text-lg">{label}</h2>
@@ -251,19 +262,21 @@ export function ConversationThread({
           const isPlaceholderCaption = hasMedia && /^\[.*\]$/.test(message.content);
           const senderName = { customer: label, ai: "Agente IA", human: "Tu equipo" }[sender];
           const failed = message.deliveryStatus === "failed";
+          const quoted = message.replyToWhatsappId ? byWaId.get(message.replyToWhatsappId) : undefined;
 
           return (
             <div key={message.id} className={startsTurn ? "space-y-2 pt-2 first:pt-0" : ""}>
               {daySeparator}
-              <div className={`flex items-start gap-2.5 ${isOutbound ? "flex-row-reverse" : ""}`}>
+              <div className={`group/msg flex items-start gap-2.5 ${isOutbound ? "flex-row-reverse" : ""}`}>
                 {/* Avatars only on desktop, once per turn — on a phone the
                     side, colour and name already say who's talking. */}
                 <div className="hidden w-8 flex-none md:block">
                   {startsTurn && (
-                    <Avatar
-                      initial={sender === "customer" ? customerInitial : sender === "ai" ? "IA" : businessInitial}
-                      variant={sender}
-                    />
+                    sender === "customer" ? (
+                      <ContactAvatar name={customerName} phone={customerPhone} size="sm" />
+                    ) : (
+                      <Avatar initial={sender === "ai" ? "IA" : businessInitial} variant={sender} />
+                    )
                   )}
                 </div>
                 <div
@@ -276,6 +289,14 @@ export function ConversationThread({
                       {sender === "ai" && <SparkIcon />}
                       <span className="truncate">{senderName}</span>
                     </p>
+                  )}
+                  {quoted && (
+                    <div className="mb-1.5 rounded-lg border-l-4 border-accent/70 bg-background/50 px-2 py-1 text-xs">
+                      <p className="font-semibold text-ink-muted">
+                        {{ customer: label, ai: "Agente IA", human: "Tu equipo" }[senderOf(quoted)]}
+                      </p>
+                      <p className="line-clamp-2 break-words text-ink-muted">{quotePreview(quoted)}</p>
+                    </div>
                   )}
                   {hasMedia && (
                     <MediaPreview url={message.mediaUrl!} type={message.mediaType ?? null} filename={message.mediaFilename ?? null} />
@@ -294,6 +315,9 @@ export function ConversationThread({
                     {isOutbound && !failed && <DeliveryTicks status={message.deliveryStatus} />}
                   </p>
                 </div>
+                {message.whatsappMsgId && !failed && (
+                  <ReplyButton target={{ id: message.whatsappMsgId, who: senderName, text: quotePreview(message) }} />
+                )}
               </div>
             </div>
           );

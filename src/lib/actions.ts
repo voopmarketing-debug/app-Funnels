@@ -1751,6 +1751,12 @@ async function sendManualMessageImpl(
   const phoneNumberId = business.wabaPhoneNumberId;
   const to = conversation.customerPhone;
 
+  // "Reply to this message": only a message of this same conversation can be quoted.
+  const quotedId = String(formData.get("replyTo") ?? "").trim();
+  const replyTo = quotedId
+    ? (await prisma.message.findFirst({ where: { conversationId, whatsappMsgId: quotedId }, select: { whatsappMsgId: true } }))?.whatsappMsgId ?? undefined
+    : undefined;
+
   if (file || fileUrl) {
     let mediaType: MediaType;
     let bytes: Buffer | null = null;
@@ -1821,6 +1827,7 @@ async function sendManualMessageImpl(
       link: url,
       caption: supportsCaption && text ? text : undefined,
       filename: mediaType === "document" ? filename : undefined,
+      replyTo,
     });
 
     await prisma.message.create({
@@ -1829,6 +1836,7 @@ async function sendManualMessageImpl(
         role: "AGENT",
         content: supportsCaption ? text : "",
         whatsappMsgId: messageId,
+        replyToWhatsappId: replyTo ?? null,
         sentByHuman: true,
         mediaUrl: url,
         mediaType,
@@ -1845,9 +1853,9 @@ async function sendManualMessageImpl(
       });
     }
   } else {
-    const { messageId } = await sendWhatsAppTextMessage({ phoneNumberId, accessToken, to, text });
+    const { messageId } = await sendWhatsAppTextMessage({ phoneNumberId, accessToken, to, text, replyTo });
     await prisma.message.create({
-      data: { conversationId, role: "AGENT", content: text, whatsappMsgId: messageId, sentByHuman: true },
+      data: { conversationId, role: "AGENT", content: text, whatsappMsgId: messageId, replyToWhatsappId: replyTo ?? null, sentByHuman: true },
     });
   }
   // Someone on the team answered: the chat no longer waits for a person.

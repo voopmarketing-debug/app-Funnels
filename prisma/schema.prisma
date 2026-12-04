@@ -434,6 +434,9 @@ model Message {
   role           MessageRole
   content        String      @db.Text
   whatsappMsgId  String?
+  // The WhatsApp id of the message this one quotes (a "reply to this message"
+  // like in WhatsApp). Resolved to the quoted text at render time.
+  replyToWhatsappId String?
   sentByHuman    Boolean     @default(false)
   createdAt      DateTime    @default(now())
 

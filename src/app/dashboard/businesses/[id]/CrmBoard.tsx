@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContact } from "@/lib/actions";
 import { stageStyle } from "@/lib/crmStages";
-import { contactInitial, contactLabel } from "@/lib/contactDisplay";
+import { contactLabel } from "@/lib/contactDisplay";
+import { ContactAvatar } from "@/components/ContactAvatar";
 import { previewText, useListTimeFormatter } from "./crm/crmDisplay";
 import type { PipelineOption } from "@/lib/crmPipelines";
 import { StagePicker } from "./StagePicker";
@@ -142,9 +143,7 @@ export function CrmBoard({
                       }`}
                     >
                       <div className="flex gap-2.5">
-                        <div className="fl-mono flex h-8 w-8 flex-none items-center justify-center rounded-full bg-surface-2 text-[12px] font-bold text-ink-muted">
-                          {contactInitial(c.customerName, c.customerPhone).slice(0, 2)}
-                        </div>
+                        <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline gap-2 pr-6">
                             <Link
