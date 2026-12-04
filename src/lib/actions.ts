@@ -22,6 +22,7 @@ import {
   sendWhatsAppMediaMessage,
   sendWhatsAppTemplateMessage,
   createWhatsAppTemplate,
+  editWhatsAppTemplate,
   deleteWhatsAppTemplate,
   fetchWhatsAppTemplateStatus,
   fetchWhatsAppDisplayNumber,
@@ -862,6 +863,82 @@ async function createMessageTemplateOrThrow(businessId: string, formData: FormDa
 
   revalidatePath(`/dashboard/businesses/${businessId}/templates`);
   return { name: finalName, requested: name };
+}
+
+/**
+ * "Editar y volver a enviar": corrects a template Meta REJECTED and sends it
+ * back to review (same name and language; Meta replaces its content). Only a
+ * rejected one: an approved template stays as it is, and one still in review
+ * cannot be touched until Meta answers.
+ */
+export async function resubmitMessageTemplate(
+  businessId: string,
+  templateId: string,
+  input: { bodyText: string; category?: "MARKETING" | "UTILITY" },
+): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Inicia sesión de nuevo");
+    await requireBusinessMembership(session.user.id, businessId);
+
+    const [business, template] = await Promise.all([
+      prisma.business.findUniqueOrThrow({ where: { id: businessId } }),
+      prisma.messageTemplate.findFirst({ where: { id: templateId, businessId } }),
+    ]);
+    if (!template) throw new Error("Esa plantilla ya no existe.");
+    if (template.status === "PENDING") throw new Error("Meta todavía la está revisando: espera su respuesta para poder editarla.");
+    if (template.status === "APPROVED") throw new Error("Una plantilla aprobada no se edita aquí: crea una nueva con el texto que quieres y espera su aprobación.");
+    if (!template.metaTemplateId) throw new Error("Esta plantilla no tiene identificador en Meta: elimínala y crea una nueva.");
+    if (!business.wabaAccessToken || !business.wabaId) throw new Error("Falta el WABA ID en las credenciales de WhatsApp de este negocio.");
+
+    const category = input.category === "UTILITY" ? "UTILITY" : input.category === "MARKETING" ? "MARKETING" : template.category === "UTILITY" ? "UTILITY" : "MARKETING";
+    const typedBody = input.bodyText.trim();
+    if (!typedBody) throw new Error("El texto de la plantilla es obligatorio.");
+    const converted = convertTags(typedBody);
+    const usesTags = converted.tags.length > 0;
+    if (usesTags && /\{\{\d+\}\}/.test(typedBody)) throw new Error("No mezcles etiquetas como [nombre del lead] con variables {{1}} en el mismo mensaje.");
+    const bodyText = usesTags ? converted.body : typedBody;
+    const variablesProblem = checkTemplateVariables(bodyText);
+    if (variablesProblem) throw new Error(variablesProblem);
+    const bodyExamples = usesTags ? converted.examples : [];
+    const examplesProblem = checkExamples(bodyText, bodyExamples);
+    if (examplesProblem) throw new Error(examplesProblem);
+
+    const buttons = (Array.isArray(template.buttons) ? template.buttons : []) as TemplateButton[];
+    const lint = lintTemplate({ bodyText: typedBody, category, buttons: buttons.flatMap((b) => (b.type === "URL" ? [{ text: b.text, url: b.url }] : [])) });
+    if (lint.errors.length > 0) throw new Error(lint.errors[0]);
+
+    const accessToken = decryptSecret(business.wabaAccessToken);
+    // Meta replaces every component, so the header image has to travel again.
+    let headerImageHandle: string | undefined;
+    if (template.headerImageUrl) {
+      const appId = process.env.META_APP_ID;
+      if (!appId) throw new Error("Falta configurar META_APP_ID en el servidor para reenviar la imagen del encabezado.");
+      const image = await fetch(template.headerImageUrl);
+      if (!image.ok) throw new Error("No se pudo leer la imagen del encabezado para reenviarla.");
+      const contentType = image.headers.get("content-type") ?? "image/jpeg";
+      headerImageHandle = (await uploadTemplateHeaderImage({ appId, accessToken, bytes: Buffer.from(await image.arrayBuffer()), contentType })).handle;
+    }
+
+    await editWhatsAppTemplate({
+      accessToken,
+      metaTemplateId: template.metaTemplateId,
+      category,
+      bodyText,
+      headerImageHandle,
+      buttons: buttons.length > 0 ? buttons : undefined,
+      bodyExamples: bodyExamples.length > 0 ? bodyExamples : undefined,
+    });
+    await prisma.messageTemplate.update({
+      where: { id: template.id },
+      data: { bodyText, category, variableTags: usesTags ? converted.tags : Prisma.DbNull, status: "PENDING", rejectionReason: null },
+    });
+    revalidatePath(`/dashboard/businesses/${businessId}/templates`);
+    return { ok: true, name: template.name };
+  } catch (err) {
+    console.error("resubmitMessageTemplate failed:", err instanceof Error ? err.message : err);
+    return { ok: false, error: friendlyTemplateError(err instanceof Error ? err.message : "No se pudo reenviar la plantilla") };
+  }
 }
 
 /** Re-checks a template's approval status with Meta — there's no status-update webhook wired up, so this is a manual refresh. */

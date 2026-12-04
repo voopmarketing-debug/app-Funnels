@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import {
   addPipelineStage,
   createMessageTemplate,
+  resubmitMessageTemplate,
   sendBroadcast,
   toggleAgentEnabled,
   updateAgent,
@@ -43,6 +44,11 @@ export async function executeProposal(kind: ProposeToolName, businessId: string,
       await toggleAgentEnabled(businessId, Boolean(p.enabled));
       return p.enabled ? "Listo: el agente de IA quedó encendido." : "Listo: el agente de IA quedó apagado.";
     case "propose_whatsapp_template": {
+      if (p.fixTemplateId) {
+        const fixed = await resubmitMessageTemplate(businessId, String(p.fixTemplateId), { bodyText: String(p.bodyText), category: p.category === "UTILITY" ? "UTILITY" : "MARKETING" });
+        if (!fixed.ok) throw new Error(fixed.error);
+        return `Listo: corregí «${fixed.name}» y volvió a revisión de Meta con el mismo nombre. Tarda desde minutos hasta 24 horas; míralo en Plantillas.`;
+      }
       const buttons = (p.buttons as { text: string; url: string }[] | undefined) ?? [];
       const res = await createMessageTemplate(
         businessId,

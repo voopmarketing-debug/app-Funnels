@@ -538,6 +538,40 @@ export async function createWhatsAppTemplate(params: {
 }
 
 /**
+ * Edits a template Meta already has (APPROVED, REJECTED or PAUSED) and sends it
+ * back to review. Meta replaces ALL its components with the ones sent, and does
+ * not allow a new name or language; a rejected template goes back to "PENDING".
+ */
+export async function editWhatsAppTemplate(params: {
+  accessToken: string;
+  metaTemplateId: string;
+  category?: TemplateCategory;
+  bodyText: string;
+  headerImageHandle?: string;
+  buttons?: TemplateButton[];
+  bodyExamples?: string[];
+}): Promise<{ status: string }> {
+  const { accessToken, metaTemplateId, category, bodyText, headerImageHandle, buttons, bodyExamples } = params;
+  const components: Record<string, unknown>[] = [];
+  if (headerImageHandle) components.push({ type: "HEADER", format: "IMAGE", example: { header_handle: [headerImageHandle] } });
+  components.push({ type: "BODY", text: bodyText, ...(bodyExamples && bodyExamples.length > 0 ? { example: { body_text: [bodyExamples] } } : {}) });
+  if (buttons && buttons.length > 0) components.push({ type: "BUTTONS", buttons: buttons.map(metaButton) });
+
+  const response = await fetch(`https://graph.facebook.com/${GRAPH_API_VERSION}/${metaTemplateId}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...(category ? { category } : {}), components }),
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    console.error("[templates] Meta rejected the edit:", response.status, body.slice(0, 600));
+    throw new Error(parseMetaErrorMessage(response.status, body));
+  }
+  // Meta answers {"success": true}; the review starts again.
+  return { status: "PENDING" };
+}
+
+/**
  * Deletes a template in Meta. With its id only that language version goes;
  * by name alone, every language of that name. A template Meta no longer has
  * counts as deleted.

@@ -111,13 +111,14 @@ const PROPOSE_TOOLS = {
   },
   propose_whatsapp_template: {
     description:
-      "Propone una plantilla de WhatsApp para enviar a aprobación de Meta. name: minúsculas y guiones bajos. Para personalizar usa etiquetas entre corchetes en el texto: [nombre del lead], [apellido], [fecha de la cita], [hora de la cita], [enlace de agenda], [nombre del negocio] (nunca {{1}}; no pueden ir al inicio ni al final del texto ni pegadas entre sí). La plataforma revisa la plantilla antes de enviarla a Meta y te devuelve el motivo si hay algo que Meta rechazaría: corrígelo y vuelve a proponerla. Máximo 2 botones de enlace.",
+      "Propone una plantilla de WhatsApp para enviar a aprobación de Meta. name: minúsculas y guiones bajos. Si una plantilla fue RECHAZADA, corrígela con fixTemplateId (el mismo nombre vuelve a revisión). Las plantillas APROBADAS no se editan: para otro texto crea una nueva. Para personalizar usa etiquetas entre corchetes en el texto: [nombre del lead], [apellido], [fecha de la cita], [hora de la cita], [enlace de agenda], [nombre del negocio] (nunca {{1}}; no pueden ir al inicio ni al final del texto ni pegadas entre sí). La plataforma revisa la plantilla antes de enviarla a Meta y te devuelve el motivo si hay algo que Meta rechazaría: corrígelo y vuelve a proponerla. Máximo 2 botones de enlace.",
     schema: z.object({
       businessId: BusinessId,
       name: z.string().min(3).max(60),
       category: z.enum(["MARKETING", "UTILITY"]),
       bodyText: z.string().min(10).max(1024),
       buttons: z.array(z.object({ text: z.string().min(1).max(25), url: z.string().url() })).max(2).optional(),
+      fixTemplateId: z.string().max(40).optional().describe("El id de una plantilla RECHAZADA por Meta (de list_templates) para corregirla y volver a enviarla con el mismo nombre. Con esto se ignoran el nombre y los botones: solo cambian el texto y la categoría."),
       explanation: Explanation,
     }),
   },
@@ -514,7 +515,28 @@ export async function buildProposal(name: ProposeToolName, input: unknown, busin
       return { ...base, preview: { title: on ? "Encender el agente de IA" : "Apagar el agente de IA", lines: [biz, { label: "Por qué", value: explanation }] } };
     }
     case "propose_whatsapp_template": {
-      const p = payload as { name: string; category: string; bodyText: string; buttons?: { text: string; url: string }[] };
+      const p = payload as { name: string; category: string; bodyText: string; buttons?: { text: string; url: string }[]; fixTemplateId?: string };
+      if (p.fixTemplateId) {
+        const old = await prisma.messageTemplate.findFirst({ where: { id: p.fixTemplateId, businessId }, select: { name: true, status: true, buttons: true } });
+        if (!old) throw new ToolInputError("Esa plantilla no existe en este negocio. Míralas con list_templates.");
+        if (old.status !== "REJECTED") throw new ToolInputError(old.status === "PENDING" ? `La plantilla «${old.name}» todavía está en revisión: Meta no deja editarla hasta que responda.` : `La plantilla «${old.name}» está aprobada y no se edita: crea una nueva (sin fixTemplateId) con el texto que quieres.`);
+        const oldButtons = (Array.isArray(old.buttons) ? old.buttons : []) as { type?: string; text: string; url?: string }[];
+        const fixLint = lintTemplate({ bodyText: p.bodyText, category: p.category === "UTILITY" ? "UTILITY" : "MARKETING", buttons: oldButtons.flatMap((b) => (b.type === "URL" && b.url ? [{ text: b.text, url: b.url }] : [])) });
+        const fixBlocking = [...fixLint.errors, ...fixLint.promo];
+        if (fixBlocking.length > 0) throw new ToolInputError(`Meta rechazaría esta plantilla. Corrige y vuelve a proponerla: ${fixBlocking.join(" ")}`);
+        base.payload.name = old.name;
+        return {
+          ...base,
+          preview: {
+            title: `Corregir y volver a enviar la plantilla «${old.name}» a Meta`,
+            applyLabel: "Reenviar a Meta",
+            editableBody: true,
+            danger: "Va otra vez a revisión de Meta con el mismo nombre, y mientras la revisan no se puede usar ni editar. Revisa bien el texto.",
+            lines: [biz, { label: "Nombre", value: old.name }, { label: "Categoría", value: p.category === "UTILITY" ? "Utilidad" : "Marketing" }, ...fixLint.warnings.map((w) => ({ label: "Ojo", value: w })), { label: "Por qué", value: explanation }],
+            body: p.bodyText,
+          },
+        };
+      }
       const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/(^_|_$)+/g, "");
       if (!slug) throw new ToolInputError("El nombre de la plantilla necesita letras o números");
       base.payload.name = slug;

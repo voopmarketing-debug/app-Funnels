@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useRef, useState, useTransition } from "react";
-import { deleteMessageTemplate, refreshTemplateStatus } from "@/lib/actions";
+import { deleteMessageTemplate, refreshTemplateStatus, resubmitMessageTemplate } from "@/lib/actions";
+import { lintTemplate } from "@/lib/templateLint";
 import { askConfirm } from "@/components/ConfirmHost";
 import type { TemplateButton } from "@/lib/templateButtons";
-import { bodyWithExamples, type TagKey } from "@/lib/templateTags";
+import { bodyWithExamples, bodyWithTags, type TagKey } from "@/lib/templateTags";
 import { NewTemplateForm, TemplateMessagePreview } from "./TemplateForm";
 
 type Template = {
@@ -30,7 +31,7 @@ const STATUS_STYLE: Record<Template["status"], string> = {
 const STATUS_HINT: Record<Template["status"], string> = {
   PENDING: "Meta la está revisando: suele tardar entre unos minutos y 1 o 2 días. Pulsa «Revisar estado» para ver si ya cambió.",
   APPROVED: "Aprobada: ya puedes usarla en una difusión.",
-  REJECTED: "Meta no la aprobó. Crea otra corrigiendo el motivo de abajo; esta se puede eliminar.",
+  REJECTED: "Meta no la aprobó. Corrige el motivo de abajo con «Editar y volver a enviar»: va a revisión otra vez con el mismo nombre.",
 };
 
 const STATUS_LABEL: Record<Template["status"], string> = {
@@ -297,9 +298,91 @@ function TemplateDetail({ businessId, template, canDelete, onClose }: { business
             )}
           </div>
           {deleteError && <p className="text-sm text-error">{deleteError}</p>}
+          {template.status === "REJECTED" && <ResubmitForm businessId={businessId} template={template} onDone={onClose} />}
         </div>
         <TemplateMessagePreview headerImageUrl={template.headerImageUrl} bodyText={bodyWithExamples(template.bodyText, template.variableTags)} buttons={template.buttons} />
       </div>
     </div>
+  );
+}
+
+/** "Editar y volver a enviar": a rejected template is corrected here and goes back to Meta's review, same name. */
+function ResubmitForm({ businessId, template, onDone }: { businessId: string; template: Template; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(() => bodyWithTags(template.bodyText, template.variableTags));
+  const [category, setCategory] = useState<"MARKETING" | "UTILITY">(template.category === "UTILITY" ? "UTILITY" : "MARKETING");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const lint = useMemo(
+    () => lintTemplate({ bodyText: text, category, buttons: template.buttons.flatMap((b) => (b.type === "URL" ? [{ text: b.text, url: b.url }] : [])) }),
+    [text, category, template.buttons],
+  );
+  const blocking = [...lint.errors, ...lint.promo];
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
+        Editar y volver a enviar
+      </button>
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        startTransition(async () => {
+          const res = await resubmitMessageTemplate(businessId, template.id, { bodyText: text, category });
+          if (!res.ok) return setError(res.error);
+          onDone();
+        });
+      }}
+      className="space-y-3 rounded-xl border border-border p-3"
+    >
+      <div className="space-y-1">
+        <label htmlFor={`resubmit-${template.id}`} className="text-xs font-semibold text-ink-muted">
+          Texto corregido
+        </label>
+        <textarea id={`resubmit-${template.id}`} value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={1024} className="w-full resize-y rounded-xl border border-border bg-background p-2.5 text-sm text-ink outline-none focus:border-accent" />
+        <p className="text-right text-[11px] text-ink-faint">{text.length} / 1.024</p>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={`resubmit-cat-${template.id}`} className="text-xs font-semibold text-ink-muted">
+          Categoría
+        </label>
+        <select id={`resubmit-cat-${template.id}`} value={category} onChange={(e) => setCategory(e.target.value as "MARKETING" | "UTILITY")} className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent">
+          <option value="UTILITY">Utilidad: avisa de algo que el cliente ya hizo (cita, pedido, pago)</option>
+          <option value="MARKETING">Marketing: promociones, novedades, seguimientos</option>
+        </select>
+      </div>
+      {(blocking.length > 0 || lint.warnings.length > 0) && (
+        <ul className="space-y-1 text-xs">
+          {blocking.map((m, i) => (
+            <li key={`e${i}`} className="text-error">
+              ✗ {m}
+            </li>
+          ))}
+          {lint.warnings.map((m, i) => (
+            <li key={`w${i}`} className="text-ink-muted">
+              ⚠ {m}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-ink-muted">Va otra vez a revisión de Meta con el mismo nombre, y mientras la revisan no se puede usar ni editar.</p>
+      {error && (
+        <p role="alert" className="text-sm text-error">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" disabled={pending || blocking.length > 0 || text.trim().length < 10} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50">
+          {pending ? "Enviando…" : "Volver a enviar a Meta"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink">
+          Cancelar
+        </button>
+      </div>
+    </form>
   );
 }
