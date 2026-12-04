@@ -143,11 +143,10 @@ export function ConversationThread({
   messages: ThreadMessage[];
   templates: { id: string; name: string; bodyText: string }[];
   windowOpen: boolean;
-  // Set only by the CRM split view (see ConversationSplitView.tsx), whose
-  // narrow-screen layout shows either the conversation list or this thread,
-  // never both — this link is how you get back to the list on mobile. Left
-  // unset on the standalone /conversations/[conversationId] page, which has
-  // its own breadcrumb already.
+  // The ‹ on a phone that goes back to the conversation list: the split view
+  // (ConversationSplitView.tsx) shows either the list or the thread, and the
+  // standalone /conversations/[conversationId] page (opened from a
+  // notification) has no other way back.
   mobileBackHref?: string;
 }) {
   const businessInitial = businessName.trim()[0]?.toUpperCase() ?? "F";

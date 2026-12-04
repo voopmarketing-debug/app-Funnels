@@ -77,6 +77,7 @@ export default async function ConversationPage({
           messages={conversation.messages}
           templates={approvedTemplates}
           windowOpen={isReplyWindowOpen(conversation.messages)}
+          mobileBackHref={`/dashboard/businesses/${id}/conversaciones`}
         />
       </div>
       {/* Desktop-only third column: on a phone the chat takes the whole screen. */}
