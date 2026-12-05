@@ -58,9 +58,14 @@ export function SaveTemplateDialog({ businessId, websiteId, defaultName, onClose
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onPointerDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div role="dialog" aria-modal="true" aria-label="Guardar como plantilla" className="fl-card-hero w-full max-w-sm space-y-3 p-5">
-        <h2 className="flex items-center gap-2 text-base font-bold text-ink">
-          <DocIcon className="h-4 w-4" />Guardar como plantilla
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink">
+            <DocIcon className="h-4 w-4" />Guardar como plantilla
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar" className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink">
+            ✕
+          </button>
+        </div>
         <input
           autoFocus
           type="text"

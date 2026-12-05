@@ -32,6 +32,10 @@ export const RecipeInputSchema = z.discriminatedUnion("kind", [
     stageId: z.string().min(1).max(40),
     messages: z.array(Message).min(1).max(MAX_STAGE_MESSAGES),
     stopOnReply: z.boolean(),
+    /** Stop when the contact books an appointment (what the follow-up was after). */
+    stopOnAppointment: z.boolean().optional(),
+    /** Stop when the contact gets this tag (for example «Compró»). */
+    stopTag: z.string().trim().max(40).nullish(),
     quietHours: z.boolean(),
     moveToStageId: z.string().min(1).max(40).nullish(),
   }),
@@ -83,7 +87,13 @@ function stageSequence(input: Extract<RecipeInput, { kind: "stage_sequence" }>):
         id: check,
         type: "condition",
         match: "all",
-        rules: [{ field: "stage", op: "is", value: input.stageId }, ...(input.stopOnReply ? [{ field: "replied" as const, op: "no" as const }] : [])],
+        // Before each send: still in the stage, and none of the "got what they wanted" exits has happened.
+        rules: [
+          { field: "stage", op: "is", value: input.stageId },
+          ...(input.stopOnReply ? [{ field: "replied" as const, op: "no" as const }] : []),
+          ...(input.stopOnAppointment ? [{ field: "appointment" as const, op: "missing" as const }] : []),
+          ...(input.stopTag?.trim() ? [{ field: "tag" as const, op: "has_not" as const, value: input.stopTag.trim() }] : []),
+        ],
         yes: send,
         no: "end",
       };

@@ -49,6 +49,23 @@ describe("buildRecipe", () => {
     expect(definition.steps.send_1).toMatchObject({ type: "message", asTemplate: true, templateId: "t2", next: "move" });
   });
 
+  it("each send also checks the exits: appointment booked and a tag", () => {
+    const { definition } = buildRecipe({ ...follow, stopOnAppointment: true, stopTag: " Compró " });
+    expect(definition.steps.check_0).toMatchObject({
+      type: "condition",
+      rules: [
+        { field: "stage", op: "is", value: "st1" },
+        { field: "replied", op: "no" },
+        { field: "appointment", op: "missing" },
+        { field: "tag", op: "has_not", value: "Compró" },
+      ],
+      no: "end",
+    });
+    expect(checkFlow(definition).ok).toBe(true);
+    // Without them it checks only the stage and the reply, as before.
+    expect((buildRecipe(follow).definition.steps.check_0 as { rules: unknown[] }).rules).toHaveLength(2);
+  });
+
   it("a first message with no wait goes out straight away", () => {
     const built = buildRecipe({ ...follow, messages: [msg("t1", 0), msg("t2", 3)], moveToStageId: null });
     expect(built.definition.start).toBe("send_0");
