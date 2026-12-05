@@ -18,6 +18,8 @@ import { ASSISTANT_BUDGET_MESSAGE, assistantBudgetState } from "@/lib/assistantB
 import { isAgencyAdmin } from "@/lib/authz";
 import { z } from "zod";
 import { applyFlowOps, FlowOpSchema } from "./flowOps";
+import { normalizePhone } from "@/lib/phone";
+import { startTestRun } from "./engine";
 import { DRAFT_SYSTEM_PROMPT, DraftSchema, draftToFlow } from "./flowDraft";
 
 // Creating, saving, switching on, copying and deleting flows. A flow sends
@@ -341,4 +343,25 @@ export async function createFlowFromDraft(businessId: string, raw: unknown): Pro
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id, name: built.name };
+}
+
+const TESTS_PER_HOUR = 10;
+
+/** Sends the flow, for real, to one phone number so the person can live it (see startTestRun). */
+export async function testFlowOnPhone(businessId: string, automationId: string, phone: string): Promise<Result<{ sent: number; waitingReply: boolean }>> {
+  const allowed = await guard(businessId, { active: true });
+  if (!allowed.ok) return allowed;
+  const number = normalizePhone(String(phone ?? ""));
+  if (!number) return { ok: false, error: "Escribe un número de WhatsApp válido, con el código del país si no es de Colombia." };
+  const limitKey = `flow-test:${businessId}`;
+  if (await isRateLimited(limitKey, TESTS_PER_HOUR, 60 * 60 * 1000)) return { ok: false, error: `Llegaste al límite de ${TESTS_PER_HOUR} pruebas por hora. Inténtalo más tarde.` };
+  await recordRateLimitEvent(limitKey);
+  try {
+    const res = await startTestRun({ businessId, automationId, phone: number });
+    revalidatePath(path(businessId));
+    return res;
+  } catch (err) {
+    console.error("[flow test] failed:", err instanceof Error ? err.message.slice(0, 200) : "unknown");
+    return { ok: false, error: "No se pudo enviar la prueba. Inténtalo de nuevo." };
+  }
 }

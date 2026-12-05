@@ -258,7 +258,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           onRedo={redo}
         />
 
-        {testing && <FlowSimulator flow={flow} triggers={triggers} data={data} onClose={() => setTesting(false)} />}
+        {testing && <FlowSimulator flow={flow} triggers={triggers} data={data} onClose={() => setTesting(false)} businessId={businessId} automationId={automationId} dirty={dirty} canSend={canEdit && whatsappConnected} />}
 
         {panel && (
           <aside aria-label={panel === "trigger" ? "Disparadores" : "Editar el paso"} className="absolute inset-y-0 right-0 z-10 flex w-full flex-col border-l border-border bg-surface shadow-2xl sm:w-[400px]">

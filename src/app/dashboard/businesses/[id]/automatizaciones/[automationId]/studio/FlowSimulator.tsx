@@ -6,13 +6,17 @@ import { resumeAfterPause, resumeAfterReply, startFlow, type FlowIo, type RunOut
 import type { LeadView } from "@/lib/automations/text";
 import { STEP_META } from "../../stepMeta";
 import type { EditorData } from "../StepForm";
+import { testFlowOnPhone } from "@/lib/automations/automationActions";
 
 // "Probar este flujo": runs the flow in the browser with a made-up contact, so
 // a person sees what their customer would see before switching it on. Nothing
 // is sent anywhere; waits can be skipped, and the replies are typed or tapped
 // here. It uses the same interpreter as the real thing, with a fake channel.
 
-type Item = { id: number; who: "bot" | "customer" | "system"; text: string };
+type Choice = { id: string; title: string; description?: string };
+// What WhatsApp draws under a message: reply buttons, or one button that opens a menu.
+type Choices = { kind: "buttons"; options: Choice[] } | { kind: "list"; menuText: string; options: Choice[] };
+type Item = { id: number; who: "bot" | "customer" | "system"; text: string; choices?: Choices };
 type Pending =
   | { kind: "reply"; stepId: string; choices: { id: string; title: string }[] }
   | { kind: "time"; stepId: string; resumeAt: Date }
@@ -28,7 +32,51 @@ function describeWait(flow: Flow, stepId: string, resumeAt: Date, now: Date): st
   return `Espera ${minutes} min`;
 }
 
-export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; triggers: Trigger[]; data: EditorData; onClose: () => void }) {
+// The real thing: sends the saved flow to a phone number, and what that phone
+// answers goes on through the normal path.
+function RealTest({ businessId, automationId, dirty, canSend }: { businessId: string; automationId: string; dirty: boolean; canSend: boolean }) {
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  async function send() {
+    setBusy(true);
+    setResult(null);
+    try {
+      const res = await testFlowOnPhone(businessId, automationId, phone);
+      setResult(
+        res.ok
+          ? { tone: "ok", text: res.sent > 0 ? `Listo: te enviamos ${res.sent} mensaje${res.sent === 1 ? "" : "s"}. ${res.waitingReply ? "Respóndele desde ese teléfono para seguir el flujo." : "El flujo terminó."}` : "El flujo empezó pero no envió ningún mensaje todavía." }
+          : { tone: "error", text: res.error },
+      );
+    } catch {
+      setResult({ tone: "error", text: "No se pudo enviar la prueba. Inténtalo de nuevo." });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <p className="text-sm font-bold text-ink">Probar de verdad en tu WhatsApp</p>
+      <p className="text-xs text-ink-muted">Envía el flujo guardado a un número real y síguelo desde tu teléfono. Funciona aunque el flujo esté apagado.</p>
+      <label className="block space-y-1 text-xs font-semibold text-ink-muted">
+        Tu número de WhatsApp
+        <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" maxLength={20} className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none focus:border-accent" />
+      </label>
+      {dirty && <p className="text-xs text-[#b97800]">Tienes cambios sin guardar: se prueba la última versión guardada. Guarda primero para probar lo nuevo.</p>}
+      <button type="button" onClick={send} disabled={busy || !canSend || phone.trim().length < 7} className="w-full rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent hover:text-accent-ink disabled:opacity-50">
+        {busy ? "Enviando…" : "Enviarme la prueba"}
+      </button>
+      {!canSend && <p className="text-xs text-ink-muted">Conecta tu WhatsApp para poder probar de verdad.</p>}
+      {result && (
+        <p role="status" className={`rounded-lg border px-3 py-2 text-xs ${result.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#d03b3b]/40 bg-[#d03b3b]/10 text-ink"}`}>
+          {result.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function FlowSimulator({ flow, triggers, data, onClose, businessId, automationId, dirty, canSend }: { flow: Flow; triggers: Trigger[]; data: EditorData; onClose: () => void; businessId: string; automationId: string; dirty: boolean; canSend: boolean }) {
   const [name, setName] = useState("Ana");
   const [firstMessage, setFirstMessage] = useState(() => {
     const t = triggers.find((x) => x.type === "message");
@@ -42,6 +90,7 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
   const [text, setText] = useState("");
   const [repliedMeanwhile, setRepliedMeanwhile] = useState(false);
   const [path, setPath] = useState<string[]>([]);
+  const [menu, setMenu] = useState<{ title: string; options: Choice[] } | null>(null);
 
   const lead = useRef<LeadView | null>(null);
   const vars = useRef<Vars>({});
@@ -49,8 +98,10 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
   const counter = useRef(0);
 
   const valid = checkFlow(flow);
+  // Only the latest message with options can still be answered by tapping.
+  const lastChoiceId = [...items].reverse().find((i) => i.choices)?.id;
 
-  const push = (who: Item["who"], line: string) => setItems((all) => [...all, { id: ++counter.current, who, text: line }]);
+  const push = (who: Item["who"], line: string, choices?: Choices) => setItems((all) => [...all, { id: ++counter.current, who, text: line, choices }]);
 
   function makeIo(): FlowIo {
     const l = lead.current as LeadView;
@@ -58,8 +109,8 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
       lead: () => l,
       now: () => new Date(clock.current),
       sendText: async (t, opts) => push("bot", opts.asTemplate ? `📨 Plantilla: ${t}` : t),
-      sendButtons: async (t, buttons) => push("bot", `${t}\n${buttons.map((b) => `▫ ${b.title}`).join("\n")}`),
-      sendList: async (t, _b, rows) => push("bot", `${t}\n${rows.map((r) => `▫ ${r.title}`).join("\n")}`),
+      sendButtons: async (t, buttons) => push("bot", t, { kind: "buttons", options: buttons.map((b) => ({ id: b.id, title: b.title })) }),
+      sendList: async (t, menuText, rows) => push("bot", t, { kind: "list", menuText, options: rows.map((r) => ({ id: r.id, title: r.title, description: r.description })) }),
       react: async (emoji) => push("system", `Reacciona con ${emoji}`),
       addNote: async (t) => push("system", `Nota interna: ${t}`),
       notifyTeam: async (t) => push("system", `Aviso a tu equipo: ${t}`),
@@ -130,6 +181,7 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
   async function reply(t: string, replyId?: string) {
     if (pending?.kind !== "reply" || !valid.ok || !lead.current) return;
     const stepId = pending.stepId;
+    setMenu(null);
     push("customer", t);
     lead.current.lastText = t;
     lead.current.repliedSinceStart = true;
@@ -193,6 +245,7 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
           <button type="button" onClick={begin} className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
             Empezar la prueba
           </button>
+          <RealTest businessId={businessId} automationId={automationId} dirty={dirty} canSend={canSend} />
         </div>
       ) : (
         <>
@@ -203,8 +256,29 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
                   {m.text}
                 </p>
               ) : (
-                <div key={m.id} className={`flex ${m.who === "customer" ? "justify-end" : "justify-start"}`}>
+                <div key={m.id} className={`flex flex-col gap-1 ${m.who === "customer" ? "items-end" : "items-start"}`}>
                   <p className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 text-sm ${m.who === "customer" ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink"}`}>{m.text}</p>
+                  {m.choices && (
+                    // Like WhatsApp: reply buttons sit under the message; a list shows one button that opens the menu.
+                    <div className="flex w-full max-w-[85%] flex-col gap-1">
+                      {m.choices.kind === "buttons" ? (
+                        m.choices.options.map((c) => (
+                          <button key={c.id} type="button" disabled={!(pending?.kind === "reply" && m.id === lastChoiceId)} onClick={() => void reply(c.title, c.id)} className="rounded-xl border border-border bg-surface px-3 py-2 text-center text-sm font-semibold text-accent transition hover:border-accent disabled:cursor-default disabled:opacity-60 disabled:hover:border-border">
+                            {c.title}
+                          </button>
+                        ))
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!(pending?.kind === "reply" && m.id === lastChoiceId)}
+                          onClick={() => setMenu({ title: m.text, options: (m.choices as Choices).options })}
+                          className="rounded-xl border border-border bg-surface px-3 py-2 text-center text-sm font-semibold text-accent transition hover:border-accent disabled:cursor-default disabled:opacity-60 disabled:hover:border-border"
+                        >
+                          ☰ {m.choices.menuText || "Ver opciones"}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ),
             )}
@@ -217,15 +291,6 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
           <div className="flex-none space-y-2 border-t border-border p-3">
             {pending?.kind === "reply" && (
               <>
-                {pending.choices.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {pending.choices.map((c) => (
-                      <button key={c.id} type="button" onClick={() => reply(c.title, c.id)} className="rounded-full border border-accent px-3 py-1 text-xs font-semibold text-accent transition hover:bg-accent hover:text-accent-ink">
-                        {c.title}
-                      </button>
-                    ))}
-                  </div>
-                )}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -257,6 +322,28 @@ export function FlowSimulator({ flow, triggers, data, onClose }: { flow: Flow; t
             </button>
           </div>
         </>
+      )}
+      {menu && (
+        <div className="absolute inset-0 z-20 flex flex-col justify-end bg-black/40" onClick={() => setMenu(null)}>
+          <div role="dialog" aria-label="Opciones" onClick={(e) => e.stopPropagation()} className="max-h-[70%] overflow-y-auto rounded-t-2xl border-t border-border bg-surface p-3 shadow-2xl">
+            <div className="mb-2 flex items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-sm font-bold text-ink">Elige una opción</p>
+              <button type="button" onClick={() => setMenu(null)} aria-label="Cerrar el menú" className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted hover:bg-surface-2 hover:text-ink">
+                ✕
+              </button>
+            </div>
+            <ul className="divide-y divide-border">
+              {menu.options.map((o) => (
+                <li key={o.id}>
+                  <button type="button" onClick={() => void reply(o.title, o.id)} className="w-full px-2 py-2.5 text-left transition hover:bg-surface-2">
+                    <span className="block text-sm font-semibold text-ink">{o.title}</span>
+                    {o.description && <span className="block text-xs text-ink-muted">{o.description}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </aside>
   );

@@ -5,7 +5,7 @@ import { isSubscriptionActive } from "@/lib/subscription";
 import { contactLabel } from "@/lib/contactDisplay";
 import { checkFlow, checkTriggers } from "./flow";
 import { resumeAfterPause, resumeAfterReply, startFlow, type Reply, type RunOutcome, type Vars } from "./interpreter";
-import { createFlowIo, type IoState } from "./io";
+import { WINDOW_CLOSED_ERROR, createFlowIo, type IoState } from "./io";
 import { matchesTrigger, type FlowEvent } from "./text";
 
 // Starts flows when something happens, saves where each conversation is in its
@@ -292,4 +292,46 @@ export async function maybeRunDueAutomations(): Promise<void> {
   if (Date.now() - lastOpportunisticRun < 60_000) return;
   lastOpportunisticRun = Date.now();
   await runDueAutomations({ limit: 10 });
+}
+
+
+export type TestRunResult = { ok: true; sent: number; waitingReply: boolean } | { ok: false; error: string };
+
+/**
+ * "Probar de verdad": runs a flow for real against one phone number, from its
+ * first step, whether the flow is switched on or not. Whatever that number
+ * answers goes on through the normal path (a waiting flow picks the answer up),
+ * so the person lives exactly what a customer would. The chat it creates is a
+ * normal contact named "Prueba" that the person can delete.
+ */
+export async function startTestRun(args: { businessId: string; automationId: string; phone: string }): Promise<TestRunResult> {
+  const business = await loadBusiness(args.businessId);
+  if (!business) return { ok: false, error: "Conecta tu WhatsApp y mantén la cuenta al día para poder probar." };
+  const automation = await prisma.automation.findFirst({ where: { id: args.automationId, businessId: args.businessId } });
+  if (!automation) return { ok: false, error: "Ese flujo ya no existe." };
+  if (automation.background) return { ok: false, error: "Este flujo espera por tiempo (recordatorios y seguimientos). Pruébalo con «Empezar la prueba» de arriba, que deja pasar el tiempo sin enviar nada." };
+
+  const firstStage = await prisma.pipelineStage.findFirst({ where: { businessId: business.id, pipeline: { isDefault: true } }, orderBy: { position: "asc" } });
+  if (!firstStage) return { ok: false, error: "Este negocio no tiene un embudo configurado." };
+  const conversation = await prisma.conversation.upsert({
+    where: { businessId_customerPhone: { businessId: business.id, customerPhone: args.phone } },
+    update: {},
+    create: { businessId: business.id, customerPhone: args.phone, customerName: "Prueba", stageId: firstStage.id },
+  });
+  // A new test starts clean: whatever this chat was in the middle of stops.
+  await prisma.automationRun.updateMany({
+    where: { conversationId: conversation.id, status: { in: ACTIVE }, automation: { background: false } },
+    data: { status: "STOPPED", lastError: "Empezó una prueba.", finishedAt: new Date() },
+  });
+
+  const launched = await launch(automation, business, conversation.id, "Hola");
+  if (!launched) return { ok: false, error: "El flujo está incompleto: revisa los pasos marcados con ⚠." };
+  if (launched.outcome.status === "FAILED") {
+    const error = launched.outcome.error;
+    if (error.includes("24 horas") || error === WINDOW_CLOSED_ERROR) {
+      return { ok: false, error: "Ese número no le ha escrito a tu WhatsApp del negocio en las últimas 24 horas, y WhatsApp solo deja escribirle antes con una plantilla. Desde ese teléfono escribe «hola» a tu WhatsApp del negocio y vuelve a pulsar «Enviarme la prueba»." };
+    }
+    return { ok: false, error: `El flujo se detuvo: ${error}` };
+  }
+  return { ok: true, sent: launched.state.sent, waitingReply: launched.outcome.status === "WAITING_REPLY" };
 }
