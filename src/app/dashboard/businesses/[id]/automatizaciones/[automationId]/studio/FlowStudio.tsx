@@ -11,6 +11,8 @@ import { StepIcon } from "../../StepIcon";
 import { STEP_META } from "../../stepMeta";
 import { StepForm, inputClass, type EditorData } from "../StepForm";
 import { TriggerPanel, triggerNote } from "../TriggerPanel";
+import { fillFlowWithBusinessData } from "@/lib/automations/automationActions";
+import { hasHoles } from "@/lib/automations/businessFacts";
 import { StudioCanvas } from "./StudioCanvas";
 import { FlowSimulator } from "./FlowSimulator";
 
@@ -165,6 +167,22 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
     } else turn();
   }
 
+  // «(escribe aquí …)» holes the business's own data can fill (agent instructions, catalog, agenda).
+  const [filling, setFilling] = useState(false);
+  async function fillHoles() {
+    setFilling(true);
+    try {
+      const res = await fillFlowWithBusinessData(businessId, flow);
+      if (!res.ok) return show("error", res.error);
+      commit(res.flow);
+      show("ok", res.filled === 0 ? "No encontré esos datos en tu agente, catálogo ni agenda. Escríbelos a mano." : `Rellené ${res.filled} texto${res.filled === 1 ? "" : "s"} con los datos de tu negocio.${res.left > 0 ? ` Quedan ${res.left} por escribir a mano.` : ""} Revisa cómo quedaron y guarda.`);
+    } catch {
+      show("error", "No se pudo rellenar ahora. Inténtalo de nuevo.");
+    } finally {
+      setFilling(false);
+    }
+  }
+
   async function close() {
     if (dirty && !(await askConfirm({ title: "Salir sin guardar", message: "Tienes cambios sin guardar. Si sales ahora, se pierden.", confirmLabel: "Salir sin guardar", tone: "danger" }))) return;
     router.push(backHref);
@@ -225,6 +243,14 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
 
       <div aria-live="polite" className="flex-none empty:hidden">
         {message && <p className={`border-b px-4 py-2 text-sm ${message.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#d03b3b]/40 bg-[#d03b3b]/10 text-ink"}`}>{message.text}</p>}
+        {canEdit && hasHoles(flow) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">
+            <span>Hay textos que dicen «(escribe aquí …)».</span>
+            <button type="button" onClick={fillHoles} disabled={filling} className="font-semibold text-accent underline disabled:opacity-50">
+              {filling ? "Buscando tus datos…" : "Rellenar con los datos de mi negocio"}
+            </button>
+          </div>
+        )}
         {!message && !canEdit && <p className="border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">No tienes permiso para cambiar flujos: puedes verlo, pero no modificarlo. Pídeselo al dueño del negocio.</p>}
         {!message && canEdit && !whatsappConnected && <p className="border-b border-[#fab219]/50 bg-[#fab219]/10 px-4 py-2 text-sm text-ink">Para encender un flujo primero conecta tu WhatsApp en la página del negocio.</p>}
         {!message && canEdit && whatsappConnected && problems.length > 0 && !enabled && (

@@ -19,6 +19,8 @@ import { isAgencyAdmin } from "@/lib/authz";
 import { z } from "zod";
 import { applyFlowOps, FlowOpSchema } from "./flowOps";
 import { normalizePhone } from "@/lib/phone";
+import { autoFillFlow, loadBusinessFacts } from "./businessFactsServer";
+import { fillFlowHoles, hasHoles } from "./businessFacts";
 import { startTestRun } from "./engine";
 import { DRAFT_SYSTEM_PROMPT, DraftSchema, draftToFlow } from "./flowDraft";
 
@@ -231,8 +233,10 @@ export async function createFlowFromLibrary(businessId: string, key: string): Pr
   const item = libraryFlow(key);
   if (!item) return { ok: false, error: "Ese flujo ya no está disponible." };
   if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  // The holes («escribe aquí tus precios») are filled with what the business already has, when it has it.
+  const flow = await autoFillFlow(businessId, item.flow);
   const created = await prisma.automation.create({
-    data: { businessId, name: item.title, enabled: false, triggers: item.triggers as unknown as Prisma.InputJsonValue, definition: item.flow as unknown as Prisma.InputJsonValue },
+    data: { businessId, name: item.title, enabled: false, triggers: item.triggers as unknown as Prisma.InputJsonValue, definition: flow as unknown as Prisma.InputJsonValue },
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id };
@@ -281,8 +285,9 @@ export async function draftFlowFromDescription(businessId: string, description: 
 
   const built = draftToFlow(draft);
   if (!built.ok) return { ok: false, error: draft.unsupported?.trim() ? built.error : "No me salió un flujo válido con esa descripción. Prueba con más detalle o elige uno de los listos." };
+  const filledFlow = await autoFillFlow(businessId, built.flow);
   const created = await prisma.automation.create({
-    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: built.flow as unknown as Prisma.InputJsonValue },
+    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: filledFlow as unknown as Prisma.InputJsonValue },
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id, summary: built.summary };
@@ -338,8 +343,9 @@ export async function createFlowFromDraft(businessId: string, raw: unknown): Pro
   const built = draftToFlow(parsed.data);
   if (!built.ok) return { ok: false, error: built.error };
   if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const filledFlow = await autoFillFlow(businessId, built.flow);
   const created = await prisma.automation.create({
-    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: built.flow as unknown as Prisma.InputJsonValue },
+    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: filledFlow as unknown as Prisma.InputJsonValue },
   });
   revalidatePath(path(businessId));
   return { ok: true, id: created.id, name: built.name };
@@ -364,4 +370,25 @@ export async function testFlowOnPhone(businessId: string, automationId: string, 
     console.error("[flow test] failed:", err instanceof Error ? err.message.slice(0, 200) : "unknown");
     return { ok: false, error: "No se pudo enviar la prueba. Inténtalo de nuevo." };
   }
+}
+
+const FILLS_PER_DAY = 20;
+
+/** The editor's «Rellenar con los datos de mi negocio»: fills the holes of the flow on screen (saved or not); the person reviews and saves. */
+export async function fillFlowWithBusinessData(businessId: string, rawFlow: unknown): Promise<Result<{ flow: Flow; filled: number; left: number }>> {
+  const allowed = await guard(businessId, { active: true });
+  if (!allowed.ok) return allowed;
+  const checked = checkFlow(rawFlow);
+  if (!checked.ok) return { ok: false, error: "Completa los pasos marcados con ⚠ y vuelve a intentarlo." };
+  if (!hasHoles(checked.flow)) return { ok: false, error: "Este flujo ya no tiene textos «(escribe aquí …)» por llenar." };
+  const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { planTier: true } });
+  if (!(await isAgencyAdmin(allowed.userId)) && (await assistantBudgetState(businessId, business.planTier)).exceeded) return { ok: false, error: ASSISTANT_BUDGET_MESSAGE };
+  const limitKey = `flow-fill:${businessId}`;
+  if (await isRateLimited(limitKey, FILLS_PER_DAY, DAY_MS)) return { ok: false, error: "Llegaste al límite de hoy. Inténtalo mañana o escribe los datos a mano." };
+  await recordRateLimitEvent(limitKey);
+  const facts = await loadBusinessFacts(businessId);
+  if (!facts) return { ok: false, error: "No encontré datos de tu negocio para usar. Escribe tus precios, horario y dirección en las instrucciones de tu agente, en el catálogo o en la agenda, y vuelve a intentarlo." };
+  // The flow as sent (with its positions on the canvas), already checked above.
+  const result = fillFlowHoles(rawFlow as Flow, facts);
+  return { ok: true, flow: result.flow, filled: result.filled, left: result.left };
 }

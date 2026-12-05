@@ -25,6 +25,21 @@ type Pending =
 const DAY = 86_400_000;
 const unitText = (n: number, unit: string) => `${n} ${unit === "minutes" ? "min" : unit === "hours" ? "h" : n === 1 ? "día" : "días"}`;
 
+/** Two days from now at 10:00, in the browser's own time, as a datetime-local value. */
+function defaultAppointment(): string {
+  const d = new Date(new Date().getTime() + 2 * DAY);
+  d.setHours(10, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** "martes 8 de diciembre, 10:00 a. m." */
+function appointmentLabel(value: string): string {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true }).format(d);
+}
+
 function describeWait(flow: Flow, stepId: string, resumeAt: Date, now: Date): string {
   const step = flow.steps[stepId];
   if (step?.type === "pause") return step.anchor === "appointment" ? `Espera hasta ${unitText(step.amount, step.unit)} antes de la cita` : `Espera ${unitText(step.amount, step.unit)}`;
@@ -83,7 +98,8 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
     return t && t.type === "message" ? t.keywords[0] : "Hola";
   });
   const [stageId, setStageId] = useState(data.stages[0]?.id ?? "");
-  const [hasAppointment, setHasAppointment] = useState(triggers.some((t) => t.type === "appointment_booked"));
+  // The appointment the made-up contact already has, as "YYYY-MM-DDTHH:mm" ("" = none).
+  const [appointment, setAppointment] = useState(() => (triggers.some((t) => t.type === "appointment_booked") ? defaultAppointment() : ""));
   const [items, setItems] = useState<Item[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [started, setStarted] = useState(false);
@@ -161,7 +177,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
       email: null,
       tags: [],
       stageId: stage,
-      appointmentAt: hasAppointment ? new Date(clock.current + 2 * DAY) : null,
+      appointmentAt: appointment ? new Date(appointment) : null,
       lastText: firstMessage,
       businessName: "Tu negocio",
       agendaUrl: "https://tu-agenda.example",
@@ -238,10 +254,19 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
               </select>
             </label>
           )}
-          <label className="flex items-center gap-2 text-sm text-ink">
-            <input type="checkbox" checked={hasAppointment} onChange={(e) => setHasAppointment(e.target.checked)} />
-            Tiene una cita en 2 días
-          </label>
+          <div className="space-y-1.5">
+            <label className="flex items-center gap-2 text-sm text-ink">
+              <input type="checkbox" checked={!!appointment} onChange={(e) => setAppointment(e.target.checked ? defaultAppointment() : "")} />
+              Ya tiene una cita agendada
+            </label>
+            {appointment && (
+              <label className="block space-y-1 text-xs font-semibold text-ink-muted">
+                Fecha y hora de la cita
+                <input type="datetime-local" value={appointment} onChange={(e) => setAppointment(e.target.value)} className={field} />
+                {appointmentLabel(appointment) && <span className="block font-normal text-ink-muted">{appointmentLabel(appointment)}</span>}
+              </label>
+            )}
+          </div>
           <button type="button" onClick={begin} className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
             Empezar la prueba
           </button>
