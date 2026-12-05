@@ -306,7 +306,7 @@ export default async function BusinessPage({
               Todo lo que tu agente necesita para vender. Empieza por lo <span className="font-semibold text-accent">obligatorio</span>.
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-9 xl:grid-cols-3">
             <IntegrationCard
               id="whatsapp"
               title="WhatsApp Business"

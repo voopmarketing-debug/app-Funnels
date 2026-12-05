@@ -71,7 +71,7 @@ const RulerIcon = () => (
   </svg>
 );
 
-const choice = "flex cursor-pointer flex-col gap-0.5 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm text-ink transition hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40";
+const choice = "flex cursor-pointer flex-col gap-0.5 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-[13px] text-ink transition hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40";
 const card = "rounded-2xl border border-border bg-surface-2/50 p-4 sm:p-5";
 
 export function AgentForm({
@@ -190,17 +190,17 @@ export function AgentForm({
               <p className="text-xs text-ink-muted">Ajusta ejemplos y vocabulario del agente.</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="flex flex-wrap gap-2">
             {INDUSTRY_OPTIONS.map((o) => (
-              <label key={o.value} className={choice}>
+              <label key={o.value} className={`${choice} !rounded-full !px-4 !py-2`}>
                 <input type="radio" name="industry" value={o.value} defaultChecked={o.value === industry} className="sr-only" />
-                <span className="font-medium leading-snug">{o.label}</span>
+                <span className="whitespace-nowrap font-medium leading-snug">{o.label}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <fieldset className={`${card} space-y-3`}>
+        <fieldset className={`${card} space-y-3 lg:col-span-2`}>
           <legend className="sr-only">Tono del agente</legend>
           <div className="flex items-center gap-3">
             <Chip bg="#ffd9e8" ink="#d6478f">
@@ -215,14 +215,14 @@ export function AgentForm({
             {TONE_OPTIONS.map((o) => (
               <label key={o.value} className={choice}>
                 <input type="radio" name="tone" value={o.value} defaultChecked={o.value === tone} className="sr-only" />
-                <span className="font-medium leading-snug">{o.label}</span>
+                <span className="whitespace-nowrap font-medium leading-snug">{o.label}</span>
                 <span className="text-[11px] leading-snug text-ink-muted">{TONE_HINT[o.value]}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
-        <fieldset className={`${card} space-y-3`}>
+        <fieldset className={`${card} space-y-3 lg:col-span-2`}>
           <legend className="sr-only">Largo de respuestas</legend>
           <div className="flex items-center gap-3">
             <Chip bg="#cdeef2" ink="#2a97a6">
@@ -233,11 +233,11 @@ export function AgentForm({
               <p className="text-xs text-ink-muted">Qué tanto escribe cada vez.</p>
             </div>
           </div>
-          <div className="grid gap-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             {LENGTH_OPTIONS.map((o) => (
               <label key={o.value} className={choice}>
                 <input type="radio" name="replyLength" value={o.value} defaultChecked={o.value === replyLength} className="sr-only" />
-                <span className="font-medium leading-snug">{o.label}</span>
+                <span className="whitespace-nowrap font-medium leading-snug">{o.label}</span>
               </label>
             ))}
           </div>
