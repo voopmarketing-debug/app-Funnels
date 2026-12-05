@@ -389,6 +389,7 @@ model Conversation {
   broadcastClicks BroadcastClick[]
   sales           Sale[]
   automationRuns  AutomationRun[]
+  automationEvents AutomationEvent[]
 
   @@unique([businessId, customerPhone])
   @@index([stageId])
@@ -437,6 +438,8 @@ model Message {
   // The WhatsApp id of the message this one quotes (a "reply to this message"
   // like in WhatsApp). Resolved to the quoted text at render time.
   replyToWhatsappId String?
+  // The flow (Automation) that sent this message, for its delivery and read counts.
+  automationId   String?
   sentByHuman    Boolean     @default(false)
   createdAt      DateTime    @default(now())
 
@@ -486,6 +489,7 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([whatsappMsgId])
   @@index([broadcastId])
+  @@index([automationId])
 }
 
 // An AI-generated marketing page for a business — served publicly at
@@ -1072,10 +1076,45 @@ model Automation {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  business Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  business Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
   runs     AutomationRun[]
+  events   AutomationEvent[]
+  links    AutomationLink[]
 
   @@index([businessId, enabled])
+}
+
+/// What happened inside a flow, for its Resultados page: a step reached,
+/// a menu option or button tapped, a tracked link opened.
+model AutomationEvent {
+  id             String   @id @default(cuid())
+  automationId   String
+  runId          String?
+  conversationId String
+  /// step | choice | click
+  kind           String
+  stepId         String?
+  /// choice: the option's title; click: the link.
+  label          String?
+  createdAt      DateTime @default(now())
+
+  automation   Automation   @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([automationId, kind, createdAt])
+  @@index([conversationId])
+}
+
+/// A link sent inside a flow's messages, routed through our domain (/f/…) so who opens it is counted.
+model AutomationLink {
+  id           String   @id @default(cuid())
+  automationId String
+  url          String
+  createdAt    DateTime @default(now())
+
+  automation Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, url])
 }
 
 // One conversation going through one flow. While it is WAITING_REPLY or

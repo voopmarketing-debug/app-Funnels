@@ -18,7 +18,7 @@ export type AutomationRow = {
   recipe?: string | null;
 };
 
-const percent = (completed: number, launches: number) => (launches > 0 ? `${Math.round((completed / launches) * 100)}%` : "—");
+const percent = (completed: number, launches: number) => (launches > 0 ? `${Math.min(100, Math.round((completed / launches) * 100))}%` : "—");
 const smallButton = "rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-40";
 
 export function AutomationList({ businessId, rows, canEdit, whatsappConnected }: { businessId: string; rows: AutomationRow[]; canEdit: boolean; whatsappConnected: boolean }) {
@@ -116,6 +116,9 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                   <td className="px-4 py-3">
                     <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}`} className="font-semibold text-accent hover:underline">
                       {r.name}
+                    </Link>
+                    <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}/resultados`} className="ml-3 text-xs font-semibold text-ink-muted underline hover:text-ink">
+                      Resultados
                     </Link>
                     {r.recipe && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Lista</span>}
                   </td>

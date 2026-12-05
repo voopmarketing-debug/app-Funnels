@@ -3,10 +3,10 @@ import type { Automation, AutomationRun, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isSubscriptionActive } from "@/lib/subscription";
 import { contactLabel } from "@/lib/contactDisplay";
-import { checkFlow, checkTriggers } from "./flow";
+import { checkFlow, checkTriggers, type Flow } from "./flow";
 import { resumeAfterPause, resumeAfterReply, startFlow, type Reply, type RunOutcome, type Vars } from "./interpreter";
 import { WINDOW_CLOSED_ERROR, createFlowIo, type IoState } from "./io";
-import { matchesTrigger, type FlowEvent } from "./text";
+import { matchesChoice, matchesTrigger, type FlowEvent } from "./text";
 
 // Starts flows when something happens, saves where each conversation is in its
 // flow, and picks it up again when the customer answers or a pause ends. All
@@ -43,6 +43,12 @@ async function persist(
   depth: number,
 ): Promise<void> {
   const terminal = isTerminal(outcome);
+  // For the flow's Resultados page: the steps this execution went through. Never blocks the flow.
+  if (outcome.executed.length > 0) {
+    await prisma.automationEvent
+      .createMany({ data: [...new Set(outcome.executed)].map((stepId) => ({ automationId: run.automationId, runId: run.id, conversationId: run.conversationId, kind: "step", stepId })) })
+      .catch((err) => console.warn("[flows] step events skipped:", err instanceof Error ? err.message : err));
+  }
   await prisma.automationRun.update({
     where: { id: run.id },
     data: {
@@ -101,6 +107,9 @@ async function reopenMenu(business: BusinessLite, conversationId: string, reply:
     const reopened = await prisma.automationRun.create({
       data: { businessId: business.id, automationId: run.automationId, conversationId, status: "RUNNING", stepId: step.id },
     });
+    // A tap on an old menu starts a new pass through the flow: it counts as one, like any other.
+    await prisma.automation.update({ where: { id: run.automationId }, data: { launches: { increment: 1 } } });
+    await recordChoice(reopened, checked.flow, step.id, reply);
     let resumed: Launched;
     try {
       const { io, state } = await createFlowIo({ business, conversationId, automationId: run.automationId, customerText: reply.text, runStartedAt: reopened.startedAt });
@@ -146,6 +155,17 @@ async function launch(automation: Automation, business: BusinessLite, conversati
   }
   await persist(run, automation, business, launched.outcome, launched.state, depth);
   return launched;
+}
+
+/** Notes which option of a menu (or button) the customer tapped, for the flow's Resultados page. */
+async function recordChoice(run: { id: string; automationId: string; conversationId: string }, flow: Flow, stepId: string, reply: Reply): Promise<void> {
+  const step = flow.steps[stepId];
+  const options = step?.type === "message" ? (step.buttons ?? []) : step?.type === "list" ? step.rows : [];
+  const chosen = options.find((o) => matchesChoice(o, reply));
+  if (!chosen) return;
+  await prisma.automationEvent
+    .create({ data: { automationId: run.automationId, runId: run.id, conversationId: run.conversationId, kind: "choice", stepId, label: chosen.title } })
+    .catch((err) => console.warn("[flows] choice event skipped:", err instanceof Error ? err.message : err));
 }
 
 /** True when the AI should stay quiet because the flow already answered (or is waiting for the answer). */
@@ -276,6 +296,7 @@ async function resumeRun(run: RunWithAutomation, business: BusinessLite, reply: 
     return null;
   }
   if (!(await claim(run))) return null;
+  await recordChoice(run, checked.flow, run.stepId, reply);
   let resumed: Launched;
   try {
     const { io, state } = await createFlowIo({ business, conversationId: run.conversationId, automationId: run.automationId, customerText: reply.text, runStartedAt: run.startedAt });

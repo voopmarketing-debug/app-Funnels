@@ -132,6 +132,40 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
     await prisma.automation.updateMany({ where: { id: { in: [f1.id, f2.id] } }, data: { enabled: false } });
   });
 
+  it("records what the flow produced: steps reached, the option tapped, link clicks and delivery by flow", async () => {
+    const flow = await newFlow("Resultados", [{ type: "message", keywords: ["resultados"] }], {
+      a: { id: "a", type: "list", text: "¿Qué prefieres?", buttonText: "Ver opciones", rows: [{ id: "agenda", title: "Agendar", next: "m1" }, { id: "info", title: "Más info", next: "m2" }] },
+      m1: { id: "m1", type: "message", text: "Agenda aquí: https://ejemplo.com/agenda." },
+      m2: { id: "m2", type: "message", text: "Listo" },
+    });
+    const chat = await newChat();
+    expect(await inbound(chat.id, "resultados")).toEqual({ handled: true });
+    expect(await inbound(chat.id, "Agendar", "agenda")).toEqual({ handled: true });
+
+    // The link goes out through our domain; the chat keeps the text as written.
+    const textBody = JSON.stringify(sent[1].body);
+    expect(textBody).toMatch(/\/f\/[a-z0-9]+\/[a-z0-9]+/);
+    expect(textBody).not.toContain("ejemplo.com");
+    const stored = await prisma.message.findMany({ where: { conversationId: chat.id, role: "AGENT" }, orderBy: { createdAt: "asc" } });
+    expect(stored.map((m) => m.automationId)).toEqual([flow.id, flow.id]);
+    expect(stored[1].content).toBe("Agenda aquí: https://ejemplo.com/agenda.");
+
+    // Opening it counts once and goes to the real address.
+    const link = await prisma.automationLink.findFirstOrThrow({ where: { automationId: flow.id } });
+    const { registerFlowLinkClick } = await import("./linkTracking");
+    expect(await registerFlowLinkClick(link.id, chat.id)).toBe("https://ejemplo.com/agenda");
+    expect(await registerFlowLinkClick(link.id, chat.id)).toBe("https://ejemplo.com/agenda");
+
+    const { getFlowResults } = await import("./results");
+    const results = await getFlowResults(businessId, flow.id);
+    expect(results).toMatchObject({ contacts: 1, completed: 1, sent: 2 });
+    expect(results?.steps.filter((s) => s.reached > 0).map((s) => s.id)).toEqual(["a", "m1"]);
+    expect(results?.menus[0].options).toEqual([expect.objectContaining({ label: "Agendar", count: 1 })]);
+    expect(results?.links).toEqual([expect.objectContaining({ url: "https://ejemplo.com/agenda", count: 1 })]);
+    // These flows answer every "resultados": switched off so the next tests are not affected.
+    await prisma.automation.update({ where: { id: flow.id }, data: { enabled: false } });
+  });
+
   it("doesn't start for another keyword, a disabled flow or a chat a person took over", async () => {
     await newFlow("Apagado", [{ type: "message", keywords: ["apagado"] }], { a: { id: "a", type: "message", text: "no debe salir" } }, false);
     await newFlow("Solo hola", [{ type: "message", keywords: ["hola"] }], { a: { id: "a", type: "message", text: "no debe salir" } });

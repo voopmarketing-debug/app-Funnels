@@ -1,3 +1,4 @@
+import { findLinks, replaceLinks } from "./links";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { prisma } from "@/lib/prisma";
@@ -92,7 +93,7 @@ export async function createFlowIo(ctx: FlowRunContext): Promise<{ io: FlowIo; s
   /** Keeps what was sent in the chat, so the team sees it next to the rest of the conversation. */
   const record = async (content: string, messageId: string, media?: { url: string; type: string }) => {
     await prisma.message.create({
-      data: { conversationId: conversation.id, role: "AGENT", content, whatsappMsgId: messageId, ...(media ? { mediaUrl: media.url, mediaType: media.type } : {}) },
+      data: { conversationId: conversation.id, role: "AGENT", content, whatsappMsgId: messageId, automationId: ctx.automationId, ...(media ? { mediaUrl: media.url, mediaType: media.type } : {}) },
     });
     await prisma.conversation.update({ where: { id: conversation.id }, data: { lastMessageAt: now() } });
     state.sent += 1;
@@ -104,6 +105,25 @@ export async function createFlowIo(ctx: FlowRunContext): Promise<{ io: FlowIo; s
     } catch (err) {
       await reportWhatsAppSendFailure(err, { businessId: business.id, context: "flujo de conversación" }).catch(() => {});
       throw err;
+    }
+  };
+
+  /** Links in what is sent go through our domain (/f/…) so opening them is counted; the chat keeps the text as written. */
+  const trackLinks = async (text: string): Promise<string> => {
+    const urls = findLinks(text);
+    if (urls.length === 0) return text;
+    try {
+      const host = process.env.APP_HOST ?? "agente.funnelslabs.app";
+      const ids = new Map<string, string>();
+      for (const url of urls) {
+        const link = await prisma.automationLink.upsert({ where: { automationId_url: { automationId: ctx.automationId, url } }, update: {}, create: { automationId: ctx.automationId, url }, select: { id: true } });
+        ids.set(url, link.id);
+      }
+      return replaceLinks(text, (url) => (ids.has(url) ? `https://${host}/f/${ids.get(url)}/${conversation.id}` : undefined));
+    } catch (err) {
+      // Measuring must never stop the message: it goes with the original links.
+      console.warn("[flows] link tracking skipped:", err instanceof Error ? err.message : err);
+      return text;
     }
   };
 
@@ -133,13 +153,14 @@ export async function createFlowIo(ctx: FlowRunContext): Promise<{ io: FlowIo; s
         return sendTemplate(opts.templateId);
       }
       const { phoneNumberId, accessToken, to } = channel();
+      const outgoing = await trackLinks(text);
       if (opts.mediaUrl && opts.mediaType) {
         const { messageId } = await sending(() =>
-          sendWhatsAppMediaMessage({ phoneNumberId, accessToken, to, type: opts.mediaType as "image" | "document" | "video", link: opts.mediaUrl as string, caption: text.slice(0, 900) }),
+          sendWhatsAppMediaMessage({ phoneNumberId, accessToken, to, type: opts.mediaType as "image" | "document" | "video", link: opts.mediaUrl as string, caption: outgoing.slice(0, 900) }),
         );
         return record(text, messageId, { url: opts.mediaUrl, type: opts.mediaType });
       }
-      const { messageId } = await sending(() => sendWhatsAppTextMessage({ phoneNumberId, accessToken, to, text }));
+      const { messageId } = await sending(() => sendWhatsAppTextMessage({ phoneNumberId, accessToken, to, text: outgoing }));
       await record(text, messageId);
     },
 
