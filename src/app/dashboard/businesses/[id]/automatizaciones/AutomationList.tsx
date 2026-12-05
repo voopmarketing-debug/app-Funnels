@@ -98,30 +98,33 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full min-w-[1040px] text-sm">
-            <thead className="bg-surface-2 text-xs text-ink-muted">
+          <table className="w-full min-w-[1240px] text-sm">
+            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-muted">
               <tr>
-                <th className="px-4 py-3 text-left font-semibold">Nombre</th>
-                <th className="px-4 py-3 text-left font-semibold">Disparadores</th>
-                <th className="px-3 py-3 text-right font-semibold" title="Personas distintas que entraron al flujo">
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Nombre</th>
+                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Disparadores</th>
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="Personas distintas que entraron al flujo">
                   Contactos
                 </th>
-                <th className="px-3 py-3 text-right font-semibold" title="Contactos que escribieron después de que el flujo empezó con ellos">
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="Contactos que escribieron después de que el flujo empezó con ellos">
                   Respondieron
                 </th>
-                <th className="px-3 py-3 text-right font-semibold" title="Mensajes que envió el flujo, y cuántos se leyeron">
-                  Enviados · leídos
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="Mensajes que envió el flujo">
+                  Enviados
                 </th>
-                <th className="px-3 py-3 text-right font-semibold" title="Contactos que abrieron un link que envió el flujo">
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="De los mensajes enviados, cuántos se leyeron">
+                  Leídos
+                </th>
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="Contactos que abrieron un link que envió el flujo">
                   Clics
                 </th>
-                <th className="px-3 py-3 text-right font-semibold" title="De cada 100 veces que empezó, cuántas llegaron hasta el final">
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="De cada 100 veces que empezó, cuántas llegaron hasta el final">
                   Terminaron
                 </th>
-                <th className="px-3 py-3 text-right font-semibold" title="Chats que están ahora dentro del flujo, esperando una respuesta o un tiempo">
+                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold" title="Chats que están ahora dentro del flujo, esperando una respuesta o un tiempo">
                   Activos
                 </th>
-                <th className="px-4 py-3 text-center font-semibold">Estado</th>
+                <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Estado</th>
                 {canEdit && <th className="px-4 py-3 text-right font-semibold">
                   <span className="sr-only">Acciones</span>
                 </th>}
@@ -130,14 +133,16 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
             <tbody className="divide-y divide-border bg-surface">
               {rows.map((r) => (
                 <tr key={r.id} className="align-middle">
-                  <td className="px-4 py-3">
-                    <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}`} className="font-semibold text-accent hover:underline">
-                      {r.name}
+                  <td className="min-w-[220px] px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}`} className="font-semibold text-accent hover:underline">
+                        {r.name}
+                      </Link>
+                      {r.recipe && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Lista</span>}
+                    </div>
+                    <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}/resultados`} className="mt-0.5 inline-block text-xs font-semibold text-ink-muted underline hover:text-ink">
+                      Ver resultados
                     </Link>
-                    <Link href={`/dashboard/businesses/${businessId}/automatizaciones/${r.id}/resultados`} className="ml-3 text-xs font-semibold text-ink-muted underline hover:text-ink">
-                      Resultados
-                    </Link>
-                    {r.recipe && <span className="ml-2 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Lista</span>}
                   </td>
                   <td className="px-4 py-3">
                     {r.triggers.length === 0 ? (
@@ -145,31 +150,32 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                     ) : (
                       <ul className="flex flex-wrap gap-1.5">
                         {r.triggers.map((t) => (
-                          <li key={t} className="rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-xs text-ink">
+                          <li key={t} className="whitespace-nowrap rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-xs text-ink">
                             {t}
                           </li>
                         ))}
                       </ul>
                     )}
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">{r.contacts.toLocaleString("es-CO")}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{r.contacts.toLocaleString("es-CO")}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     {r.replied.toLocaleString("es-CO")}
                     <span className="block text-[11px] text-ink-faint">{percent(r.replied, r.contacts)}</span>
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {r.sent.toLocaleString("es-CO")} · {r.read.toLocaleString("es-CO")}
-                    <span className="block text-[11px] text-ink-faint">{percent(r.read, r.sent)} leídos</span>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{r.sent.toLocaleString("es-CO")}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                    {r.read.toLocaleString("es-CO")}
+                    <span className="block text-[11px] text-ink-faint">{percent(r.read, r.sent)}</span>
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     {r.clicks.toLocaleString("es-CO")}
                     <span className="block text-[11px] text-ink-faint">{percent(r.clicks, r.contacts)}</span>
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
                     {percent(r.completed, r.launches)}
                     <span className="block text-[11px] text-ink-faint">{r.launches.toLocaleString("es-CO")} veces</span>
                   </td>
-                  <td className="px-3 py-3 text-right tabular-nums">{r.active.toLocaleString("es-CO")}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{r.active.toLocaleString("es-CO")}</td>
                   <td className="px-4 py-3 text-center">
                     <button
                       type="button"
