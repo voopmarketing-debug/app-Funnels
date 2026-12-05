@@ -97,7 +97,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
           </ul>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-border">
+        <div className="relative overflow-x-auto rounded-2xl border border-border">
           <table className="w-full min-w-[1240px] text-sm">
             <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-muted">
               <tr>
