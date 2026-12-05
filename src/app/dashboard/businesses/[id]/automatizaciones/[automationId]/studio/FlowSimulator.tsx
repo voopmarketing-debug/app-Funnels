@@ -49,7 +49,7 @@ function describeWait(flow: Flow, stepId: string, resumeAt: Date, now: Date): st
 
 // The real thing: sends the saved flow to a phone number, and what that phone
 // answers goes on through the normal path.
-function RealTest({ businessId, automationId, dirty, canSend }: { businessId: string; automationId: string; dirty: boolean; canSend: boolean }) {
+function RealTest({ businessId, automationId, dirty, canSend, isNew }: { businessId: string; automationId: string; dirty: boolean; canSend: boolean; isNew: boolean }) {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -81,7 +81,7 @@ function RealTest({ businessId, automationId, dirty, canSend }: { businessId: st
       <button type="button" onClick={send} disabled={busy || !canSend || phone.trim().length < 7} className="w-full rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent hover:text-accent-ink disabled:opacity-50">
         {busy ? "Enviando…" : "Enviarme la prueba"}
       </button>
-      {!canSend && <p className="text-xs text-ink-muted">Conecta tu WhatsApp para poder probar de verdad.</p>}
+      {!canSend && <p className="text-xs text-ink-muted">{isNew ? "Guarda el flujo primero para poder probarlo de verdad." : "Conecta tu WhatsApp para poder probar de verdad."}</p>}
       {result && (
         <p role="status" className={`rounded-lg border px-3 py-2 text-xs ${result.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#d03b3b]/40 bg-[#d03b3b]/10 text-ink"}`}>
           {result.text}
@@ -91,7 +91,7 @@ function RealTest({ businessId, automationId, dirty, canSend }: { businessId: st
   );
 }
 
-export function FlowSimulator({ flow, triggers, data, onClose, businessId, automationId, dirty, canSend }: { flow: Flow; triggers: Trigger[]; data: EditorData; onClose: () => void; businessId: string; automationId: string; dirty: boolean; canSend: boolean }) {
+export function FlowSimulator({ flow, triggers, data, onClose, businessId, automationId, dirty, canSend, isNew = false }: { flow: Flow; triggers: Trigger[]; data: EditorData; onClose: () => void; businessId: string; automationId: string; dirty: boolean; canSend: boolean; isNew?: boolean }) {
   const [name, setName] = useState("Ana");
   const [firstMessage, setFirstMessage] = useState(() => {
     const t = triggers.find((x) => x.type === "message");
@@ -272,7 +272,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
           <button type="button" onClick={begin} className="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
             Empezar la prueba
           </button>
-          <RealTest businessId={businessId} automationId={automationId} dirty={dirty} canSend={canSend} />
+          <RealTest businessId={businessId} automationId={automationId} dirty={dirty} canSend={canSend} isNew={isNew} />
         </div>
       ) : (
         <>

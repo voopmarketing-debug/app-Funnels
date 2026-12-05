@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { createFlowFromLibrary, draftFlowFromDescription } from "@/lib/automations/automationActions";
+import { draftFlowFromDescription } from "@/lib/automations/automationActions";
 import { FLOW_LIBRARY, NICHE_LABELS, type LibraryNiche } from "@/lib/automations/flowLibrary";
 
 // Two ways to start a flow without a blank canvas: describe it in your own
 // words (the AI builds a draft), or take one of the ready-made flows. Both end
-// in the editor, with the flow switched off until the person reviews it.
+// in the editor. Nothing is created until the person presses Guardar there:
+// opening one just to look at it leaves no trace.
 
 const EXAMPLES = [
   "Cuando pregunten por precios, mándales una lista de servicios y ofréceles agendar una cita",
@@ -23,7 +24,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  const open = (id: string) => router.push(`/dashboard/businesses/${businessId}/automatizaciones/${id}`);
+  const newPage = `/dashboard/businesses/${businessId}/automatizaciones/nuevo`;
 
   function describe(e: React.FormEvent) {
     e.preventDefault();
@@ -31,21 +32,25 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
     setBusy("ai");
     startTransition(async () => {
       const res = await draftFlowFromDescription(businessId, text);
-      setBusy(null);
-      if (!res.ok) return setError(res.error);
-      open(res.id);
+      if (!res.ok) {
+        setBusy(null);
+        return setError(res.error);
+      }
+      // The draft travels to the editor in this browser tab; the server keeps nothing yet.
+      try {
+        const token = `${new Date().getTime()}`;
+        sessionStorage.setItem(`fl-flow-draft-${token}`, JSON.stringify({ name: res.name, triggers: res.triggers, flow: res.flow }));
+        router.push(`${newPage}?borrador=${token}`);
+      } catch {
+        setBusy(null);
+        setError("No se pudo abrir el borrador en este navegador. Inténtalo de nuevo.");
+      }
     });
   }
 
   function startFromLibrary(key: string) {
-    setError(null);
     setBusy(key);
-    startTransition(async () => {
-      const res = await createFlowFromLibrary(businessId, key);
-      setBusy(null);
-      if (!res.ok) return setError(res.error);
-      open(res.id);
-    });
+    router.push(`${newPage}?plantilla=${encodeURIComponent(key)}`);
   }
 
   const shown = FLOW_LIBRARY.filter((f) => niche === "all" || f.niche === niche);
@@ -58,7 +63,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
           <h2 id="describe-title" className="text-lg font-semibold text-ink">
             Cuéntanos qué quieres y lo armamos
           </h2>
-          <p className="text-sm text-ink-muted">Escríbelo como se lo explicarías a una persona. La IA arma el flujo y lo abres para revisarlo: no se enciende solo.</p>
+          <p className="text-sm text-ink-muted">Escríbelo como se lo explicarías a una persona. La IA arma el flujo y lo abres para revisarlo: no se guarda ni se enciende hasta que tú lo decidas.</p>
         </div>
         <form onSubmit={describe} className="space-y-3">
           <label htmlFor="flow-description" className="sr-only">
@@ -100,7 +105,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
           <h2 id="library-title" className="text-lg font-semibold text-ink">
             Flujos listos para personalizar
           </h2>
-          <p className="text-sm text-ink-muted">Elige uno, cámbiale los textos que dicen «(escribe aquí …)» y enciéndelo.</p>
+          <p className="text-sm text-ink-muted">Ábrelo para verlo. Si te sirve, cámbiale los textos que dicen «(escribe aquí …)», guárdalo y enciéndelo. Si lo cierras sin guardar, no queda nada.</p>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por rubro">
           <button type="button" onClick={() => setNiche("all")} aria-pressed={niche === "all"} className={chip(niche === "all")}>
@@ -121,7 +126,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
                 <p className="text-xs leading-relaxed text-ink-muted">{f.description}</p>
               </div>
               <button type="button" disabled={!canEdit || busy === f.key} onClick={() => startFromLibrary(f.key)} className="self-start rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-40">
-                {busy === f.key ? "Creando…" : "Usar este flujo"}
+                {busy === f.key ? "Abriendo…" : "Ver y usar este flujo"}
               </button>
             </li>
           ))}

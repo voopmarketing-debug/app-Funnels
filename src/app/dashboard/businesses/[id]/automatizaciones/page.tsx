@@ -1,3 +1,4 @@
+import { getFlowsSummary } from "@/lib/automations/results";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -30,6 +31,7 @@ export default async function AutomationsPage({ params, searchParams }: { params
     prisma.messageTemplate.findMany({ where: { businessId: id, status: "APPROVED" }, orderBy: { name: "asc" }, select: { id: true, name: true, category: true, bodyText: true, variableTags: true } }),
   ]);
   const activeBy = new Map(active.map((a) => [a.automationId, a._count._all]));
+  const summary = await getFlowsSummary(id);
   const stageName = (stageId: string) => stages.find((s) => s.id === stageId)?.name ?? null;
 
   const rows: AutomationRow[] = automations.map((a) => {
@@ -42,6 +44,11 @@ export default async function AutomationsPage({ params, searchParams }: { params
       launches: a.launches,
       completed: a.completed,
       active: activeBy.get(a.id) ?? 0,
+      contacts: summary.get(a.id)?.contacts ?? 0,
+      replied: summary.get(a.id)?.replied ?? 0,
+      sent: summary.get(a.id)?.sent ?? 0,
+      read: summary.get(a.id)?.read ?? 0,
+      clicks: summary.get(a.id)?.clicks ?? 0,
       recipe: a.recipe,
     };
   });

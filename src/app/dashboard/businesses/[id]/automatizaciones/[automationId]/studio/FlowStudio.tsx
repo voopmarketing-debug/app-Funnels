@@ -12,7 +12,7 @@ import { STEP_META } from "../../stepMeta";
 import { StepForm, inputClass, type EditorData } from "../StepForm";
 import { TriggerPanel, triggerNote } from "../TriggerPanel";
 import { REMOVE_STEP_EVENT } from "./StepNode";
-import { fillFlowWithBusinessData } from "@/lib/automations/automationActions";
+import { createAutomationFromEditor, fillFlowWithBusinessData } from "@/lib/automations/automationActions";
 import { hasHoles } from "@/lib/automations/businessFacts";
 import { StudioCanvas } from "./StudioCanvas";
 import { FlowSimulator } from "./FlowSimulator";
@@ -33,6 +33,8 @@ type Props = {
   canEdit: boolean;
   whatsappConnected: boolean;
   backHref: string;
+  /** Opened from the library or built by the AI: it does not exist yet, and the first «Guardar» creates it. */
+  isNew?: boolean;
 };
 
 const snapshot = (name: string, triggers: Trigger[], flow: Flow) => JSON.stringify({ name, triggers, flow });
@@ -40,14 +42,15 @@ const HISTORY_LIMIT = 60;
 // The width of the panel on the right (sm: and up; on a phone it takes the whole screen).
 const PANEL_WIDTH = 400;
 
-export function FlowStudio({ businessId, automationId, initialName, initialEnabled, initialTriggers, initialFlow, data, canEdit, whatsappConnected, backHref }: Props) {
+export function FlowStudio({ businessId, automationId, initialName, initialEnabled, initialTriggers, initialFlow, data, canEdit, whatsappConnected, backHref, isNew = false }: Props) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [triggers, setTriggers] = useState<Trigger[]>(initialTriggers);
   const [flow, setFlow] = useState<Flow>(initialFlow);
   const [history, setHistory] = useState<{ past: Flow[]; future: Flow[] }>({ past: [], future: [] });
   const [enabled, setEnabled] = useState(initialEnabled);
-  const [saved, setSaved] = useState(() => snapshot(initialName, initialTriggers, initialFlow));
+  // A flow that is not saved yet counts as having changes until it is created.
+  const [saved, setSaved] = useState(() => (isNew ? "" : snapshot(initialName, initialTriggers, initialFlow)));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -152,6 +155,15 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
 
   function save() {
     setMessage(null);
+    if (isNew) {
+      startTransition(async () => {
+        const created = await createAutomationFromEditor(businessId, { name, triggers, definition: flow });
+        if (!created.ok) return show("error", created.error);
+        setSaved(snapshot(name, triggers, flow));
+        router.replace(`/dashboard/businesses/${businessId}/automatizaciones/${created.id}`);
+      });
+      return;
+    }
     startTransition(async () => {
       const res = await saveAutomation(businessId, automationId, { name, triggers, definition: flow });
       if (!res.ok) return show("error", res.error);
@@ -199,7 +211,8 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
   }
 
   async function close() {
-    if (dirty && !(await askConfirm({ title: "Salir sin guardar", message: "Tienes cambios sin guardar. Si sales ahora, se pierden.", confirmLabel: "Salir sin guardar", tone: "danger" }))) return;
+    const message = isNew ? "Este flujo todavía no está guardado. Si sales ahora, no se crea." : "Tienes cambios sin guardar. Si sales ahora, se pierden.";
+    if (dirty && !(await askConfirm({ title: "Salir sin guardar", message, confirmLabel: "Salir sin guardar", tone: "danger" }))) return;
     router.push(backHref);
   }
 
@@ -219,7 +232,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           disabled={!canEdit}
           className="min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-base font-bold text-ink outline-none transition hover:border-border focus:border-accent sm:max-w-sm sm:flex-none sm:basis-80"
         />
-        {dirty && <span className="hidden flex-none text-xs font-medium text-[#b97800] sm:inline">Cambios sin guardar</span>}
+        {dirty && <span className="hidden flex-none text-xs font-medium text-[#b97800] sm:inline">{isNew ? "Todavía no está guardado" : "Cambios sin guardar"}</span>}
         <div className="ml-auto flex flex-none items-center gap-2">
           {canEdit && (
             <button
@@ -228,8 +241,8 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
               aria-checked={enabled}
               aria-label="Encender el flujo"
               onClick={toggleEnabled}
-              disabled={pending || !whatsappConnected}
-              title={whatsappConnected ? undefined : "Conecta tu WhatsApp para activar flujos"}
+              disabled={pending || !whatsappConnected || isNew}
+              title={isNew ? "Guarda el flujo primero para poder encenderlo" : whatsappConnected ? undefined : "Conecta tu WhatsApp para activar flujos"}
               className={`${bar} gap-2 bg-surface text-ink`}
             >
               <span className={`relative h-5 w-9 flex-none rounded-full border transition ${enabled ? "border-accent bg-accent" : "border-border-strong bg-surface-2"}`}>
@@ -247,7 +260,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           </button>
           {canEdit && (
             <button type="button" onClick={save} disabled={pending || !dirty} className={`${bar} border-accent bg-accent text-accent-ink hover:bg-accent-hover`}>
-              {pending ? "Guardando…" : dirty ? "Guardar" : "Guardado"}
+              {pending ? "Guardando…" : isNew ? "Guardar flujo" : dirty ? "Guardar" : "Guardado"}
             </button>
           )}
           <button type="button" onClick={close} aria-label="Cerrar el editor" className={`${bar} w-9 px-0 text-lg text-ink-muted hover:text-ink`}>
@@ -299,7 +312,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           onRedo={redo}
         />
 
-        {testing && <FlowSimulator flow={flow} triggers={triggers} data={data} onClose={() => setTesting(false)} businessId={businessId} automationId={automationId} dirty={dirty} canSend={canEdit && whatsappConnected} />}
+        {testing && <FlowSimulator flow={flow} triggers={triggers} data={data} onClose={() => setTesting(false)} businessId={businessId} automationId={automationId} dirty={dirty} canSend={canEdit && whatsappConnected && !isNew} isNew={isNew} />}
 
         {panel && (
           <aside aria-label={panel === "trigger" ? "Disparadores" : "Editar el paso"} className="absolute inset-y-0 right-0 z-10 flex w-full flex-col border-l border-border bg-surface shadow-2xl sm:w-[400px]">

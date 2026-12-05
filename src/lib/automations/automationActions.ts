@@ -13,7 +13,6 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { anthropic } from "@/lib/anthropicClient";
 import { recordAnthropicUsage, withAiUsage } from "@/lib/aiUsage";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
-import { libraryFlow } from "./flowLibrary";
 import { ASSISTANT_BUDGET_MESSAGE, assistantBudgetState } from "@/lib/assistantBudget";
 import { isAgencyAdmin } from "@/lib/authz";
 import { z } from "zod";
@@ -227,31 +226,16 @@ export async function createRecipeAutomation(businessId: string, raw: unknown): 
   return { ok: true, id: created.id };
 }
 
-/** Starts a flow from the ready-made library: a draft the person completes and switches on. */
-export async function createFlowFromLibrary(businessId: string, key: string): Promise<Result<{ id: string }>> {
-  const allowed = await guard(businessId);
-  if (!allowed.ok) return allowed;
-  const item = libraryFlow(key);
-  if (!item) return { ok: false, error: "Ese flujo ya no está disponible." };
-  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
-  // The holes («escribe aquí tus precios») are filled with what the business already has, when it has it.
-  const flow = await autoFillFlow(businessId, item.flow);
-  const created = await prisma.automation.create({
-    data: { businessId, name: item.title, enabled: false, triggers: item.triggers as unknown as Prisma.InputJsonValue, definition: flow as unknown as Prisma.InputJsonValue },
-  });
-  revalidatePath(path(businessId));
-  return { ok: true, id: created.id };
-}
-
 const DRAFT_MODEL = "claude-sonnet-5";
 const DRAFTS_PER_DAY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * "Descríbelo y lo armo": the model fills a small outline from the person's
- * words, which becomes a draft flow (switched off) to review in the editor.
+ * words, which becomes a draft flow to review in the editor (not saved until
+ * the person presses Guardar).
  */
-export async function draftFlowFromDescription(businessId: string, description: string): Promise<Result<{ id: string; summary: string }>> {
+export async function draftFlowFromDescription(businessId: string, description: string): Promise<Result<{ name: string; triggers: Trigger[]; flow: Flow; summary: string }>> {
   const allowed = await guard(businessId, { active: true });
   if (!allowed.ok) return allowed;
   const text = String(description ?? "").trim().slice(0, 1200);
@@ -288,12 +272,8 @@ export async function draftFlowFromDescription(businessId: string, description: 
 
   const built = draftToFlow(draft);
   if (!built.ok) return { ok: false, error: draft.unsupported?.trim() ? built.error : "No me salió un flujo válido con esa descripción. Prueba con más detalle o elige uno de los listos." };
-  const filledFlow = await autoFillFlow(businessId, built.flow);
-  const created = await prisma.automation.create({
-    data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: filledFlow as unknown as Prisma.InputJsonValue },
-  });
-  revalidatePath(path(businessId));
-  return { ok: true, id: created.id, summary: built.summary };
+  // Nothing is saved here: the draft opens in the editor and only exists once the person presses Guardar.
+  return { ok: true, name: cleanName(built.name) || "Flujo nuevo", triggers: built.triggers, flow: await autoFillFlow(businessId, built.flow), summary: built.summary };
 }
 
 /**
@@ -401,4 +381,23 @@ export async function fillFlowWithBusinessData(businessId: string, rawFlow: unkn
   // The flow as sent (with its positions on the canvas), already checked above.
   const result = fillFlowHoles(rawFlow as Flow, loaded.facts);
   return { ok: true, flow: result.flow, filled: result.filled, left: result.left };
+}
+
+/** The first Guardar of a flow that was opened but not yet saved (from the library or built by the AI): this is what creates it, switched off. */
+export async function createAutomationFromEditor(businessId: string, input: { name: string; triggers: unknown; definition: unknown }): Promise<Result<{ id: string }>> {
+  const allowed = await guard(businessId);
+  if (!allowed.ok) return allowed;
+  const name = cleanName(input.name);
+  if (!name) return { ok: false, error: "Ponle un nombre al flujo." };
+  const triggers = checkTriggers(input.triggers);
+  if (!triggers.ok) return { ok: false, error: `Revisa los disparadores: ${triggers.errors[0]}` };
+  if (!looksLikeFlow(input.definition)) return { ok: false, error: "El flujo no tiene el formato correcto." };
+  if (Object.keys(input.definition.steps).length > MAX_STEPS) return { ok: false, error: `Un flujo puede tener hasta ${MAX_STEPS} pasos.` };
+  if (JSON.stringify(input.definition).length > MAX_DEFINITION_BYTES) return { ok: false, error: "El flujo es demasiado grande." };
+  if ((await prisma.automation.count({ where: { businessId } })) >= MAX_AUTOMATIONS) return { ok: false, error: `Llegaste al máximo de ${MAX_AUTOMATIONS} flujos. Borra alguno que ya no uses.` };
+  const created = await prisma.automation.create({
+    data: { businessId, name, enabled: false, triggers: triggers.triggers as unknown as Prisma.InputJsonValue, definition: input.definition as unknown as Prisma.InputJsonValue },
+  });
+  revalidatePath(path(businessId));
+  return { ok: true, id: created.id };
 }

@@ -129,3 +129,40 @@ export async function getFlowResults(businessId: string, automationId: string): 
     links,
   };
 }
+
+export type FlowSummary = { contacts: number; replied: number; sent: number; read: number; clicks: number };
+
+/** The few numbers each flow shows in the list: who entered, who answered, what was sent and read, who opened a link. */
+export async function getFlowsSummary(businessId: string): Promise<Map<string, FlowSummary>> {
+  const [contactRows, repliedRows, msgRows, clickRows] = await Promise.all([
+    prisma.$queryRaw<{ id: string; n: bigint }[]>`
+      SELECT r."automationId" AS id, COUNT(DISTINCT r."conversationId") AS n FROM "AutomationRun" r
+      WHERE r."businessId" = ${businessId} GROUP BY r."automationId"`,
+    prisma.$queryRaw<{ id: string; n: bigint }[]>`
+      SELECT r."automationId" AS id, COUNT(DISTINCT m."conversationId") AS n
+      FROM "Message" m JOIN "AutomationRun" r ON r."conversationId" = m."conversationId"
+      WHERE r."businessId" = ${businessId} AND m."role" = 'CUSTOMER' AND m."createdAt" > r."startedAt" GROUP BY r."automationId"`,
+    prisma.$queryRaw<{ id: string; sent: bigint; read: bigint }[]>`
+      SELECT m."automationId" AS id, COUNT(*) AS sent, COUNT(*) FILTER (WHERE m."deliveryStatus" = 'read') AS read
+      FROM "Message" m JOIN "Conversation" c ON c."id" = m."conversationId"
+      WHERE c."businessId" = ${businessId} AND m."automationId" IS NOT NULL GROUP BY m."automationId"`,
+    prisma.$queryRaw<{ id: string; n: bigint }[]>`
+      SELECT e."automationId" AS id, COUNT(DISTINCT e."conversationId") AS n FROM "AutomationEvent" e
+      JOIN "Automation" a ON a."id" = e."automationId"
+      WHERE a."businessId" = ${businessId} AND e."kind" = 'click' GROUP BY e."automationId"`,
+  ]);
+  const out = new Map<string, FlowSummary>();
+  const row = (id: string) => {
+    let r = out.get(id);
+    if (!r) out.set(id, (r = { contacts: 0, replied: 0, sent: 0, read: 0, clicks: 0 }));
+    return r;
+  };
+  for (const r of contactRows) row(r.id).contacts = Number(r.n);
+  for (const r of repliedRows) row(r.id).replied = Number(r.n);
+  for (const r of msgRows) {
+    row(r.id).sent = Number(r.sent);
+    row(r.id).read = Number(r.read);
+  }
+  for (const r of clickRows) row(r.id).clicks = Number(r.n);
+  return out;
+}

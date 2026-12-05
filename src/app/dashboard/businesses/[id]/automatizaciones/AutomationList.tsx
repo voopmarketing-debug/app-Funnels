@@ -14,6 +14,12 @@ export type AutomationRow = {
   launches: number;
   completed: number;
   active: number;
+  /** What the flow has produced (see lib/automations/results.ts). */
+  contacts: number;
+  replied: number;
+  sent: number;
+  read: number;
+  clicks: number;
   /** Built from a ready-made automation. */
   recipe?: string | null;
 };
@@ -92,17 +98,28 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
         </div>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="w-full min-w-[1040px] text-sm">
             <thead className="bg-surface-2 text-xs text-ink-muted">
               <tr>
                 <th className="px-4 py-3 text-left font-semibold">Nombre</th>
                 <th className="px-4 py-3 text-left font-semibold">Disparadores</th>
-                <th className="px-4 py-3 text-right font-semibold" title="De cada 100 chats que entraron al flujo, cuántos llegaron hasta el final">
-                  Tasa de conversión
+                <th className="px-3 py-3 text-right font-semibold" title="Personas distintas que entraron al flujo">
+                  Contactos
                 </th>
-                <th className="px-4 py-3 text-right font-semibold">Lanzamientos</th>
-                <th className="px-4 py-3 text-right font-semibold" title="Chats que están ahora dentro del flujo, esperando una respuesta o un tiempo">
-                  Sesiones activas
+                <th className="px-3 py-3 text-right font-semibold" title="Contactos que escribieron después de que el flujo empezó con ellos">
+                  Respondieron
+                </th>
+                <th className="px-3 py-3 text-right font-semibold" title="Mensajes que envió el flujo, y cuántos se leyeron">
+                  Enviados · leídos
+                </th>
+                <th className="px-3 py-3 text-right font-semibold" title="Contactos que abrieron un link que envió el flujo">
+                  Clics
+                </th>
+                <th className="px-3 py-3 text-right font-semibold" title="De cada 100 veces que empezó, cuántas llegaron hasta el final">
+                  Terminaron
+                </th>
+                <th className="px-3 py-3 text-right font-semibold" title="Chats que están ahora dentro del flujo, esperando una respuesta o un tiempo">
+                  Activos
                 </th>
                 <th className="px-4 py-3 text-center font-semibold">Estado</th>
                 {canEdit && <th className="px-4 py-3 text-right font-semibold">
@@ -135,9 +152,24 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                       </ul>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{percent(r.completed, r.launches)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.launches.toLocaleString("es-CO")}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{r.active.toLocaleString("es-CO")}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">{r.contacts.toLocaleString("es-CO")}</td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {r.replied.toLocaleString("es-CO")}
+                    <span className="block text-[11px] text-ink-faint">{percent(r.replied, r.contacts)}</span>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {r.sent.toLocaleString("es-CO")} · {r.read.toLocaleString("es-CO")}
+                    <span className="block text-[11px] text-ink-faint">{percent(r.read, r.sent)} leídos</span>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {r.clicks.toLocaleString("es-CO")}
+                    <span className="block text-[11px] text-ink-faint">{percent(r.clicks, r.contacts)}</span>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {percent(r.completed, r.launches)}
+                    <span className="block text-[11px] text-ink-faint">{r.launches.toLocaleString("es-CO")} veces</span>
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">{r.active.toLocaleString("es-CO")}</td>
                   <td className="px-4 py-3 text-center">
                     <button
                       type="button"
