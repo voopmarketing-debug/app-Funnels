@@ -10,10 +10,10 @@ import { inputClass, type EditorData } from "./StepForm";
 const TYPES = Object.keys(TRIGGER_LABELS) as Trigger["type"][];
 
 const HELP: Record<Trigger["type"], string> = {
-  new_conversation: "Una persona te escribe por primera vez.",
+  new_conversation: "Cada persona que te escribe por primera vez, sea cual sea.",
   message: "El cliente escribe alguna de estas palabras.",
   any_message: "El cliente escribe cualquier mensaje. A cada chat le empieza el flujo una sola vez cada 24 horas.",
-  stage_changed: "Un lead llega a esa etapa.",
+  stage_changed: "Cuando un lead llega a esa etapa de tu CRM (porque lo moviste, la IA o un flujo). Para varias etapas, agrega un disparador por cada una.",
   tag_added: "Un lead recibe esa etiqueta.",
   appointment_booked: "Un lead agenda una cita.",
 };
@@ -68,7 +68,7 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
         </button>
       </div>
       <p className="text-xs leading-relaxed text-ink-muted">{HELP[trigger.type]}</p>
-      {trigger.type !== "stage_changed" && <AudienceFields id={id} trigger={trigger} data={data} onChange={onChange} />}
+      {trigger.type !== "stage_changed" && trigger.type !== "new_conversation" && <AudienceFields id={id} trigger={trigger} data={data} onChange={onChange} />}
       {trigger.type === "message" && (
         <div className="space-y-2">
           <label htmlFor={`${id}-keywords`} className="block text-xs font-semibold text-ink-muted">
@@ -94,16 +94,33 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
         </div>
       )}
       {trigger.type === "stage_changed" && (
-        <div className="space-y-1">
-          <label htmlFor={`${id}-stage`} className="block text-xs font-semibold text-ink-muted">
-            Etapa
+        <div className="space-y-2">
+          <label htmlFor={`${id}-pipeline`} className="block text-xs font-semibold text-ink-muted">
+            Embudo
           </label>
-          <select id={`${id}-stage`} value={trigger.stageId} onChange={(e) => onChange({ ...trigger, stageId: e.target.value })} className={inputClass}>
-            {data.stages.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} · {s.pipelineName}
+          <select
+            id={`${id}-pipeline`}
+            value={data.stages.find((s) => s.id === trigger.stageId)?.pipelineId ?? ""}
+            onChange={(e) => onChange({ ...trigger, stageId: data.stages.find((s) => s.pipelineId === e.target.value)?.id ?? trigger.stageId })}
+            className={inputClass}
+          >
+            {data.pipelines.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
               </option>
             ))}
+          </select>
+          <label htmlFor={`${id}-stage`} className="block text-xs font-semibold text-ink-muted">
+            Etapa a la que llega el lead
+          </label>
+          <select id={`${id}-stage`} value={trigger.stageId} onChange={(e) => onChange({ ...trigger, stageId: e.target.value })} className={inputClass}>
+            {data.stages
+              .filter((s) => s.pipelineId === (data.stages.find((x) => x.id === trigger.stageId)?.pipelineId ?? s.pipelineId))
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
           </select>
         </div>
       )}

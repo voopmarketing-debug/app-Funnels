@@ -325,10 +325,10 @@ export function defaultTrigger(type: Trigger["type"], firstStageId = ""): Trigge
 }
 
 export const TRIGGER_LABELS: Record<Trigger["type"], string> = {
-  new_conversation: "Llega un chat nuevo",
+  new_conversation: "Todos los chats nuevos",
+  stage_changed: "Un lead llega a una etapa del CRM",
   message: "El cliente escribe una palabra",
   any_message: "El cliente escribe cualquier mensaje",
-  stage_changed: "El lead cambia de etapa",
   tag_added: "Se pone una etiqueta",
   appointment_booked: "Se agenda una cita",
 };
@@ -344,7 +344,7 @@ export function triggerSummary(trigger: Trigger, stageName: (id: string) => stri
     case "any_message":
       return `Cualquier mensaje${who}`;
     case "stage_changed":
-      return `Pasa a «${stageName(trigger.stageId) ?? "una etapa"}»`;
+      return `Llega a «${stageName(trigger.stageId) ?? "una etapa"}»`;
     case "tag_added":
       return `Etiqueta «${trigger.tag}»${who}`;
     case "appointment_booked":

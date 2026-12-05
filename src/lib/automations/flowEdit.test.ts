@@ -163,7 +163,7 @@ describe("tree and labels", () => {
   it("names steps and triggers", () => {
     expect(stepTitle({ id: "a", type: "pause", amount: 2, unit: "hours" })).toBe("Pausa de 2 h");
     expect(triggerSummary({ type: "message", keywords: ["precio", "costo", "valor"] }, () => null)).toBe("Escribe «precio», «costo»…");
-    expect(triggerSummary({ type: "stage_changed", stageId: "s1" }, (id) => (id === "s1" ? "Interesado" : null))).toBe("Pasa a «Interesado»");
+    expect(triggerSummary({ type: "stage_changed", stageId: "s1" }, (id) => (id === "s1" ? "Interesado" : null))).toBe("Llega a «Interesado»");
   });
 });
 
