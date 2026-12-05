@@ -346,7 +346,7 @@ function NavLinks({
         // The agent's setup page (connections, instructions, catalog, team) for
         // the current business; the list of every agent is one click away from there.
         // The day-to-day summary of the agent (what Inicio used to be): messages today, first steps, appointments, news.
-        biz && item("/dashboard", "Mi agente de ventas", <BotIcon />),
+        biz && item("/dashboard", "Agente de ventas IA", <BotIcon />),
         biz && item(`${biz}/automatizaciones`, "Automatizaciones", <FlowIcon />),
       ].filter((x): x is NavItem => !!x),
     },
