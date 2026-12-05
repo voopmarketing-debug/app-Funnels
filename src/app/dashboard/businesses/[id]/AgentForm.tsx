@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AGENT_PROMPT_TEMPLATE } from "@/lib/promptTemplate";
 import { ASSISTANT_OPEN_EVENT } from "@/components/assistant/AssistantChat";
 import { updateAgent } from "@/lib/actions";
@@ -8,6 +8,71 @@ import { TONE_OPTIONS, LENGTH_OPTIONS, INDUSTRY_OPTIONS } from "@/lib/agentOptio
 import { askConfirm } from "@/components/ConfirmHost";
 
 type SaveState = { saved: boolean };
+
+// Saving refreshes the page and this form is rebuilt with the new data, so the
+// «Guardado» notice lives outside it for a few seconds.
+let justSaved = false;
+const listeners = new Set<() => void>();
+const notify = () => listeners.forEach((l) => l());
+const subscribeSaved = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
+function markSaved() {
+  justSaved = true;
+  notify();
+  setTimeout(() => {
+    justSaved = false;
+    notify();
+  }, 5000);
+}
+
+const TONE_HINT: Record<string, string> = {
+  cercano: "Como un amigo que sabe del tema",
+  formal: "Trato serio y respetuoso",
+  directo: "Sin rodeos, va al grano",
+  divertido: "Ligero, con algo de humor",
+};
+
+function Chip({ bg, ink, children }: { bg: string; ink: string; children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl [&_svg]:h-5 [&_svg]:w-5" style={{ backgroundColor: bg, color: ink }}>
+      {children}
+    </span>
+  );
+}
+
+const icon = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", viewBox: "0 0 24 24" } as const;
+const SparkIcon = () => (
+  <svg {...icon}>
+    <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
+    <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" />
+  </svg>
+);
+const DocIcon = () => (
+  <svg {...icon}>
+    <path d="M7 3h7l4 4v14H7z" />
+    <path d="M14 3v4h4M10 12h5M10 16h5" />
+  </svg>
+);
+const StoreIcon = () => (
+  <svg {...icon}>
+    <path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3" />
+  </svg>
+);
+const VoiceIcon = () => (
+  <svg {...icon}>
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+);
+const RulerIcon = () => (
+  <svg {...icon}>
+    <path d="M4 8h16v8H4zM8 8v3M12 8v4M16 8v3" />
+  </svg>
+);
+
+const choice = "flex cursor-pointer flex-col gap-0.5 rounded-xl border border-border bg-background/60 px-3.5 py-2.5 text-sm text-ink transition hover:border-border-strong has-[:checked]:border-accent has-[:checked]:bg-accent/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40";
+const card = "rounded-2xl border border-border bg-surface-2/50 p-4 sm:p-5";
 
 export function AgentForm({
   businessId,
@@ -25,6 +90,7 @@ export function AgentForm({
   const [state, formAction, isPending] = useActionState<SaveState, FormData>(
     async (_prevState, formData) => {
       await updateAgent(businessId, formData);
+      markSaved();
       return { saved: true };
     },
     { saved: false },
@@ -41,122 +107,149 @@ export function AgentForm({
     el.scrollTop = 0;
   }
 
-  return (
-    <div className="space-y-4">
+  const [length, setLength] = useState(systemPrompt.length);
+  const saved = useSyncExternalStore(subscribeSaved, () => justSaved, () => false);
 
-      <form action={formAction} className="mt-4 space-y-4">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-ink-muted">Reemplaza cada [ ... ] con la información real de tu negocio y borra lo que no aplique.</p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                window.dispatchEvent(
-                  new CustomEvent(ASSISTANT_OPEN_EVENT, {
-                    detail: {
-                      text: promptRef.current?.value.trim()
-                        ? "Revisa el prompt de mi agente y mis conversaciones, y propónme una versión mejorada"
-                        : "Escríbeme el prompt para mi agente de IA",
-                    },
-                  }),
-                )
-              }
-              className="rounded-md border border-accent/50 bg-accent/10 px-2.5 py-1 text-xs font-semibold text-ink transition hover:bg-accent/20"
-            >
-              ✦ Que el asistente lo escriba
-            </button>
-            <button
-              type="button"
-              onClick={applyTemplate}
-              className="rounded-md border border-border-strong px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
-            >
-              📋 Usar plantilla maestra
-            </button>
+  return (
+    <form action={formAction} className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className={`${card} flex flex-col gap-3`}>
+          <div className="flex items-center gap-3">
+            <Chip bg="#e7defb" ink="#7a52d4">
+              <SparkIcon />
+            </Chip>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Que el asistente lo escriba</p>
+              <p className="text-xs leading-snug text-ink-muted">Lo redacta con lo que ya sabe de tu negocio y tus chats.</p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent(ASSISTANT_OPEN_EVENT, {
+                  detail: {
+                    text: promptRef.current?.value.trim() ? "Revisa el prompt de mi agente y mis conversaciones, y propónme una versión mejorada" : "Escríbeme el prompt para mi agente de IA",
+                  },
+                }),
+              )
+            }
+            className="self-start rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+          >
+            Pedir al asistente
+          </button>
+        </div>
+        <div className={`${card} flex flex-col gap-3`}>
+          <div className="flex items-center gap-3">
+            <Chip bg="#dcf3c9" ink="#4c9a2a">
+              <DocIcon />
+            </Chip>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-ink">Usar la plantilla maestra</p>
+              <p className="text-xs leading-snug text-ink-muted">Un guion listo para completar con tus precios, horarios y reglas.</p>
+            </div>
+          </div>
+          <button type="button" onClick={applyTemplate} className="self-start rounded-full border border-border-strong px-4 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">
+            Usar plantilla
+          </button>
+        </div>
+      </div>
+
+      <div className={`${card} space-y-3`}>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <label htmlFor="systemPrompt" className="text-sm font-semibold text-ink">
+              Instrucciones de tu agente
+            </label>
+            <p className="mt-0.5 text-xs text-ink-muted">Reemplaza cada [ ... ] con la información real de tu negocio y borra lo que no aplique.</p>
+          </div>
+          <span className="text-[11px] tabular-nums text-ink-faint">{length.toLocaleString("es")} caracteres</span>
         </div>
         <textarea
           ref={promptRef}
           id="systemPrompt"
           name="systemPrompt"
-          aria-label="Instrucciones del agente de IA"
           defaultValue={systemPrompt}
+          onInput={(e) => setLength(e.currentTarget.value.length)}
           placeholder="Pega aquí las instrucciones de tu negocio para el agente..."
-          rows={8}
+          rows={12}
           required
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-ink outline-none focus:border-accent"
+          className="min-h-[16rem] w-full resize-y rounded-2xl border border-border bg-background px-4 py-3 text-[14px] leading-relaxed text-ink outline-none transition placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/20"
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="min-w-0 space-y-1">
-          <label htmlFor="industry" className="fl-mono block truncate text-[12px] tracking-wide text-ink-muted uppercase">
-            Tipo de negocio
-          </label>
-          <select
-            id="industry"
-            name="industry"
-            defaultValue={industry}
-            className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent"
-          >
-            {INDUSTRY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <fieldset className={`${card} space-y-3 lg:col-span-2`}>
+          <legend className="sr-only">Tipo de negocio</legend>
+          <div className="flex items-center gap-3">
+            <Chip bg="#ffe8b0" ink="#b57d0a">
+              <StoreIcon />
+            </Chip>
+            <div>
+              <p className="text-sm font-semibold text-ink">Tipo de negocio</p>
+              <p className="text-xs text-ink-muted">Ajusta ejemplos y vocabulario del agente.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {INDUSTRY_OPTIONS.map((o) => (
+              <label key={o.value} className={choice}>
+                <input type="radio" name="industry" value={o.value} defaultChecked={o.value === industry} className="sr-only" />
+                <span className="font-medium leading-snug">{o.label}</span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
 
-        <div className="min-w-0 space-y-1">
-          <label htmlFor="tone" className="fl-mono block truncate text-[12px] tracking-wide text-ink-muted uppercase">
-            Tono del agente
-          </label>
-          <select
-            id="tone"
-            name="tone"
-            defaultValue={tone}
-            className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent"
-          >
-            {TONE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+        <fieldset className={`${card} space-y-3`}>
+          <legend className="sr-only">Tono del agente</legend>
+          <div className="flex items-center gap-3">
+            <Chip bg="#ffd9e8" ink="#d6478f">
+              <VoiceIcon />
+            </Chip>
+            <div>
+              <p className="text-sm font-semibold text-ink">Cómo habla</p>
+              <p className="text-xs text-ink-muted">El tono con el que responde.</p>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {TONE_OPTIONS.map((o) => (
+              <label key={o.value} className={choice}>
+                <input type="radio" name="tone" value={o.value} defaultChecked={o.value === tone} className="sr-only" />
+                <span className="font-medium leading-snug">{o.label}</span>
+                <span className="text-[11px] leading-snug text-ink-muted">{TONE_HINT[o.value]}</span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
 
-        <div className="min-w-0 space-y-1">
-          <label htmlFor="replyLength" className="fl-mono block truncate text-[12px] tracking-wide text-ink-muted uppercase">
-            Largo de respuestas
-          </label>
-          <select
-            id="replyLength"
-            name="replyLength"
-            defaultValue={replyLength}
-            className="w-full rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-ink outline-none focus:border-accent"
-          >
-            {LENGTH_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+        <fieldset className={`${card} space-y-3`}>
+          <legend className="sr-only">Largo de respuestas</legend>
+          <div className="flex items-center gap-3">
+            <Chip bg="#cdeef2" ink="#2a97a6">
+              <RulerIcon />
+            </Chip>
+            <div>
+              <p className="text-sm font-semibold text-ink">Largo de las respuestas</p>
+              <p className="text-xs text-ink-muted">Qué tanto escribe cada vez.</p>
+            </div>
+          </div>
+          <div className="grid gap-2">
+            {LENGTH_OPTIONS.map((o) => (
+              <label key={o.value} className={choice}>
+                <input type="radio" name="replyLength" value={o.value} defaultChecked={o.value === replyLength} className="sr-only" />
+                <span className="font-medium leading-snug">{o.label}</span>
+              </label>
             ))}
-          </select>
-        </div>
+          </div>
+        </fieldset>
       </div>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-md bg-accent px-4 py-2 font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-        >
+      <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex items-center gap-3 border-t border-border bg-surface/90 px-5 py-4 backdrop-blur">
+        <button type="submit" disabled={isPending} className="rounded-full bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60">
           {isPending ? "Guardando..." : "Guardar cambios"}
         </button>
-        {state.saved && !isPending && (
-          <span className="fl-mono text-xs text-accent">✓ Guardado</span>
-        )}
+        {(saved || state.saved) && !isPending && <span role="status" className="text-sm font-medium text-accent">✓ Guardado</span>}
       </div>
-      </form>
-    </div>
+    </form>
   );
 }

@@ -116,26 +116,29 @@ export function IntegrationCard({
           ref={dialogRef}
           onClose={handleClose}
           aria-label={dialogTitle ?? title}
-          className="w-[calc(100%-2rem)] max-w-2xl rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl"
+          className="fl-popup w-[calc(100%-2rem)] max-w-3xl rounded-3xl border border-border p-0 text-ink"
         >
-          <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-surface px-5 py-3">
+          <div className="sticky top-0 z-20 flex items-center gap-4 border-b border-border/70 bg-surface/90 px-6 py-4 backdrop-blur">
             <span
-              className="flex h-9 w-9 flex-none items-center justify-center rounded-lg text-white [&_svg]:h-5 [&_svg]:w-5"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-2xl text-white shadow-sm [&_svg]:h-5 [&_svg]:w-5"
               style={{ background: logoBackground }}
             >
               {logo}
             </span>
-            <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{dialogTitle ?? title}</h2>
+            <div className="min-w-0 flex-1">
+              <h2 className="line-clamp-2 text-lg font-bold leading-tight">{dialogTitle ?? title}</h2>
+              <p className="hidden truncate text-xs text-ink-muted sm:block">{description}</p>
+            </div>
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
               aria-label="Cerrar"
-              className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink"
+              className="flex h-9 w-9 flex-none items-center justify-center rounded-full border border-border bg-surface-2/60 text-ink-muted transition hover:border-border-strong hover:text-ink"
             >
               ✕
             </button>
           </div>
-          <div className="p-5">{children}</div>
+          <div className="p-5 sm:p-6">{children}</div>
         </dialog>
       )}
     </article>
