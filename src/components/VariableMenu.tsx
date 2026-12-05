@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState } from "react";
 
 // The "[···]" button under a text box: a short list of data (name, last name…)
@@ -43,6 +44,9 @@ export function VariableMenu({ items, onPick, className = "" }: { items: Variabl
       </button>
       {open && (
         <ul role="menu" className="absolute bottom-full left-0 z-30 mb-1 max-h-64 w-60 overflow-y-auto rounded-xl border border-border-strong bg-surface-2 p-1 shadow-xl">
+          <li role="none" className="flex justify-end">
+            <PopoverX onClose={() => setOpen(false)} />
+          </li>
           {items.map((it) => (
             <li key={it.key} role="none">
               <button

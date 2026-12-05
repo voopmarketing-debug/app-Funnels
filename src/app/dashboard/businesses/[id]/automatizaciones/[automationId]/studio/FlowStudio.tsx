@@ -11,6 +11,7 @@ import { StepIcon } from "../../StepIcon";
 import { STEP_META } from "../../stepMeta";
 import { StepForm, inputClass, type EditorData } from "../StepForm";
 import { TriggerPanel, triggerNote } from "../TriggerPanel";
+import { REMOVE_STEP_EVENT } from "./StepNode";
 import { fillFlowWithBusinessData } from "@/lib/automations/automationActions";
 import { hasHoles } from "@/lib/automations/businessFacts";
 import { StudioCanvas } from "./StudioCanvas";
@@ -134,6 +135,20 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
     setSelectedId(null);
     commit(result.flow);
   }
+
+  // The trash on a card asks the editor to remove that step (same as «Quitar este paso»).
+  const removeById = useRef<(id: string) => void>(() => {});
+  useEffect(() => {
+    removeById.current = (id: string) => {
+      const step = flow.steps[id];
+      if (step && canEdit) void removeSelected(step);
+    };
+  });
+  useEffect(() => {
+    const handler = (e: Event) => removeById.current((e as CustomEvent<string>).detail);
+    window.addEventListener(REMOVE_STEP_EVENT, handler);
+    return () => window.removeEventListener(REMOVE_STEP_EVENT, handler);
+  }, []);
 
   function save() {
     setMessage(null);

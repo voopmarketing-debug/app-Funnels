@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { fromPanelUrl } from "@/lib/panelBackLink";
 import { TrackingSettings } from "./TrackingSettings";
 import Link from "next/link";
@@ -655,7 +656,10 @@ export function WebsiteBuilder({
       {phoneMenu && (
         <div className="fixed inset-0 z-[60] flex items-end bg-black/50 md:hidden" onClick={() => setPhoneMenu(false)}>
           <div role="dialog" aria-label="Más opciones" className="w-full space-y-2 rounded-t-2xl border-t border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]" onClick={(e) => e.stopPropagation()}>
-            <p className="px-1 text-xs font-bold uppercase tracking-wide text-ink-faint">{name}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 truncate px-1 text-xs font-bold uppercase tracking-wide text-ink-faint">{name}</p>
+              <PopoverX onClose={() => setPhoneMenu(false)} />
+            </div>
             <a href={fromPanelUrl(publicUrl)} target="_blank" rel="noopener noreferrer" className="flex h-12 items-center gap-3 rounded-xl bg-accent px-4 text-sm font-bold text-accent-ink">
               <span aria-hidden="true">↗</span> Ver mi página
             </a>

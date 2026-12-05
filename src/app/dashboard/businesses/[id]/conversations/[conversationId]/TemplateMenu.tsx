@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -86,7 +87,10 @@ export function TemplateMenu({
             className="fixed z-[70] flex flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow-2xl"
             style={{ bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxH }}
           >
-            <p className="flex-none border-b border-border px-3 py-2 text-[11px] font-bold tracking-wide text-ink-faint uppercase">Plantillas</p>
+            <div className="flex flex-none items-center justify-between border-b border-border py-1 pl-3 pr-1.5">
+              <p className="text-[11px] font-bold tracking-wide text-ink-faint uppercase">Plantillas</p>
+              <PopoverX onClose={() => setOpen(false)} />
+            </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-1">
               {templates.length === 0 && (
                 <p className="px-3 py-4 text-sm text-ink-muted">Aún no tienes plantillas aprobadas por Meta.</p>

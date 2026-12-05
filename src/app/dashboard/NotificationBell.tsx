@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { PushToggleRow } from "./PushNotifications";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
@@ -65,11 +66,14 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
         <div className="fixed inset-x-4 top-14 z-50 rounded-md border border-border bg-surface shadow-lg md:absolute md:inset-x-auto md:right-0 md:top-10 md:z-20 md:w-80">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
             <span className="fl-mono text-xs tracking-wide text-ink-muted uppercase">Notificaciones</span>
-            {unreadCount > 0 && (
-              <button type="button" onClick={handleMarkAllRead} className="text-xs text-accent hover:underline">
-                Marcar todas como leídas
-              </button>
-            )}
+            <div className="flex items-center gap-2">
+              {unreadCount > 0 && (
+                <button type="button" onClick={handleMarkAllRead} className="text-xs text-accent hover:underline">
+                  Marcar todas como leídas
+                </button>
+              )}
+              <PopoverX onClose={() => setOpen(false)} />
+            </div>
           </div>
           <div className="max-h-[70vh] space-y-2 overflow-y-auto p-2 md:max-h-96">
             {notifications.length === 0 && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState } from "react";
 
 // A curated set instead of a full emoji library: it's what businesses
@@ -221,7 +222,8 @@ export function EmojiPicker({
           style={{ left: position.left, bottom: position.bottom, width: position.width }}
           className="fixed z-50 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
         >
-          <div className="flex gap-0.5 overflow-x-auto border-b border-border px-1.5 py-1">
+          <div className="flex items-center border-b border-border pr-1">
+          <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto px-1.5 py-1">
             {sections.map((s) => (
               <button
                 key={s.id}
@@ -236,6 +238,8 @@ export function EmojiPicker({
                 {s.icon}
               </button>
             ))}
+          </div>
+            <PopoverX onClose={() => setOpen(false)} />
           </div>
           <div ref={scrollRef} className="relative h-64 overflow-y-auto overscroll-contain px-1.5 pb-2">
             {sections.map((s) => (

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StepType } from "@/lib/automations/flow";
 import { StepIcon } from "../../StepIcon";
 import { MENU_ORDER, STEP_META } from "../../stepMeta";
+import { PopoverX } from "@/components/PopoverX";
 
 // The menu of steps that opens where you dropped an arrow or pressed "+".
 
@@ -37,7 +38,10 @@ export function StepPicker({ x, y, onPick, onClose, disabled }: { x: number; y: 
 
   return (
     <div ref={box} role="menu" aria-label="Agrega el siguiente paso" style={{ position: "fixed", left, top, width: WIDTH, maxHeight }} className="z-[90] overflow-y-auto rounded-2xl border border-border-strong bg-surface p-2 shadow-2xl">
-      <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Agrega el siguiente paso</p>
+      <div className="flex items-center justify-between gap-2 pb-1 pl-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Agrega el siguiente paso</p>
+        <PopoverX onClose={onClose} />
+      </div>
       <ul>
         {MENU_ORDER.filter((type) => showAll || !ADVANCED.includes(type)).map((type) => {
           const off = disabled?.includes(type);

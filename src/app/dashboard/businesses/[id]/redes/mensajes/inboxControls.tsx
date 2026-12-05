@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
@@ -166,6 +167,9 @@ export function ThreadMenu({ businessId, thread, flags }: { businessId: string; 
           style={{ position: "fixed", top: pos.top, right: pos.right }}
           className="z-50 w-64 rounded-xl border border-border-strong bg-surface p-1 shadow-2xl"
         >
+          <li role="none" className="flex justify-end">
+            <PopoverX onClose={() => setOpen(false)} />
+          </li>
           {items.map((it) => (
             <li key={it.action} role="none">
               <button

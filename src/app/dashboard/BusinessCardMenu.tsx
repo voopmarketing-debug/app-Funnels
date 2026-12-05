@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateBusinessName, deleteBusiness } from "@/lib/actions";
@@ -90,6 +91,9 @@ export function BusinessCardMenu({
 
       {open && !editing && !deleting && (
         <div className="absolute right-0 top-8 w-40 rounded-md border border-border bg-surface p-1 shadow-lg">
+          <div className="flex justify-end">
+            <PopoverX onClose={closeAll} />
+          </div>
           {canRename && (
             <button
               type="button"
@@ -111,6 +115,9 @@ export function BusinessCardMenu({
 
       {editing && (
         <div className="absolute right-0 top-8 w-56 space-y-2 rounded-md border border-border bg-surface p-3 shadow-lg">
+          <div className="-mb-1 flex justify-end">
+            <PopoverX onClose={closeAll} />
+          </div>
           <input
             autoFocus
             value={name}
@@ -140,6 +147,9 @@ export function BusinessCardMenu({
 
       {deleting && (
         <div className="absolute right-0 top-8 w-64 space-y-2 rounded-md border border-error/50 bg-surface p-3 shadow-lg">
+          <div className="-mb-1 flex justify-end">
+            <PopoverX onClose={closeAll} />
+          </div>
           <p className="text-xs text-ink-muted">
             Esto borra <span className="font-semibold text-ink">para siempre</span> el agente, sus conversaciones
             de WhatsApp y su CRM. Escribe <span className="font-semibold text-ink">{currentName}</span> para

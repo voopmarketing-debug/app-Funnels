@@ -11,6 +11,9 @@ import { STEP_META } from "../../stepMeta";
 // summary and, on its right edge, one dot per way out (a button, "otra
 // respuesta", "siguiente"…). Drag from a dot to another card to connect them.
 
+/** Fired by the trash on a card; the editor (FlowStudio) removes that step. */
+export const REMOVE_STEP_EVENT = "fl:remove-step";
+
 export type StepNodeData = {
   step: Step;
   number: number;
@@ -77,6 +80,25 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
         <span className="fl-mono flex h-6 min-w-6 flex-none items-center justify-center rounded-md border border-border px-1 text-xs font-semibold text-ink-muted">{number}</span>
         <StepIcon type={step.type} size={26} />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{step.type === "message" && step.asTemplate ? "Plantilla" : meta.label}</span>
+        {!readOnly && (
+          <button
+            type="button"
+            aria-label="Quitar este paso"
+            title="Quitar este paso"
+            onClick={(e) => {
+              e.stopPropagation();
+              window.dispatchEvent(new CustomEvent<string>(REMOVE_STEP_EVENT, { detail: step.id }));
+            }}
+            className="nodrag nopan flex h-7 w-7 flex-none items-center justify-center rounded-lg text-ink-faint transition hover:bg-[#d03b3b]/10 hover:text-[#d03b3b]"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+          </button>
+        )}
         {issues.length > 0 && (
           <span title={issues.join("\n")} className="flex-none rounded-full bg-[#fab219]/20 px-1.5 text-xs font-bold text-[#b97800]" aria-label="Este paso necesita que lo completes">
             ⚠

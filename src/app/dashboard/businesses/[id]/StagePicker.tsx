@@ -1,5 +1,6 @@
 "use client";
 
+import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { stageStyle } from "@/lib/crmStages";
@@ -87,15 +88,16 @@ export function StagePicker({
             className="fixed z-[70] flex w-[300px] flex-col overflow-hidden rounded-2xl border border-border-strong bg-surface shadow-2xl"
             style={{ top: pos.top, left: pos.left, maxHeight: pos.maxH }}
           >
-            <div className="border-b border-border p-2">
+            <div className="flex items-center gap-1.5 border-b border-border p-2">
               <input
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar embudo o etapa…"
                 aria-label="Buscar embudo o etapa"
-                className="h-9 w-full rounded-full border border-border bg-background px-3.5 text-sm text-ink outline-none focus:border-border-strong"
+                className="h-9 min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 text-sm text-ink outline-none focus:border-border-strong"
               />
+              <PopoverX onClose={() => setOpen(false)} />
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
               {groups.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">No hay resultados.</p>}
