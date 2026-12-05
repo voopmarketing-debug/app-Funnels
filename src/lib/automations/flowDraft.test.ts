@@ -46,6 +46,30 @@ describe("draftToFlow", () => {
 
   it("the schema accepts what the model is told to send", () => {
     expect(DraftSchema.safeParse(base).success).toBe(true);
-    expect(DraftSchema.safeParse({ ...base, steps: [] }).success).toBe(false);
+    expect(DraftSchema.safeParse({ ...base, steps: [] }).success).toBe(true); // an empty draft is refused later, with a reason
+  });
+
+  it("trims and clamps instead of losing the draft (a 24 hour wait, an over-long button)", () => {
+    const draft = {
+      ...base,
+      steps: [
+        { id: "a", type: "message" as const, text: "Hola", next: "b" },
+        { id: "b", type: "wait" as const, amount: 24, unit: "hours" as const, next: "c" },
+        { id: "c", type: "buttons" as const, text: "¿Reagendamos?", buttons: [{ title: "Reagendar mi cita ahora mismo" }, { title: "No, gracias" }] },
+      ],
+      start: "a",
+    };
+    expect(DraftSchema.safeParse(draft).success).toBe(true);
+    const built = draftToFlow(draft);
+    expect(built.ok).toBe(true);
+    if (built.ok) {
+      const wait = built.flow.steps.b;
+      expect(wait.type === "pause" && wait.amount).toBe(12);
+    }
+  });
+
+  it("explains what cannot be built as a flow instead of failing", () => {
+    const built = draftToFlow({ ...base, steps: [], unsupported: "Los recordatorios antes de la cita se arman en «Automatizaciones listas»." });
+    expect(built).toEqual({ ok: false, error: "Los recordatorios antes de la cita se arman en «Automatizaciones listas»." });
   });
 });

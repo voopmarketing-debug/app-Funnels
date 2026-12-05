@@ -270,14 +270,15 @@ export async function draftFlowFromDescription(businessId: string, description: 
     });
     draft = res.parsed_output;
   } catch (err) {
-    console.error("[flow draft] model call failed:", err instanceof Error ? err.name : "unknown");
+    // The reason matters (a bad schema, a rate limit, an invalid answer all look alike otherwise); never the person's text.
+    console.error("[flow draft] model call failed:", err instanceof Error ? `${err.name}: ${err.message.slice(0, 300)}` : "unknown");
     return { ok: false, error: "No pude armar el flujo ahora. Intenta de nuevo en un momento." };
   }
   await recordRateLimitEvent(limitKey);
   if (!draft) return { ok: false, error: "No pude entender cómo armarlo. Descríbelo con otras palabras." };
 
   const built = draftToFlow(draft);
-  if (!built.ok) return { ok: false, error: "No me salió un flujo válido con esa descripción. Prueba con más detalle o elige uno de los listos." };
+  if (!built.ok) return { ok: false, error: draft.unsupported?.trim() ? built.error : "No me salió un flujo válido con esa descripción. Prueba con más detalle o elige uno de los listos." };
   const created = await prisma.automation.create({
     data: { businessId, name: cleanName(built.name) || "Flujo nuevo", enabled: false, triggers: built.triggers as unknown as Prisma.InputJsonValue, definition: built.flow as unknown as Prisma.InputJsonValue },
   });
