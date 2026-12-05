@@ -78,6 +78,21 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
   );
 }
 
+/**
+ * Who answers, in plain words: a flow that starts with the customer's message
+ * takes the place of the AI while it runs; one that starts on its own
+ * (a tag, a stage, a booked appointment) can reach the customer outside
+ * WhatsApp's 24 hours, where only an approved template may be sent.
+ */
+export function triggerNote(triggers: Trigger[]): string | null {
+  const byMessage = triggers.some((t) => t.type === "message" || t.type === "new_conversation");
+  const onItsOwn = triggers.some((t) => t.type === "tag_added" || t.type === "stage_changed" || t.type === "appointment_booked");
+  const parts: string[] = [];
+  if (byMessage) parts.push("Si empieza con un mensaje del cliente, este flujo responde en lugar del agente de IA mientras dura, con mensajes normales (no plantillas). Al terminar, la IA retoma el chat.");
+  if (onItsOwn) parts.push("Si empieza solo (etiqueta, etapa o cita), puede salir pasadas 24 h del último mensaje del cliente: ahí WhatsApp solo deja enviar plantillas aprobadas.");
+  return parts.length ? parts.join(" ") : null;
+}
+
 export function TriggerPanel({ triggers, data, onChange, compact = false }: { triggers: Trigger[]; data: EditorData; onChange: (t: Trigger[]) => void; compact?: boolean }) {
   const [adding, setAdding] = useState(false);
   const free = TYPES.filter((t) => !(["new_conversation", "appointment_booked"].includes(t) && triggers.some((x) => x.type === t)));
@@ -89,6 +104,7 @@ export function TriggerPanel({ triggers, data, onChange, compact = false }: { tr
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">Con que pase uno, el flujo empieza.</p>
       </div>
+      {triggerNote(triggers) && <p className="rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted">ℹ {triggerNote(triggers)}</p>}
       {triggers.length === 0 && <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-xs text-ink">Sin disparador, el flujo nunca empieza. Agrega uno.</p>}
       <ul className={compact ? "grid grid-cols-1 gap-3" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}>
         {triggers.map((t, i) => (

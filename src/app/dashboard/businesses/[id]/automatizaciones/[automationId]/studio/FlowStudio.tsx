@@ -10,7 +10,7 @@ import { saveAutomation, setAutomationEnabled } from "@/lib/automations/automati
 import { StepIcon } from "../../StepIcon";
 import { STEP_META } from "../../stepMeta";
 import { StepForm, inputClass, type EditorData } from "../StepForm";
-import { TriggerPanel } from "../TriggerPanel";
+import { TriggerPanel, triggerNote } from "../TriggerPanel";
 import { StudioCanvas } from "./StudioCanvas";
 import { FlowSimulator } from "./FlowSimulator";
 
@@ -288,6 +288,9 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                           <li key={i}>⚠ {issue}</li>
                         ))}
                       </ul>
+                    )}
+                    {selectedStep.type === "message" && !selectedStep.asTemplate && triggerNote(triggers) && (
+                      <p className="rounded-xl border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted">ℹ {triggerNote(triggers)}</p>
                     )}
                     <StepForm key={selectedStep.id} step={selectedStep} flow={flow} data={data} onChange={onStepChange} />
                     {canEdit && (
