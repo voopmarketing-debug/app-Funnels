@@ -4,6 +4,7 @@ import { anthropic } from "@/lib/anthropicClient";
 import { recordAnthropicUsage, withAiUsage } from "@/lib/aiUsage";
 import { AvailabilitySchema, DEFAULT_AVAILABILITY } from "@/lib/agendaAvailability";
 import { parseServices } from "@/lib/agendaServices";
+import { describeAnthropicError } from "@/lib/aiServiceHealth";
 import { FACTS_SYSTEM_PROMPT, FactsSchema, fillFlowHoles, hasHoles, type Facts } from "./businessFacts";
 import type { Flow } from "./flow";
 
@@ -46,10 +47,12 @@ async function gatherSources(businessId: string): Promise<string | null> {
   return parts.length > 0 ? parts.join("\n\n") : null;
 }
 
-/** The business's prices, address, hours and description as tidy text; null when there is no data or the model fails. */
-export async function loadBusinessFacts(businessId: string): Promise<Facts | null> {
+export type FactsResult = { ok: true; facts: Facts } | { ok: false; reason: "no_data" } | { ok: false; reason: "ai_failed"; billing: boolean };
+
+/** The business's prices, address, hours and description as tidy text, or why there are none (nothing written, or the AI could not read it). */
+export async function loadBusinessFacts(businessId: string): Promise<FactsResult> {
   const sources = await gatherSources(businessId);
-  if (!sources) return null;
+  if (!sources) return { ok: false, reason: "no_data" };
   try {
     const res = await withAiUsage(businessId, "ASSISTANT", async () => {
       const out = await anthropic.messages.parse({
@@ -62,16 +65,16 @@ export async function loadBusinessFacts(businessId: string): Promise<Facts | nul
       await recordAnthropicUsage(FACTS_MODEL, out.usage);
       return out;
     });
-    return res.parsed_output ?? null;
+    return res.parsed_output ? { ok: true, facts: res.parsed_output } : { ok: false, reason: "ai_failed", billing: false };
   } catch (err) {
     console.error("[flow facts] failed:", err instanceof Error ? `${err.name}: ${err.message.slice(0, 300)}` : "unknown");
-    return null;
+    return { ok: false, reason: "ai_failed", billing: describeAnthropicError(err).billing };
   }
 }
 
 /** Fills the holes of a new flow with the business's own data when it has it; never fails (the holes just stay). */
 export async function autoFillFlow(businessId: string, flow: Flow): Promise<Flow> {
   if (!hasHoles(flow)) return flow;
-  const facts = await loadBusinessFacts(businessId);
-  return facts ? fillFlowHoles(flow, facts).flow : flow;
+  const result = await loadBusinessFacts(businessId);
+  return result.ok ? fillFlowHoles(flow, result.facts).flow : flow;
 }

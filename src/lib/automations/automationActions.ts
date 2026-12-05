@@ -19,6 +19,7 @@ import { isAgencyAdmin } from "@/lib/authz";
 import { z } from "zod";
 import { applyFlowOps, FlowOpSchema } from "./flowOps";
 import { normalizePhone } from "@/lib/phone";
+import { describeAnthropicError } from "@/lib/aiServiceHealth";
 import { autoFillFlow, loadBusinessFacts } from "./businessFactsServer";
 import { fillFlowHoles, hasHoles } from "./businessFacts";
 import { startTestRun } from "./engine";
@@ -278,6 +279,8 @@ export async function draftFlowFromDescription(businessId: string, description: 
   } catch (err) {
     // The reason matters (a bad schema, a rate limit, an invalid answer all look alike otherwise); never the person's text.
     console.error("[flow draft] model call failed:", err instanceof Error ? `${err.name}: ${err.message.slice(0, 300)}` : "unknown");
+    const why = describeAnthropicError(err);
+    if (why.billing && (await isAgencyAdmin(allowed.userId))) return { ok: false, error: "Se acabó el saldo de Anthropic, la IA de la plataforma. Recarga en console.anthropic.com → Settings → Billing y vuelve a intentarlo." };
     return { ok: false, error: "No pude armar el flujo ahora. Intenta de nuevo en un momento." };
   }
   await recordRateLimitEvent(limitKey);
@@ -374,6 +377,13 @@ export async function testFlowOnPhone(businessId: string, automationId: string, 
 
 const FILLS_PER_DAY = 20;
 
+/** What to tell the person when the data could not be read: nothing written, or the AI itself is down (the agency sees the real cause). */
+async function aiProblemMessage(r: { reason: "no_data" } | { reason: "ai_failed"; billing: boolean }, userId: string): Promise<string> {
+  if (r.reason === "no_data") return "No encontré datos de tu negocio para usar. Escribe tus precios, horario y dirección en las instrucciones de tu agente, en el catálogo o en la agenda, y vuelve a intentarlo.";
+  if (r.billing && (await isAgencyAdmin(userId))) return "Se acabó el saldo de Anthropic, la IA de la plataforma. Recarga en console.anthropic.com → Settings → Billing y vuelve a intentarlo. Mientras tanto la IA no puede responder a tus clientes.";
+  return "La IA no está disponible en este momento. Inténtalo de nuevo en unos minutos.";
+}
+
 /** The editor's «Rellenar con los datos de mi negocio»: fills the holes of the flow on screen (saved or not); the person reviews and saves. */
 export async function fillFlowWithBusinessData(businessId: string, rawFlow: unknown): Promise<Result<{ flow: Flow; filled: number; left: number }>> {
   const allowed = await guard(businessId, { active: true });
@@ -386,9 +396,9 @@ export async function fillFlowWithBusinessData(businessId: string, rawFlow: unkn
   const limitKey = `flow-fill:${businessId}`;
   if (await isRateLimited(limitKey, FILLS_PER_DAY, DAY_MS)) return { ok: false, error: "Llegaste al límite de hoy. Inténtalo mañana o escribe los datos a mano." };
   await recordRateLimitEvent(limitKey);
-  const facts = await loadBusinessFacts(businessId);
-  if (!facts) return { ok: false, error: "No encontré datos de tu negocio para usar. Escribe tus precios, horario y dirección en las instrucciones de tu agente, en el catálogo o en la agenda, y vuelve a intentarlo." };
+  const loaded = await loadBusinessFacts(businessId);
+  if (!loaded.ok) return { ok: false, error: await aiProblemMessage(loaded, allowed.userId) };
   // The flow as sent (with its positions on the canvas), already checked above.
-  const result = fillFlowHoles(rawFlow as Flow, facts);
+  const result = fillFlowHoles(rawFlow as Flow, loaded.facts);
   return { ok: true, flow: result.flow, filled: result.filled, left: result.left };
 }
