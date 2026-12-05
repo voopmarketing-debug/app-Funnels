@@ -100,6 +100,22 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
     expect(again).toEqual({ handled: false });
   });
 
+  it("a tap on an option of a menu whose flow already ended still follows that option (the AI stays out)", async () => {
+    await newFlow("Menú", [{ type: "message", keywords: ["menumulti"] }], {
+      a: { id: "a", type: "list", text: "¿Qué necesitas?", buttonText: "Ver opciones", rows: [{ id: "uno", title: "Uno", next: "m1" }, { id: "dos", title: "Dos", next: "m2" }] },
+      m1: { id: "m1", type: "message", text: "Respuesta uno" },
+      m2: { id: "m2", type: "message", text: "Respuesta dos" },
+    });
+    const chat = await newChat();
+    expect(await inbound(chat.id, "menumulti")).toEqual({ handled: true });
+    expect(await inbound(chat.id, "Uno", "uno")).toEqual({ handled: true }); // the flow ends here
+    expect(await inbound(chat.id, "Dos", "dos")).toEqual({ handled: true }); // the other option still works
+    expect(sent.map((m) => m.type)).toEqual(["interactive", "text", "text"]);
+    expect(JSON.stringify(sent[2].body)).toContain("Respuesta dos");
+    // Something that is not an option of any menu of this chat is the AI's.
+    expect(await inbound(chat.id, "Tres", "tres")).toEqual({ handled: false });
+  });
+
   it("doesn't start for another keyword, a disabled flow or a chat a person took over", async () => {
     await newFlow("Apagado", [{ type: "message", keywords: ["apagado"] }], { a: { id: "a", type: "message", text: "no debe salir" } }, false);
     await newFlow("Solo hola", [{ type: "message", keywords: ["hola"] }], { a: { id: "a", type: "message", text: "no debe salir" } });

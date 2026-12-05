@@ -75,6 +75,45 @@ async function persist(
 
 type Launched = { outcome: RunOutcome; state: IoState };
 
+/** How long a menu or buttons the flow sent keep working after the flow itself ended. */
+const MENU_REOPEN_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * The customer tapped an option of a menu (or buttons) a flow sent earlier, but
+ * that flow already ended (they took another option first, or came back later).
+ * WhatsApp keeps the menu on screen, so the tap still follows its own branch
+ * instead of falling to the AI. Null when no recent flow of this chat has that option.
+ */
+async function reopenMenu(business: BusinessLite, conversationId: string, reply: Reply & { replyId: string }): Promise<Launched | null> {
+  const runs = await prisma.automationRun.findMany({
+    where: { conversationId, startedAt: { gte: new Date(Date.now() - MENU_REOPEN_MS) }, automation: { background: false } },
+    orderBy: { startedAt: "desc" },
+    take: 5,
+    include: { automation: true },
+  });
+  for (const run of runs) {
+    const checked = checkFlow(run.automation.definition);
+    if (!checked.ok) continue;
+    const step = Object.values(checked.flow.steps).find(
+      (s) => (s.type === "message" && s.buttons?.some((b) => b.id === reply.replyId)) || (s.type === "list" && s.rows.some((r) => r.id === reply.replyId)),
+    );
+    if (!step) continue;
+    const reopened = await prisma.automationRun.create({
+      data: { businessId: business.id, automationId: run.automationId, conversationId, status: "RUNNING", stepId: step.id },
+    });
+    let resumed: Launched;
+    try {
+      const { io, state } = await createFlowIo({ business, conversationId, automationId: run.automationId, customerText: reply.text, runStartedAt: reopened.startedAt });
+      resumed = { outcome: await resumeAfterReply(checked.flow, step.id, reply, {}, io), state };
+    } catch (err) {
+      resumed = { outcome: { status: "FAILED", stepId: step.id, error: err instanceof Error ? err.message.slice(0, 300) : String(err), vars: {}, executed: [] }, state: { sent: 0, pendingStart: null } };
+    }
+    await persist(reopened, run.automation, business, resumed.outcome, resumed.state, 0);
+    return resumed;
+  }
+  return null;
+}
+
 /** Starts `automation` for a conversation, unless the chat is already inside a flow. */
 async function launch(automation: Automation, business: BusinessLite, conversationId: string, customerText: string, depth = 0): Promise<Launched | null> {
   const checked = checkFlow(automation.definition);
@@ -162,6 +201,12 @@ export async function handleInboundForFlows(args: {
   const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true } });
   // A person took over this chat: nothing starts on its own.
   if (!conversation || conversation.aiPaused) return { handled: false };
+
+  // A tap on a menu option from a flow that already ended still follows that option.
+  if (args.replyId) {
+    const reopened = await reopenMenu(business, args.conversationId, { text: args.text, replyId: args.replyId });
+    if (reopened) return { handled: flowAnswered(reopened) };
+  }
 
   const events: FlowEvent[] = [{ type: "message", text: args.text }, ...(args.isNewConversation ? [{ type: "new_conversation" } as const] : [])];
   const automation = await findMatching(business.id, events);
