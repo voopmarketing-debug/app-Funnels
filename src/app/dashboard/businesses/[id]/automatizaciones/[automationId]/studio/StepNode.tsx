@@ -124,7 +124,11 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
                   type="button"
                   className="nodrag nopan flex h-5 w-5 flex-none items-center justify-center rounded-full border border-border-strong text-sm leading-none text-ink-muted transition hover:border-accent hover:text-accent"
                   aria-label={`Agregar un paso en «${slot.label}»`}
-                  onClick={(e) => onAdd(slot.key, e.clientX, e.clientY)}
+                  // Adding a step is not opening this one: the click must not also select the card (and open its panel behind the menu).
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAdd(slot.key, e.clientX, e.clientY);
+                  }}
                 >
                   +
                 </button>
