@@ -74,6 +74,8 @@ export type ProfitabilityReport = {
   isCurrentMonth: boolean;
   monthProgress: number; // 0..1 of the month elapsed (1 for past months)
   accounts: AccountRow[];
+  /** What the agency's own admin spent trying things out (in their own account or a client's) this month: part of the totals, shown apart. */
+  agencyTests: { total: number; breakdown: CostBreakdown };
   totals: {
     revenue: number;
     fees: number;
@@ -96,6 +98,15 @@ export function parseMonth(value: string | undefined, now: Date): { start: Date;
   const start = new Date(Date.UTC(year, month, 1));
   const end = new Date(Date.UTC(year, month + 1, 1));
   return { start, end, key: `${year}-${String(month + 1).padStart(2, "0")}` };
+}
+
+function addKindCost(b: CostBreakdown, kind: string, cost: number): void {
+  if (kind === "VOICE_IN" || kind === "VOICE_OUT") b.voice += cost;
+  else if (kind === "WEBSITE") b.websites += cost;
+  else if (kind === "DIAGNOSIS") b.diagnosis += cost;
+  else if (kind === "IMAGE") b.images += cost;
+  else if (kind === "ASSISTANT") b.assistant += cost;
+  else if (kind === "AUTOMATION") b.automations += cost;
 }
 
 function emptyBreakdown(): CostBreakdown {
@@ -121,11 +132,12 @@ export async function getProfitabilityReport(adminUserId: string, monthParam: st
   const isCurrentMonth = now >= start && now < end;
   const monthProgress = isCurrentMonth ? Math.max(0.01, (now.getTime() - start.getTime()) / (end.getTime() - start.getTime())) : 1;
 
+  // Every client the agency manages (ADMIN) plus the agency's own accounts (OWNER), where its own tests happen too.
   const adminMemberships = await prisma.membership.findMany({
-    where: { userId: adminUserId, role: "ADMIN" },
+    where: { userId: adminUserId, role: { in: ["ADMIN", "OWNER"] } },
     select: { businessId: true },
   });
-  const businessIds = adminMemberships.map((m) => m.businessId);
+  const businessIds = [...new Set(adminMemberships.map((m) => m.businessId))];
 
   const businesses = businessIds.length
     ? await prisma.business.findMany({
@@ -203,16 +215,12 @@ export async function getProfitabilityReport(adminUserId: string, monthParam: st
     const prev = repliesByBusiness.get(r.businessId) ?? { replies: 0, cost: 0 };
     repliesByBusiness.set(r.businessId, { replies: prev.replies + Number(r.replies), cost: prev.cost + cost });
   }
-  for (const u of usageRows) {
-    const cost = u._sum.costUsd ?? 0;
-    const b = breakdownFor(u.businessId);
-    if (u.kind === "VOICE_IN" || u.kind === "VOICE_OUT") b.voice += cost;
-    else if (u.kind === "WEBSITE") b.websites += cost;
-    else if (u.kind === "DIAGNOSIS") b.diagnosis += cost;
-    else if (u.kind === "IMAGE") b.images += cost;
-    else if (u.kind === "ASSISTANT") b.assistant += cost;
-    else if (u.kind === "AUTOMATION") b.automations += cost;
-  }
+  for (const u of usageRows) addKindCost(breakdownFor(u.businessId), u.kind, u._sum.costUsd ?? 0);
+  const testRows = businessIds.length
+    ? await prisma.aiUsage.groupBy({ by: ["kind"], where: { businessId: { in: businessIds }, byAgency: true, createdAt: { gte: start, lt: end } }, _sum: { costUsd: true } })
+    : [];
+  const testsBreakdown = emptyBreakdown();
+  for (const u of testRows) addKindCost(testsBreakdown, u.kind, u._sum.costUsd ?? 0);
   const contactsByBusiness = new Map(contactRows.map((r) => [r.businessId, Number(r.contacts)]));
 
   // ---- Group lines into accounts --------------------------------------------
@@ -226,7 +234,7 @@ export async function getProfitabilityReport(adminUserId: string, monthParam: st
       g = {
         key: groupKey,
         userId: owner?.id ?? null,
-        name: owner?.name || b.name,
+        name: `${owner?.name || b.name}${owner?.id === adminUserId ? " (mi cuenta)" : ""}`,
         email: owner?.email ?? null,
         customPrice: owner?.monthlyPriceUsd ?? null,
         items: [],
@@ -255,7 +263,9 @@ export async function getProfitabilityReport(adminUserId: string, monthParam: st
     const listPriceUsd = PLAN_PRICE_USD[tier];
     // A line with no owner is internal (demo, agency's own test) — nobody
     // pays for it. The agency's own account can be set to 0 from the page.
-    const planRevenue = active && g.userId ? (g.customPrice ?? listPriceUsd) : 0;
+    // The agency's own account (its tests, its own agent) brings in nothing.
+    const own = g.userId === adminUserId;
+    const planRevenue = active && g.userId && !own ? (g.customPrice ?? listPriceUsd) : 0;
     const accountAddons = addons.filter((a) => a.userId === g.userId);
     const addonRevenue = accountAddons.reduce((sum, a) => sum + a.priceCop / COP_PER_USD, 0);
     const fees =
@@ -316,6 +326,7 @@ export async function getProfitabilityReport(adminUserId: string, monthParam: st
     isCurrentMonth,
     monthProgress,
     accounts,
+    agencyTests: { total: sumBreakdown(testsBreakdown), breakdown: testsBreakdown },
     totals: {
       revenue,
       fees,

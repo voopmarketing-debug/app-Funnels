@@ -29,6 +29,23 @@ const GPT_IMAGE_OUT_PER_TOKEN = 40 / 1_000_000;
 // When the images API doesn't report usage: a 1536x1024 medium image.
 const GPT_IMAGE_FALLBACK = 0.063;
 
+/**
+ * Whether the person whose request is running is the agency's own admin (their
+ * tests count as the agency's spend, not the client's). Outside a request
+ * (webhooks, scheduled jobs) there is nobody, so it is false. Never throws.
+ */
+async function actingAgencyAdmin(): Promise<boolean> {
+  try {
+    const { auth } = await import("@/auth");
+    const session = await auth();
+    if (!session?.user?.id) return false;
+    const { isAgencyAdmin } = await import("@/lib/authz");
+    return await isAgencyAdmin(session.user.id);
+  } catch {
+    return false;
+  }
+}
+
 async function write(row: {
   kind?: AiUsageKind;
   provider: "anthropic" | "openai";
@@ -44,7 +61,7 @@ async function write(row: {
   if (!current) return;
   const { kind, ...data } = row;
   try {
-    await prisma.aiUsage.create({ data: { businessId: current.businessId, kind: kind ?? current.kind, ...data } });
+    await prisma.aiUsage.create({ data: { businessId: current.businessId, kind: kind ?? current.kind, byAgency: await actingAgencyAdmin(), ...data } });
   } catch (err) {
     // Never let cost bookkeeping break the feature that just succeeded.
     console.error("Failed to record AI usage:", err);

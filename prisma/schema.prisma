@@ -970,6 +970,10 @@ model AiUsage {
   units            Float?
   costUsd          Float
   createdAt        DateTime @default(now())
+  // True when the agency's own admin triggered it (their tests, inside their
+  // own account or a client's), so the Rentabilidad page can show what the
+  // agency spends by trying things out.
+  byAgency         Boolean  @default(false)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 

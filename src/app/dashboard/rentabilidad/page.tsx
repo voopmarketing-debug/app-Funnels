@@ -44,6 +44,7 @@ const BREAKDOWN_LABELS: { key: keyof CostBreakdown; label: string; color: string
   { key: "diagnosis", label: "Diagnósticos", color: "#fab219" },
   { key: "assistant", label: "Asistente", color: "#14b8a6" },
   { key: "images", label: "Imágenes", color: "#ef6b8a" },
+  { key: "automations", label: "Flujos (pasos con IA)", color: "#8b8f98" },
 ];
 
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "good" | "bad" }) {
@@ -249,6 +250,32 @@ export default async function RentabilidadPage({ searchParams }: { searchParams:
           </ul>
           <p className="mt-3 text-xs text-ink-faint">¿Cambió algún gasto? Pídelo y se actualiza aquí.</p>
         </div>
+      </section>
+
+      <section className="fl-card p-4">
+        <h2 className="text-sm font-semibold text-ink">Lo que gasto yo probando · {monthLabel(report.month)}</h2>
+        <p className="mt-1 text-xs text-ink-muted">
+          Todo lo que haces como administrador (asistente, flujos con IA, sitios, diagnósticos, imágenes), en tu cuenta o dentro de la de un cliente. Ya está incluido en el gasto de IA de arriba.
+        </p>
+        <p className="mt-3 text-2xl font-bold tabular-nums text-ink">{usd.format(report.agencyTests.total)}</p>
+        {report.agencyTests.total > 0 ? (
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            {BREAKDOWN_LABELS.filter((b) => report.agencyTests.breakdown[b.key] > 0).map((b) => (
+              <li key={b.key} className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-ink-muted">
+                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: b.color }} />
+                  {b.label}
+                </span>
+                <span className="tabular-nums text-ink">{usd.format(report.agencyTests.breakdown[b.key])}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-xs text-ink-faint">Todavía no hay gastos tuyos este mes. Desde ahora se anotan solos cada vez que pruebas algo con IA.</p>
+        )}
+        <p className="mt-3 border-t border-border pt-3 text-xs text-ink-faint">
+          Las respuestas del agente de IA por WhatsApp a tus propios chats de prueba salen en «Por cliente», en la fila «(mi cuenta)».
+        </p>
       </section>
 
       {losing.length > 0 && (
