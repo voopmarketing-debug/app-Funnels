@@ -26,6 +26,8 @@ export const ASSISTANT_OPEN_EVENT = "fl-assistant-open";
 const SCOPE_KEY = "fl-assistant-scope";
 // Whether the floating button is hidden (it can cover parts of a screen); the sidebar's «Asistente» always opens the chat.
 const HIDDEN_KEY = "fl-assistant-hidden";
+// How many bars the recording wave shows.
+const BAR_COUNT = 44;
 // The microphone the person picked for voice notes (a device id); empty = automatic.
 const MIC_KEY = "fl-assistant-mic";
 
@@ -365,7 +367,9 @@ export function AssistantChat() {
   const discardRef = useRef(false);
   const loudestRef = useRef(0);
   const [micLabel, setMicLabel] = useState("");
-  const [level, setLevel] = useState(0);
+  // The last moments of the voice, drawn like WhatsApp's recording bar: one bar per instant, the newest on the right.
+  const [bars, setBars] = useState<number[]>(() => Array(BAR_COUNT).fill(0));
+  const [heard, setHeard] = useState(false);
   const [micMenu, setMicMenu] = useState<{ id: string; label: string }[] | null>(null);
   const [micChoice, setMicChoice] = useState("");
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -500,6 +504,8 @@ export function AssistantChat() {
       recorderRef.current = recorder;
       // A level meter, only to know whether anything was said.
       loudestRef.current = 0;
+      setHeard(false);
+      setBars(Array(BAR_COUNT).fill(0));
       let analyser: AnalyserNode | null = null;
       try {
         const ctx = new AudioContext();
@@ -520,9 +526,17 @@ export function AssistantChat() {
         if (analyser) {
           analyser.getByteTimeDomainData(samples);
           let peak = 0;
-          for (const v of samples) peak = Math.max(peak, Math.abs(v - 128) / 128);
+          let sum = 0;
+          for (const v of samples) {
+            const d = Math.abs(v - 128) / 128;
+            peak = Math.max(peak, d);
+            sum += d * d;
+          }
           loudestRef.current = Math.max(loudestRef.current, peak);
-          setLevel(Math.min(1, peak * 3));
+          // The wave follows how loud the voice is right now (RMS), not a single spike.
+          const rms = Math.sqrt(sum / samples.length);
+          setBars((all) => [...all.slice(1), Math.min(1, rms * 7)]);
+          if (peak >= 0.04) setHeard(true);
         }
         const elapsed = Math.floor((Date.now() - startedAt) / 1000);
         setRecSeconds(elapsed);
@@ -891,42 +905,55 @@ export function AssistantChat() {
               </button>
             </form>
           ) : (
-            <div className="flex items-center gap-3 border-t border-border p-3" role="status">
+            <div className="space-y-1.5 border-t border-border p-3" role="status">
               {rec === "recording" ? (
                 <>
-                  <span className="relative flex h-2.5 w-2.5 flex-none">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-error opacity-75" />
-                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-error" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                      Escuchándote <span className="fl-mono text-xs font-normal text-ink-muted">{formatClock(recSeconds)}</span>
-                    </p>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-                      <div className="h-full rounded-full bg-accent transition-[width] duration-100" style={{ width: `${Math.round(level * 100)}%` }} />
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={cancelRecording}
+                      aria-label="Cancelar la grabación"
+                      title="Cancelar"
+                      className="flex h-11 w-11 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-error/10 hover:text-error"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                    <div className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-full border border-border bg-background px-4">
+                      <span className="relative flex h-2.5 w-2.5 flex-none">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-error opacity-75" />
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-error" />
+                      </span>
+                      <span className="fl-mono flex-none text-sm tabular-nums text-ink">{formatClock(recSeconds)}</span>
+                      <div className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[2px] overflow-hidden" aria-hidden="true">
+                        {bars.map((v, i) => (
+                          <span key={i} style={{ height: `${Math.max(14, Math.round(v * 100))}%` }} className={`w-[3px] flex-none rounded-full ${v > 0.1 ? "bg-accent" : "bg-ink-faint/50"}`} />
+                        ))}
+                      </div>
                     </div>
-                    {micLabel && <p className="mt-1 truncate text-[11px] text-ink-faint">{micLabel}</p>}
+                    <button
+                      type="button"
+                      onClick={stopRecording}
+                      aria-label="Terminar y enviar"
+                      title="Terminar y enviar"
+                      className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-accent text-accent-ink transition hover:bg-accent-hover"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
                   </div>
-                  <button type="button" onClick={cancelRecording} className="text-sm font-medium text-ink-muted transition hover:text-error">
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={stopRecording}
-                    aria-label="Terminar y enviar"
-                    title="Terminar y enviar"
-                    className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent text-accent-ink transition hover:bg-accent-hover"
-                  >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
-                  </button>
+                  <p className={`truncate px-1 text-xs ${heard ? "text-accent" : recSeconds >= 2 ? "text-[#b97800]" : "text-ink-muted"}`}>
+                    {heard ? "Te estoy escuchando." : recSeconds >= 2 ? "No se escucha tu voz. Acércate al micrófono o revisa que sea el correcto." : "Habla ahora…"}
+                    {micLabel && <span className="text-ink-faint"> · {micLabel}</span>}
+                  </p>
                 </>
               ) : (
-                <>
+                <div className="flex items-center gap-3">
                   <span className="fl-ai-badge h-2 w-2 animate-ping rounded-full" />
                   <span className="text-sm text-ink-muted">Entendiendo tu nota de voz…</span>
-                </>
+                </div>
               )}
             </div>
           )}
