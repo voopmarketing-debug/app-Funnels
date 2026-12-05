@@ -106,6 +106,8 @@ export function DateRangePicker({
   emptyLabel,
   hint = "Se compara con el mismo número de días justo antes.",
   resetParams = [],
+  maxDays = MAX_RANGE_DAYS,
+  showClear,
 }: {
   /** null = no date filter (only with `emptyLabel`). */
   value: DayRange | null;
@@ -120,6 +122,10 @@ export function DateRangePicker({
   hint?: string;
   /** Other params dropped when the dates change (e.g. the open conversation). */
   resetParams?: string[];
+  /** Longest range it accepts; shorter shortcuts only. */
+  maxDays?: number;
+  /** The «all dates» option; on by default when `emptyLabel` is given. */
+  showClear?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -173,7 +179,9 @@ export function DateRangePicker({
   }
 
   const draft = start && end ? { since: start, until: end } : null;
-  const tooLong = draft ? rangeLength(draft) > MAX_RANGE_DAYS : false;
+  const tooLong = draft ? rangeLength(draft) > maxDays : false;
+  const presets = RANGE_PRESETS.filter((p) => rangeLength(p.range(today)) <= maxDays);
+  const clearable = showClear ?? !!emptyLabel;
   const activePreset = RANGE_PRESETS.find((p) => {
     const r = p.range(today);
     return !!value && r.since === value.since && r.until === value.until;
@@ -233,7 +241,7 @@ export function DateRangePicker({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
                 <p className="text-xs text-ink-muted">
-                  {tooLong ? `Máximo ${MAX_RANGE_DAYS} días.` : draft ? `${rangeLabel(draft)} · ${rangeLength(draft)} días` : hint}
+                  {tooLong ? `Máximo ${maxDays} días.` : draft ? `${rangeLabel(draft)} · ${rangeLength(draft)} días` : hint}
                 </p>
                 <button
                   type="button"
@@ -246,7 +254,7 @@ export function DateRangePicker({
               </div>
             </div>
             <ul className="flex flex-wrap gap-1.5 border-border md:w-44 md:flex-col md:flex-nowrap md:gap-0.5 md:border-l md:pl-3">
-              {emptyLabel && (
+              {emptyLabel && clearable && (
                 <li>
                   <button
                     type="button"
@@ -259,7 +267,7 @@ export function DateRangePicker({
                   </button>
                 </li>
               )}
-              {RANGE_PRESETS.map((p) => (
+              {presets.map((p) => (
                 <li key={p.key}>
                   <button
                     type="button"

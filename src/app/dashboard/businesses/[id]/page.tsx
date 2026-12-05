@@ -4,6 +4,9 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBusinessAnalytics, getActiveContactsThisMonth, isDateRangeKey, type DateRangeKey } from "@/lib/analytics";
 import { RangePills } from "./analytics/RangePills";
+import { DateRangePicker } from "./redes/DateRangePicker";
+import { MAX_CUSTOM_DAYS, parseCustomRange } from "@/lib/dateRanges";
+import { dayLabel, todayInColombia } from "@/lib/socialRanges";
 import { getAccountAddonCapacity, getBusinessOwnerId } from "@/lib/addons";
 import { findPack } from "@/lib/addonPacks";
 import { PLAN_LIMITS, planUsageStatus } from "@/lib/plans";
@@ -83,12 +86,14 @@ export default async function BusinessPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ range?: string; compra?: string }>;
+  searchParams: Promise<{ range?: string; compra?: string; desde?: string; hasta?: string }>;
 }) {
   const { id } = await params;
-  const { range, compra } = await searchParams;
+  const { range, compra, desde, hasta } = await searchParams;
   // "Rendimiento" opens on today's numbers; the pills switch the period.
   const rangeKey: DateRangeKey = range && isDateRangeKey(range) ? range : "today";
+  // Days picked on the calendar win over the pills.
+  const custom = parseCustomRange(desde, hasta, new Date().toISOString().slice(0, 10));
   const session = await auth();
   if (!session?.user?.id) return null;
 
@@ -113,7 +118,7 @@ export default async function BusinessPage({
   const canManageBusiness = membership.role !== "MEMBER";
 
   const [analytics, activeContacts, agentMedia, approvedTemplates, websiteCount, teamMembers, productCount, stockedProducts, social] = await Promise.all([
-    getBusinessAnalytics(id, rangeKey),
+    getBusinessAnalytics(id, custom ?? rangeKey),
     getActiveContactsThisMonth(id),
     canManageBusiness
       ? prisma.agentMedia.findMany({
@@ -155,7 +160,7 @@ export default async function BusinessPage({
   const whatsappBroken = whatsappConnected && business.whatsappHealthOk === false;
   const promptReady = (business.agent?.systemPrompt?.trim().length ?? 0) >= 120;
   const hasConversations = analytics.totalConversations > 0;
-  const period = RANGE_PHRASE[rangeKey];
+  const period = custom ? (custom.since === custom.until ? `el ${dayLabel(custom.since)}` : `entre el ${dayLabel(custom.since, false)} y el ${dayLabel(custom.until)}`) : RANGE_PHRASE[rangeKey];
   const setupSteps = [
     { id: "whatsapp", done: whatsappConnected, title: "Conecta tu WhatsApp", body: "Los datos que te da Meta para tu número." },
     { id: "instrucciones", done: promptReady, title: "Entrena a tu agente", body: "Qué vendes, precios y cómo debe responder." },
@@ -470,7 +475,10 @@ export default async function BusinessPage({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Rendimiento</h2>
-          <RangePills value={rangeKey} />
+          <div className="flex flex-wrap items-center gap-2">
+            <RangePills value={custom ? null : rangeKey} />
+            <DateRangePicker value={custom} today={todayInColombia()} align="right" emptyLabel="Fechas" showClear={false} maxDays={MAX_CUSTOM_DAYS} resetParams={["range"]} hint="Elige el primer y el último día (hasta 3 meses)." />
+          </div>
         </div>
         {canManageBusiness && (
           <PlanUsageCard

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { type DateRangeKey } from "@/lib/dateRanges";
+import { type RangeInput } from "@/lib/dateRanges";
 import { estimateCostUsd } from "@/lib/aiCost";
 
 export { DATE_RANGE_OPTIONS, isDateRangeKey, type DateRangeKey } from "@/lib/dateRanges";
@@ -76,8 +76,15 @@ function startOfUtcDay(date: Date): Date {
 // "today"/"yesterday" are fixed calendar-day windows; "Nd" options are a
 // rolling window of N calendar days ending today (inclusive) — same
 // convention the dashboard used before this was configurable.
-export function resolveDateRange(key: DateRangeKey, now: Date): { since: Date; until: Date } {
+export function resolveDateRange(key: RangeInput, now: Date): { since: Date; until: Date } {
   const startOfToday = startOfUtcDay(now);
+
+  // Days picked on the calendar: from the start of the first day to the end of the last.
+  if (typeof key === "object") {
+    const until = new Date(Date.parse(`${key.until}T00:00:00Z`));
+    until.setUTCDate(until.getUTCDate() + 1);
+    return { since: new Date(`${key.since}T00:00:00Z`), until };
+  }
 
   if (key === "today") return { since: startOfToday, until: now };
 
@@ -93,8 +100,14 @@ export function resolveDateRange(key: DateRangeKey, now: Date): { since: Date; u
   return { since, until: now };
 }
 
-function buildDayKeys(key: DateRangeKey, now: Date): string[] {
+function buildDayKeys(key: RangeInput, now: Date): string[] {
   const startOfToday = startOfUtcDay(now);
+
+  if (typeof key === "object") {
+    const keys: string[] = [];
+    for (let d = new Date(`${key.since}T00:00:00Z`); dayKey(d) <= key.until; d.setUTCDate(d.getUTCDate() + 1)) keys.push(dayKey(d));
+    return keys;
+  }
 
   if (key === "today") return [dayKey(startOfToday)];
 
@@ -116,7 +129,7 @@ function buildDayKeys(key: DateRangeKey, now: Date): string[] {
 
 export async function getBusinessAnalytics(
   businessId: string,
-  rangeKey: DateRangeKey = "30d",
+  rangeKey: RangeInput = "30d",
   // Defaults to now — overridable so lib/metricAlerts.ts can compute the
   // exact same range shifted back a week (e.g. "7d" ending 7 days ago) to
   // get a comparable prior-period snapshot, reusing this function's

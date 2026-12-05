@@ -12,8 +12,8 @@ const PILLS: { key: DateRangeKey; label: string }[] = [
   { key: "30d", label: "Mes" },
 ];
 
-/** Segmented Hoy · Ayer · 7 días · 15 días · Mes filter, kept in ?range=. */
-export function RangePills({ value }: { value: DateRangeKey }) {
+/** Segmented Hoy · Ayer · 7 días · 15 días · Mes filter, kept in ?range=. No pill is lit when the dates were picked on the calendar. */
+export function RangePills({ value }: { value: DateRangeKey | null }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
