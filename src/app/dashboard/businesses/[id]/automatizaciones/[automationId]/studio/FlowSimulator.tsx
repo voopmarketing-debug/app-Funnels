@@ -190,7 +190,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
     setPath([]);
     setRepliedMeanwhile(false);
     setStarted(true);
-    if (triggers.some((t) => t.type === "message" || t.type === "new_conversation")) push("customer", firstMessage || "Hola");
+    if (triggers.some((t) => t.type === "message" || t.type === "any_message" || t.type === "new_conversation")) push("customer", firstMessage || "Hola");
     settle(await startFlow(valid.flow, makeIo()));
   }
 
@@ -233,8 +233,9 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
         <div className="space-y-3 overflow-y-auto p-4">
           <p className="text-xs text-ink-muted">Se hace con un contacto inventado. No se envía nada por WhatsApp.</p>
           <label className="block space-y-1 text-xs font-semibold text-ink-muted">
-            Nombre del cliente
+            Nombre del cliente de prueba
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} className={field} />
+            <span className="block font-normal text-ink-faint">Es el que saldrá donde escribiste [nombre del lead].</span>
           </label>
           {triggers.some((t) => t.type === "message") && (
             <label className="block space-y-1 text-xs font-semibold text-ink-muted">
@@ -244,7 +245,8 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
           )}
           {data.stages.length > 0 && (
             <label className="block space-y-1 text-xs font-semibold text-ink-muted">
-              Etapa en la que está
+              Etapa en la que está el cliente
+              <span className="block font-normal text-ink-faint">Sirve para los pasos que preguntan «¿está en la etapa…?».</span>
               <select value={stageId} onChange={(e) => setStageId(e.target.value)} className={field}>
                 {data.stages.map((s) => (
                   <option key={s.id} value={s.id}>

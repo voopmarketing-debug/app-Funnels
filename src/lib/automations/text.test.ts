@@ -66,6 +66,12 @@ describe("conditions", () => {
 });
 
 describe("triggers", () => {
+  it("«cualquier mensaje» starts with any message, and only with a message", () => {
+    expect(matchesTrigger({ type: "any_message" }, { type: "message", text: "hola" })).toBe(true);
+    expect(matchesTrigger({ type: "any_message" }, { type: "new_conversation" })).toBe(false);
+    expect(matchesTrigger({ type: "any_message", audience: { pipelineId: "p1" } }, { type: "message", text: "x" })).toBe(true);
+  });
+
   it("matches keywords as whole words, ignoring case, accents and punctuation", () => {
     const t = { type: "message" as const, keywords: ["precio", "cuánto cuesta"] };
     expect(matchesTrigger(t, { type: "message", text: "¿Cuánto cuesta el blanqueamiento?" })).toBe(true);

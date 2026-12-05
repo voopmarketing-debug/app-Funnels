@@ -313,6 +313,8 @@ export function defaultTrigger(type: Trigger["type"], firstStageId = ""): Trigge
       return { type };
     case "message":
       return { type, keywords: ["precio"], match: "contains" };
+    case "any_message":
+      return { type };
     case "stage_changed":
       return { type, stageId: firstStageId };
     case "tag_added":
@@ -325,23 +327,27 @@ export function defaultTrigger(type: Trigger["type"], firstStageId = ""): Trigge
 export const TRIGGER_LABELS: Record<Trigger["type"], string> = {
   new_conversation: "Llega un chat nuevo",
   message: "El cliente escribe una palabra",
+  any_message: "El cliente escribe cualquier mensaje",
   stage_changed: "El lead cambia de etapa",
   tag_added: "Se pone una etiqueta",
   appointment_booked: "Se agenda una cita",
 };
 
 /** A trigger as a short sentence, for the list of flows. */
-export function triggerSummary(trigger: Trigger, stageName: (id: string) => string | null): string {
+export function triggerSummary(trigger: Trigger, stageName: (id: string) => string | null, pipelineName: (id: string) => string | null = () => null): string {
+  const who = trigger.type === "stage_changed" ? "" : trigger.audience?.stageId ? ` · ${stageName(trigger.audience.stageId) ?? "una etapa"}` : trigger.audience?.pipelineId ? ` · ${pipelineName(trigger.audience.pipelineId) ?? "un embudo"}` : "";
   switch (trigger.type) {
     case "new_conversation":
-      return "Chat nuevo";
+      return `Chat nuevo${who}`;
     case "message":
-      return `Escribe «${trigger.keywords.slice(0, 2).join("», «")}»${trigger.keywords.length > 2 ? "…" : ""}`;
+      return `Escribe «${trigger.keywords.slice(0, 2).join("», «")}»${trigger.keywords.length > 2 ? "…" : ""}${who}`;
+    case "any_message":
+      return `Cualquier mensaje${who}`;
     case "stage_changed":
       return `Pasa a «${stageName(trigger.stageId) ?? "una etapa"}»`;
     case "tag_added":
-      return `Etiqueta «${trigger.tag}»`;
+      return `Etiqueta «${trigger.tag}»${who}`;
     case "appointment_booked":
-      return "Cita agendada";
+      return `Cita agendada${who}`;
   }
 }

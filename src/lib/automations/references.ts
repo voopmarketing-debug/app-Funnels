@@ -17,6 +17,10 @@ export function referenceErrors(flow: Flow, triggers: Trigger[], known: KnownIds
   const errors: string[] = [];
   for (const trigger of triggers) {
     if (trigger.type === "stage_changed" && !known.stages.has(trigger.stageId)) errors.push("El disparador «cambia de etapa» apunta a una etapa que no existe.");
+    if (trigger.type !== "stage_changed" && trigger.audience) {
+      if (trigger.audience.pipelineId && !known.pipelines.has(trigger.audience.pipelineId)) errors.push("Un disparador es para un embudo que ya no existe. Elige otro o «Todos los embudos».");
+      if (trigger.audience.stageId && !known.stages.has(trigger.audience.stageId)) errors.push("Un disparador es para una etapa que ya no existe. Elige otra o «Cualquier etapa».");
+    }
   }
   for (const step of Object.values(flow.steps)) {
     const where = `Paso «${step.id}» (${STEP_LABELS[step.type]})`;

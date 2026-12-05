@@ -86,7 +86,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
     return out;
   }, [triggers, flow, issues]);
 
-  const triggerSummaries = useMemo(() => triggers.map((t) => triggerSummary(t, (id) => data.stages.find((s) => s.id === id)?.name ?? null)), [triggers, data.stages]);
+  const triggerSummaries = useMemo(() => triggers.map((t) => triggerSummary(t, (id) => data.stages.find((s) => s.id === id)?.name ?? null, (id) => data.pipelines.find((p) => p.id === id)?.name ?? null)), [triggers, data.stages, data.pipelines]);
 
   const show = (tone: "ok" | "error", text: string) => setMessage({ tone, text });
 

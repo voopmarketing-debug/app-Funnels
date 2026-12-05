@@ -28,7 +28,7 @@ export default async function AutomationEditorPage({ params, searchParams }: { p
   if (!automation) notFound();
 
   const [stages, pipelines, templates, others, business] = await Promise.all([
-    prisma.pipelineStage.findMany({ where: { businessId: id }, orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }], select: { id: true, name: true, pipeline: { select: { name: true } } } }),
+    prisma.pipelineStage.findMany({ where: { businessId: id }, orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }], select: { id: true, name: true, pipelineId: true, pipeline: { select: { name: true } } } }),
     prisma.pipeline.findMany({ where: { businessId: id }, orderBy: { position: "asc" }, select: { id: true, name: true } }),
     prisma.messageTemplate.findMany({ where: { businessId: id, status: "APPROVED" }, orderBy: { name: "asc" }, select: { id: true, name: true, bodyText: true, headerImageUrl: true, buttons: true, variableTags: true } }),
     prisma.automation.findMany({ where: { businessId: id, NOT: { id: automationId } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
@@ -38,7 +38,7 @@ export default async function AutomationEditorPage({ params, searchParams }: { p
   const parsedTriggers = checkTriggers(automation.triggers);
   const triggers: Trigger[] = parsedTriggers.ok ? parsedTriggers.triggers : [];
   const editorData = {
-    stages: stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name })),
+    stages: stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name, pipelineId: s.pipelineId })),
     pipelines,
     // Each template as the editor shows it: the body with its tags written out ([nombre del lead]), and its link buttons.
     templates: templates.map((t) => ({

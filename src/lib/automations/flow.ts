@@ -16,12 +16,18 @@ const Text = (max: number) => z.string().trim().min(1).max(max);
 
 // ---- Triggers ----
 
+/** Who a trigger is for: only chats in this embudo (funnel) and/or stage. Empty = everyone. */
+export const AudienceSchema = z.object({ pipelineId: Id.optional(), stageId: Id.optional() });
+export type Audience = z.infer<typeof AudienceSchema>;
+
 export const TriggerSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("new_conversation") }),
-  z.object({ type: z.literal("message"), keywords: z.array(Text(60)).min(1).max(20), match: z.enum(["contains", "exact"]).optional() }),
+  z.object({ type: z.literal("new_conversation"), audience: AudienceSchema.optional() }),
+  z.object({ type: z.literal("message"), keywords: z.array(Text(60)).min(1).max(20), match: z.enum(["contains", "exact"]).optional(), audience: AudienceSchema.optional() }),
+  /** Any message from the contact; a chat starts it at most once every 24 hours. */
+  z.object({ type: z.literal("any_message"), audience: AudienceSchema.optional() }),
   z.object({ type: z.literal("stage_changed"), stageId: Id }),
-  z.object({ type: z.literal("tag_added"), tag: Text(40) }),
-  z.object({ type: z.literal("appointment_booked") }),
+  z.object({ type: z.literal("tag_added"), tag: Text(40), audience: AudienceSchema.optional() }),
+  z.object({ type: z.literal("appointment_booked"), audience: AudienceSchema.optional() }),
 ]);
 export type Trigger = z.infer<typeof TriggerSchema>;
 

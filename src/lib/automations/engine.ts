@@ -154,13 +154,24 @@ function flowAnswered({ outcome, state }: Launched): boolean {
   return state.sent > 0 || outcome.status === "WAITING_REPLY" || outcome.status === "WAITING_TIME";
 }
 
-/** The first enabled flow of the business that one of the events starts. */
-async function findMatching(businessId: string, events: FlowEvent[]): Promise<Automation | null> {
+/** "Any message" starts a flow at most once per chat in this long, or it would answer every message. */
+const ANY_MESSAGE_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+/** The first enabled flow of the business that one of the events starts, for this chat (its embudo and stage decide «para quién»). */
+async function findMatching(businessId: string, events: FlowEvent[], conversationId: string): Promise<Automation | null> {
   const automations = await prisma.automation.findMany({ where: { businessId, enabled: true }, orderBy: { createdAt: "asc" } });
+  const where = await prisma.conversation.findUnique({ where: { id: conversationId }, select: { stageId: true, stage: { select: { pipelineId: true } } } });
   for (const automation of automations) {
     const triggers = checkTriggers(automation.triggers);
     if (!triggers.ok) continue;
-    if (triggers.triggers.some((t) => events.some((e) => matchesTrigger(t, e)))) return automation;
+    for (const t of triggers.triggers) {
+      if (!events.some((e) => matchesTrigger(t, e))) continue;
+      const audience = t.type === "stage_changed" ? undefined : t.audience;
+      if (audience?.pipelineId && audience.pipelineId !== where?.stage.pipelineId) continue;
+      if (audience?.stageId && audience.stageId !== where?.stageId) continue;
+      if (t.type === "any_message" && (await prisma.automationRun.findFirst({ where: { automationId: automation.id, conversationId, startedAt: { gte: new Date(Date.now() - ANY_MESSAGE_COOLDOWN_MS) } }, select: { id: true } }))) continue;
+      return automation;
+    }
   }
   return null;
 }
@@ -209,7 +220,7 @@ export async function handleInboundForFlows(args: {
   }
 
   const events: FlowEvent[] = [{ type: "message", text: args.text }, ...(args.isNewConversation ? [{ type: "new_conversation" } as const] : [])];
-  const automation = await findMatching(business.id, events);
+  const automation = await findMatching(business.id, events, args.conversationId);
   if (!automation) return { handled: false };
   const launched = await launch(automation, business, args.conversationId, args.text);
   return { handled: launched != null && flowAnswered(launched) };
@@ -221,7 +232,7 @@ export async function fireFlowEvent(args: { businessId: string; conversationId: 
   if (!business) return { started: false };
   const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true } });
   if (!conversation || conversation.aiPaused) return { started: false };
-  const automation = await findMatching(business.id, [args.event]);
+  const automation = await findMatching(business.id, [args.event], args.conversationId);
   if (!automation) return { started: false };
   const last = await lastCustomerText(args.conversationId);
   return { started: (await launch(automation, business, args.conversationId, last)) != null };

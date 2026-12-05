@@ -12,7 +12,7 @@ import { ACTION_LABELS, RULE_FIELDS, VALIDATION_LABELS } from "../stepMeta";
 // through `onChange`; the editor decides what to do with it.
 
 export type EditorData = {
-  stages: { id: string; name: string; pipelineName: string }[];
+  stages: { id: string; name: string; pipelineName: string; pipelineId: string }[];
   pipelines: { id: string; name: string }[];
   /** The approved templates, each with its body as it reads ([nombre del lead]) and the names of its link buttons. */
   templates: { id: string; name: string; body: string; imageUrl: string | null; links: string[] }[];

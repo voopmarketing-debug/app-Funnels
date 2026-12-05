@@ -15,7 +15,7 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
   let businessId = "";
   let stageA = "";
   let stageB = "";
-  const created = { conversations: [] as string[], automations: [] as string[] };
+  const created = { conversations: [] as string[], automations: [] as string[], pipelines: [] as string[] };
 
   beforeAll(async () => {
     ({ prisma } = await import("@/lib/prisma"));
@@ -42,6 +42,7 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
     await prisma.automation.deleteMany({ where: { id: { in: created.automations } } });
     await prisma.notification.deleteMany({ where: { conversationId: { in: created.conversations } } });
     await prisma.conversation.deleteMany({ where: { id: { in: created.conversations } } });
+    await prisma.pipeline.deleteMany({ where: { id: { in: created.pipelines } } });
   });
 
   beforeEach(() => {
@@ -114,6 +115,21 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
     expect(JSON.stringify(sent[2].body)).toContain("Respuesta dos");
     // Something that is not an option of any menu of this chat is the AI's.
     expect(await inbound(chat.id, "Tres", "tres")).toEqual({ handled: false });
+  });
+
+  it("a trigger for one embudo or stage only starts with the chats that are there; «cualquier mensaje» starts once a day", async () => {
+    const stage = await prisma.pipelineStage.findUniqueOrThrow({ where: { id: stageA }, select: { pipelineId: true } });
+    const other = await prisma.pipeline.create({ data: { businessId, name: "Otro embudo", position: 99 } });
+    created.pipelines.push(other.id);
+    const f1 = await newFlow("Otro embudo", [{ type: "any_message", audience: { pipelineId: other.id } }], { a: { id: "a", type: "message", text: "no debe salir" } });
+    const f2 = await newFlow("Mi embudo", [{ type: "any_message", audience: { pipelineId: stage.pipelineId, stageId: stageA } }], { a: { id: "a", type: "message", text: "hola desde mi embudo" } });
+    const chat = await newChat();
+    expect(await inbound(chat.id, "buenas")).toEqual({ handled: true });
+    expect(sent.map((m) => JSON.stringify(m.body))).toEqual([expect.stringContaining("hola desde mi embudo")]);
+    // The same chat does not start it again within 24 hours.
+    expect(await inbound(chat.id, "otra cosa")).toEqual({ handled: false });
+    // These two answer every chat: switched off so the next tests are not affected.
+    await prisma.automation.updateMany({ where: { id: { in: [f1.id, f2.id] } }, data: { enabled: false } });
   });
 
   it("doesn't start for another keyword, a disabled flow or a chat a person took over", async () => {

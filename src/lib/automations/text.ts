@@ -159,6 +159,7 @@ export type FlowEvent =
 const words = (text: string) => ` ${norm(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 
 export function matchesTrigger(trigger: Trigger, event: FlowEvent): boolean {
+  if (trigger.type === "any_message") return event.type === "message";
   if (trigger.type !== event.type) return false;
   switch (trigger.type) {
     case "new_conversation":

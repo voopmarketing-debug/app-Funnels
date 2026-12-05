@@ -12,10 +12,50 @@ const TYPES = Object.keys(TRIGGER_LABELS) as Trigger["type"][];
 const HELP: Record<Trigger["type"], string> = {
   new_conversation: "Una persona te escribe por primera vez.",
   message: "El cliente escribe alguna de estas palabras.",
+  any_message: "El cliente escribe cualquier mensaje. A cada chat le empieza el flujo una sola vez cada 24 horas.",
   stage_changed: "Un lead llega a esa etapa.",
   tag_added: "Un lead recibe esa etiqueta.",
   appointment_booked: "Un lead agenda una cita.",
 };
+
+/** «Para quién»: all chats, or only those in one embudo (funnel) and, if wanted, one stage of it. */
+function AudienceFields({ id, trigger, data, onChange }: { id: string; trigger: Exclude<Trigger, { type: "stage_changed" }>; data: EditorData; onChange: (t: Trigger) => void }) {
+  const audience = trigger.audience ?? {};
+  const set = (next: { pipelineId?: string; stageId?: string }) => onChange({ ...trigger, audience: next.pipelineId || next.stageId ? next : undefined });
+  const stages = audience.pipelineId ? data.stages.filter((s) => s.pipelineId === audience.pipelineId) : data.stages;
+  return (
+    <div className="space-y-2 rounded-lg border border-border/70 p-2.5">
+      <p className="text-xs font-semibold text-ink">¿Para quién es?</p>
+      <div className="space-y-1">
+        <label htmlFor={`${id}-pipeline`} className="block text-xs text-ink-muted">
+          Embudo
+        </label>
+        <select id={`${id}-pipeline`} value={audience.pipelineId ?? ""} onChange={(e) => set({ pipelineId: e.target.value || undefined })} className={inputClass}>
+          <option value="">Todos los embudos</option>
+          {data.pipelines.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={`${id}-audience-stage`} className="block text-xs text-ink-muted">
+          Etapa
+        </label>
+        <select id={`${id}-audience-stage`} value={audience.stageId ?? ""} onChange={(e) => set({ pipelineId: audience.pipelineId, stageId: e.target.value || undefined })} className={inputClass}>
+          <option value="">Cualquier etapa</option>
+          {stages.map((s) => (
+            <option key={s.id} value={s.id}>
+              {audience.pipelineId ? s.name : `${s.name} · ${s.pipelineName}`}
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="text-[11px] leading-relaxed text-ink-faint">Solo empieza con los chats que estén ahí. Si lo dejas en «Todos», es para cualquiera.</p>
+    </div>
+  );
+}
 
 function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: number; trigger: Trigger; data: EditorData; onChange: (t: Trigger) => void; onRemove: () => void }) {
   const id = `trigger-${index}`;
@@ -28,6 +68,7 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
         </button>
       </div>
       <p className="text-xs leading-relaxed text-ink-muted">{HELP[trigger.type]}</p>
+      {trigger.type !== "stage_changed" && <AudienceFields id={id} trigger={trigger} data={data} onChange={onChange} />}
       {trigger.type === "message" && (
         <div className="space-y-2">
           <label htmlFor={`${id}-keywords`} className="block text-xs font-semibold text-ink-muted">
@@ -85,7 +126,7 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
  * WhatsApp's 24 hours, where only an approved template may be sent.
  */
 export function triggerNote(triggers: Trigger[]): string | null {
-  const byMessage = triggers.some((t) => t.type === "message" || t.type === "new_conversation");
+  const byMessage = triggers.some((t) => t.type === "message" || t.type === "any_message" || t.type === "new_conversation");
   const onItsOwn = triggers.some((t) => t.type === "tag_added" || t.type === "stage_changed" || t.type === "appointment_booked");
   const parts: string[] = [];
   if (byMessage) parts.push("Si empieza con un mensaje del cliente, este flujo responde en lugar del agente de IA mientras dura, con mensajes normales (no plantillas). Al terminar, la IA retoma el chat.");
