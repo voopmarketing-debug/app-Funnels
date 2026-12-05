@@ -109,7 +109,6 @@ type Draft = { amount: number; unit: Unit; templateId: string };
 
 export function RecipeGallery({
   businessId,
-  canEdit,
   stages,
   templates,
   templatesHref,
@@ -117,7 +116,6 @@ export function RecipeGallery({
   initialStageId,
 }: {
   businessId: string;
-  canEdit: boolean;
   stages: RecipeStage[];
   templates: RecipeTemplate[];
   templatesHref: string;
@@ -134,41 +132,25 @@ export function RecipeGallery({
     if (first) dialogRef.current?.showModal();
   }, [first]);
 
+  // The template gallery opens a recipe by name, from its own card.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const preset = RECIPE_PRESETS.find((p) => p.key === (e as CustomEvent<string>).detail);
+      if (!preset) return;
+      setActive(preset);
+      setFormKey((k) => k + 1);
+      dialogRef.current?.showModal();
+    };
+    window.addEventListener("fl-open-recipe", open);
+    return () => window.removeEventListener("fl-open-recipe", open);
+  }, []);
+
   return (
-    <section className="space-y-3" aria-labelledby="recetas-title">
-      <div>
-        <h2 id="recetas-title" className="text-lg font-semibold text-ink">
-          Automatizaciones listas
-        </h2>
-        <p className="text-sm text-ink-muted">Elige una, escoge la plantilla y cuándo se envía. Queda activa en un minuto y la puedes editar cuando quieras.</p>
-      </div>
-      {!canEdit && <p className="rounded-xl border border-border px-4 py-3 text-sm text-ink-muted">Para crearlas hace falta el permiso de flujos y tener el WhatsApp conectado.</p>}
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {RECIPE_PRESETS.map((p) => (
-          <li key={p.key} className="fl-card flex flex-col justify-between gap-3 p-4">
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-ink">{p.title}</h3>
-              <p className="text-xs leading-relaxed text-ink-muted">{p.description}</p>
-            </div>
-            <button
-              type="button"
-              disabled={!canEdit}
-              onClick={() => {
-                setActive(p);
-                setFormKey((k) => k + 1);
-                dialogRef.current?.showModal();
-              }}
-              className="self-start rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-40"
-            >
-              Configurar
-            </button>
-          </li>
-        ))}
-      </ul>
+    <>
       <dialog ref={dialogRef} className="fl-card-hero w-[calc(100%-2rem)] max-w-xl p-0">
         {active && <RecipeForm key={`${active.key}-${formKey}`} preset={active} businessId={businessId} stages={stages} templates={templates} templatesHref={templatesHref} initialStageId={initialStageId} onClose={() => dialogRef.current?.close()} />}
       </dialog>
-    </section>
+    </>
   );
 }
 

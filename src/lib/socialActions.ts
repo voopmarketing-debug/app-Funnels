@@ -1,5 +1,6 @@
 "use server";
 
+import { PLACEHOLDER } from "@/lib/automations/flowLibrary";
 import { cleanPrivateButtons, type PrivateButton } from "@/lib/commentButtons";
 import { cleanPostTargets, type PostTarget } from "@/lib/commentPosts";
 import { revalidatePath } from "next/cache";
@@ -289,6 +290,7 @@ function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; key
   const privateMessage = (input.privateMessage ?? "").trim().slice(0, 1000) || null;
   // Buttons only make sense under a message.
   const privateButtons = privateMessage ? cleanPrivateButtons(input.privateButtons) : [];
+  if ([...publicReplies, privateMessage ?? ""].some((t) => PLACEHOLDER.test(t))) return { ok: false, error: "Todavía hay un texto que dice «(escribe aquí …)». Cámbialo por tu dato real antes de guardar." };
   if (keywords.length === 0) return { ok: false, error: "Escribe al menos una palabra clave" };
   if (networks.length === 0) return { ok: false, error: "Elige Facebook, Instagram o ambas" };
   if (publicReplies.length === 0 && !privateMessage) return { ok: false, error: "Escribe la respuesta pública, el mensaje privado o ambos" };

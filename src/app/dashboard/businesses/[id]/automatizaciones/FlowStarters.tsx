@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { draftFlowFromDescription } from "@/lib/automations/automationActions";
-import { FLOW_LIBRARY, NICHE_LABELS, type LibraryNiche } from "@/lib/automations/flowLibrary";
 
 // Two ways to start a flow without a blank canvas: describe it in your own
 // words (the AI builds a draft), or take one of the ready-made flows. Both end
@@ -61,7 +60,6 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
   const [text, setText] = useState("");
   const [ideasOpen, setIdeasOpen] = useState(false);
   const boxRef = useRef<HTMLTextAreaElement>(null);
-  const [niche, setNiche] = useState<LibraryNiche | "all">("all");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -89,14 +87,6 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
       }
     });
   }
-
-  function startFromLibrary(key: string) {
-    setBusy(key);
-    router.push(`${newPage}?plantilla=${encodeURIComponent(key)}`);
-  }
-
-  const shown = FLOW_LIBRARY.filter((f) => niche === "all" || f.niche === niche);
-  const chip = (active: boolean) => `rounded-full border px-3 py-1 text-xs font-semibold transition ${active ? "border-accent bg-accent text-accent-ink" : "border-border text-ink-muted hover:border-accent hover:text-ink"}`;
 
   return (
     <div className="space-y-6">
@@ -188,39 +178,6 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
             {error}
           </p>
         )}
-      </section>
-
-      <section className="space-y-3" aria-labelledby="library-title">
-        <div>
-          <h2 id="library-title" className="text-lg font-semibold text-ink">
-            Flujos listos para personalizar
-          </h2>
-          <p className="text-sm text-ink-muted">Ábrelo para verlo. Si te sirve, cámbiale los textos que dicen «(escribe aquí …)», guárdalo y enciéndelo. Si lo cierras sin guardar, no queda nada.</p>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por rubro">
-          <button type="button" onClick={() => setNiche("all")} aria-pressed={niche === "all"} className={chip(niche === "all")}>
-            Todos
-          </button>
-          {(Object.keys(NICHE_LABELS) as LibraryNiche[]).map((n) => (
-            <button key={n} type="button" onClick={() => setNiche(n)} aria-pressed={niche === n} className={chip(niche === n)}>
-              {NICHE_LABELS[n]}
-            </button>
-          ))}
-        </div>
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((f) => (
-            <li key={f.key} className="fl-card flex flex-col justify-between gap-3 p-4">
-              <div className="space-y-1">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{NICHE_LABELS[f.niche]}</p>
-                <h3 className="text-sm font-semibold text-ink">{f.title}</h3>
-                <p className="text-xs leading-relaxed text-ink-muted">{f.description}</p>
-              </div>
-              <button type="button" disabled={!canEdit || busy === f.key} onClick={() => startFromLibrary(f.key)} className="self-start rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-40">
-                {busy === f.key ? "Abriendo…" : "Ver y usar este flujo"}
-              </button>
-            </li>
-          ))}
-        </ul>
       </section>
     </div>
   );

@@ -1,6 +1,7 @@
 import { cleanPrivateButtons } from "@/lib/commentButtons";
 import { cleanPostTargets } from "@/lib/commentPosts";
 import Link from "next/link";
+import { commentTemplate } from "@/lib/commentTemplates";
 import { after } from "next/server";
 import { nudgeCommentAutoReplies } from "@/lib/commentAutoReply";
 import { notFound } from "next/navigation";
@@ -20,8 +21,9 @@ const STATUS_LABEL: Record<string, { label: string; tone: string }> = {
   pending: { label: "Enviando…", tone: "text-ink-muted" },
 };
 
-export default async function AutoRepliesPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AutoRepliesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plantilla?: string }> }) {
   const { id } = await params;
+  const { plantilla } = await searchParams;
   const session = await auth();
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
@@ -95,7 +97,7 @@ export default async function AutoRepliesPage({ params }: { params: Promise<{ id
         ))}
       </section>
 
-      <AutoReplyManager businessId={id} rules={views} hasIg={!!connection?.igUserId} canEdit={canEdit} />
+      <AutoReplyManager businessId={id} rules={views} hasIg={!!connection?.igUserId} canEdit={canEdit} preset={commentTemplate(plantilla)} />
 
       {logs.length > 0 && (
         <section className="space-y-3">

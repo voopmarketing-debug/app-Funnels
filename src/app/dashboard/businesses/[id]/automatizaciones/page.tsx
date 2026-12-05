@@ -9,6 +9,7 @@ import { canEditFlows } from "@/lib/flowAccess";
 import { AutomationList, type AutomationRow } from "./AutomationList";
 import { RecipeGallery } from "./RecipeGallery";
 import { FlowStarters } from "./FlowStarters";
+import { TemplateGallery } from "./TemplateGallery";
 import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 export const metadata = { title: "Automatizaciones" };
@@ -61,13 +62,13 @@ export default async function AutomationsPage({ params, searchParams }: { params
         </Link>
         <div>
           <h1 className="text-2xl font-bold">Automatizaciones</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">Conversaciones de WhatsApp que se arman solas: mensajes, botones, preguntas, etiquetas y cambios de etapa, según lo que haga cada cliente.</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-muted">Conversaciones de WhatsApp que se arman solas (mensajes, botones, preguntas, etiquetas y cambios de etapa) y respuestas automáticas a comentarios de Facebook e Instagram.</p>
         </div>
       </header>
       <FlowStarters businessId={id} canEdit={canEditFlows(membership.role, membership.canManageFlows)} />
+      <TemplateGallery businessId={id} canEdit={canEditFlows(membership.role, membership.canManageFlows)} canRecipes={canEditFlows(membership.role, membership.canManageFlows) && !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
       <RecipeGallery
         businessId={id}
-        canEdit={canEditFlows(membership.role, membership.canManageFlows) && !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId}
         stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
         templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
         templatesHref={`/dashboard/businesses/${id}/templates`}

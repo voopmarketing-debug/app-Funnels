@@ -104,22 +104,25 @@ function PostGrid({ posts, selected, onToggle }: { posts: RulePost[]; selected: 
 export function RuleForm({
   businessId,
   rule,
+  preset,
   hasIg,
   onDone,
 }: {
   businessId: string;
   rule: RuleView | null;
+  /** A ready-made rule to start a new one from. */
+  preset?: AutoReplyInput | null;
   hasIg: boolean;
   onDone: () => void;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [name, setName] = useState(rule?.name ?? "");
-  const [keywords, setKeywords] = useState(rule?.keywords.join(", ") ?? "");
-  const [networks, setNetworks] = useState<string[]>(rule?.networks ?? (hasIg ? ["facebook", "instagram"] : ["facebook"]));
-  const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : [""]);
-  const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? "");
+  const [name, setName] = useState(rule?.name ?? preset?.name ?? "");
+  const [keywords, setKeywords] = useState(rule?.keywords.join(", ") ?? preset?.keywords ?? "");
+  const [networks, setNetworks] = useState<string[]>(rule?.networks ?? (preset ? (hasIg ? preset.networks : ["facebook"]) : hasIg ? ["facebook", "instagram"] : ["facebook"]));
+  const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : preset?.publicReplies.length ? preset.publicReplies : [""]);
+  const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? preset?.privateMessage ?? "");
   const [buttons, setButtons] = useState<PrivateButton[]>(rule?.privateButtons ?? []);
   // Which publications the rule covers: all of them, or only the ones picked here.
   const [scope, setScope] = useState<"all" | "some">(rule?.postTargets.length ? "some" : "all");
@@ -401,9 +404,9 @@ export function RuleForm({
   );
 }
 
-export function AutoReplyManager({ businessId, rules, hasIg, canEdit }: { businessId: string; rules: RuleView[]; hasIg: boolean; canEdit: boolean }) {
+export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset }: { businessId: string; rules: RuleView[]; hasIg: boolean; canEdit: boolean; preset?: AutoReplyInput | null }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<string | "new" | null>(rules.length === 0 && canEdit ? "new" : null);
+  const [editing, setEditing] = useState<string | "new" | null>((rules.length === 0 || preset) && canEdit ? "new" : null);
   const [pending, start] = useTransition();
   const [checked, setChecked] = useState<string | null>(null);
 
@@ -442,7 +445,7 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit }: { busine
       {editing === "new" && (
         <section className="fl-card-hero space-y-1 p-5">
           <h3 className="text-base font-semibold text-ink">Nueva respuesta automática</h3>
-          <RuleForm businessId={businessId} rule={null} hasIg={hasIg} onDone={() => setEditing(null)} />
+          <RuleForm businessId={businessId} rule={null} preset={preset} hasIg={hasIg} onDone={() => setEditing(null)} />
         </section>
       )}
 
