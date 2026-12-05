@@ -56,7 +56,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
 
   // Only our own pages (never another site, however the address is written).
-  const callbackUrl = safeCallbackPath(searchParams.get("callbackUrl"));
+  const callbackUrl = safeCallbackPath(searchParams.get("callbackUrl"), "/dashboard/inicio");
   // Coming back from Mercado Pago in a browser where they weren't signed in.
   const backFromMercadoPago = callbackUrl.startsWith("/activar") && callbackUrl.includes("estado=listo");
 

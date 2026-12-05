@@ -33,7 +33,7 @@ export default async function NovedadesAdminPage() {
       <div>
         <h1 className="text-xl font-bold">Novedades de la plataforma</h1>
         <p className="mt-1 max-w-prose text-sm text-ink-muted">
-          Lo que publiques aquí aparece en la página de <strong className="text-ink">Inicio</strong> de todos tus clientes.
+          Lo que publiques aquí aparece en la página <strong className="text-ink">Mi agente de ventas</strong> de todos tus clientes.
           El <strong className="text-ink">banner</strong> es el anuncio grande de arriba (se muestra el primero publicado);
           las <strong className="text-ink">novedades</strong> forman la lista de actualizaciones.
         </p>

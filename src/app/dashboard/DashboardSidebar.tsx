@@ -311,6 +311,14 @@ function NavLinks({
   }
 
   const biz = primaryBusinessId ? `/dashboard/businesses/${primaryBusinessId}` : null;
+  // Inicio is the agent's own page (connect WhatsApp, instructions, catalog, team: what is filled in first).
+  const homeActive = biz
+    ? pathname.startsWith("/dashboard/agentes") ||
+      pathname === "/dashboard/businesses/new" ||
+      pathname === biz ||
+      pathname.startsWith(`${biz}/productos`) ||
+      pathname.startsWith(`${biz}/inventario`)
+    : pathname === "/dashboard";
   const item = (href: string, label: string, icon: React.ReactNode, active = isActive(href), badge?: number | Promise<number>): NavItem => ({ href, label, icon, active, badge });
 
   // Empty groups (a login without a business, or a non-agency login) drop out.
@@ -337,14 +345,8 @@ function NavLinks({
       items: [
         // The agent's setup page (connections, instructions, catalog, team) for
         // the current business; the list of every agent is one click away from there.
-        item(
-          biz ?? "/dashboard/agentes",
-          "Agente de IA",
-          <BotIcon />,
-          pathname.startsWith("/dashboard/agentes") ||
-            pathname === "/dashboard/businesses/new" ||
-            (!!biz && (pathname === biz || pathname.startsWith(`${biz}/productos`) || pathname.startsWith(`${biz}/inventario`))),
-        ),
+        // The day-to-day summary of the agent (what Inicio used to be): messages today, first steps, appointments, news.
+        biz && item("/dashboard", "Mi agente de ventas", <BotIcon />),
         biz && item(`${biz}/automatizaciones`, "Automatizaciones", <FlowIcon />),
       ].filter((x): x is NavItem => !!x),
     },
@@ -372,7 +374,7 @@ function NavLinks({
   return (
     <>
       <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
-        <Link href="/dashboard" className="fl-nav-item" data-active={isActive("/dashboard")}>
+        <Link href={biz ?? "/dashboard"} className="fl-nav-item" data-active={homeActive}>
           <HomeIcon />
           Inicio
         </Link>
@@ -465,7 +467,7 @@ export function DashboardSidebar({
       {/* Mobile-only top bar — hidden entirely on md+ (md:hidden), so it
           never appears alongside or instead of the desktop sidebar below. */}
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 md:hidden">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
+        <Link href="/dashboard/inicio" className="flex items-center gap-2.5">
           <FunnelsLogoBadge size="sm" />
           <span className="text-base font-bold tracking-tight text-ink">Funnels Labs</span>
         </Link>
@@ -490,7 +492,7 @@ export function DashboardSidebar({
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
           <aside onClick={handleNavTap} className="relative flex h-full w-64 flex-col gap-2 bg-surface py-5 shadow-xl">
             <div className="mb-2 flex items-center justify-between px-4">
-              <Link href="/dashboard" className="flex items-center gap-2.5">
+              <Link href="/dashboard/inicio" className="flex items-center gap-2.5">
                 <FunnelsLogoBadge size="sm" />
                 <span className="text-base font-bold tracking-tight text-ink">Funnels Labs</span>
               </Link>
@@ -511,7 +513,7 @@ export function DashboardSidebar({
       {/* Desktop sidebar — identical to before, just now explicitly hidden
           below md so it doesn't fight the mobile top bar above for space. */}
       <aside onClick={handleNavTap} className="hidden h-screen w-52 flex-none flex-col gap-2 self-start border-r border-border bg-surface py-5 md:sticky md:top-0 md:flex">
-        <Link href="/dashboard" className="mb-4 flex items-center gap-2.5 px-4">
+        <Link href="/dashboard/inicio" className="mb-4 flex items-center gap-2.5 px-4">
           <FunnelsLogoBadge />
           <span className="text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
         </Link>

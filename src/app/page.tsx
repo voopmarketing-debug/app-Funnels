@@ -115,7 +115,7 @@ const STEPS = [
 
 export default async function Home() {
   const session = await auth();
-  if (session?.user) redirect("/dashboard");
+  if (session?.user) redirect("/dashboard/inicio");
 
   return (
     <main className="relative overflow-hidden">

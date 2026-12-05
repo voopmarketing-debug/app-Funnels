@@ -66,7 +66,7 @@ const SECTION_LABELS: [RegExp, string][] = [
 function pageContext(pathname: string): { businessId: string | null; pageLabel: string | null } {
   const m = pathname.match(/\/dashboard\/businesses\/([^/]+)/);
   const businessId = m && m[1] !== "new" ? m[1] : null;
-  const pageLabel = SECTION_LABELS.find(([re]) => re.test(pathname))?.[1] ?? (pathname === "/dashboard" ? "Inicio" : null);
+  const pageLabel = SECTION_LABELS.find(([re]) => re.test(pathname))?.[1] ?? (pathname === "/dashboard" ? "Mi agente de ventas" : null);
   return { businessId, pageLabel };
 }
 
