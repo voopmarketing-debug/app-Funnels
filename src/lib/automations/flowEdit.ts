@@ -1,4 +1,4 @@
-import { nextIds, type Flow, type Step, type StepType, type Trigger } from "./flow";
+import { nextIds, type Action, type Flow, type Step, type StepType, type Trigger } from "./flow";
 
 // The operations the flow editor performs, as plain functions on the flow:
 // add a step into a slot, remove one without breaking the chain, change one,
@@ -349,5 +349,23 @@ export function triggerSummary(trigger: Trigger, stageName: (id: string) => stri
       return `Etiqueta «${trigger.tag}»${who}`;
     case "appointment_booked":
       return `Cita agendada${who}`;
+  }
+}
+
+/** One action as a short sentence for the card ("Etiqueta: Pidió precios"). */
+export function actionSummary(action: Action, stageName: (id: string) => string | null = () => null): string {
+  switch (action.kind) {
+    case "move_stage":
+      return `Mueve a «${stageName(action.stageId) ?? "otra etapa"}»`;
+    case "add_tag":
+      return `Pone la etiqueta «${action.tag}»`;
+    case "remove_tag":
+      return `Quita la etiqueta «${action.tag}»`;
+    case "set_field":
+      return action.field === "name" ? `Guarda el nombre: ${action.value}` : action.field === "email" ? `Guarda el correo: ${action.value}` : `Agrega a las notas: ${action.value}`;
+    case "pause_ai":
+      return "Pausa la IA en este chat";
+    case "resume_ai":
+      return "Reactiva la IA en este chat";
   }
 }

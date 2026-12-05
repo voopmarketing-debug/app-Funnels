@@ -127,6 +127,7 @@ function Canvas({ flow, triggerSummaries, issues, selectedId, readOnly, data, ca
           number: numbers[id],
           issues: issues[id] ?? [],
           loose: loose.has(id),
+          stageName: (stageId: string) => data.stages.find((s) => s.id === stageId)?.name ?? null,
           readOnly,
           onAdd: (key: string, x: number, y: number) => setPicker({ kind: "slot", parentId: id, key, x, y, dropped: false }),
         },

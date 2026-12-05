@@ -14,7 +14,7 @@ export const STEP_META: Record<StepType, { label: string; hint: string; group: S
   list: { label: "Mensaje de lista (WhatsApp)", hint: "Un menú de opciones; cada una lleva a un camino.", group: "mensajes" },
   ai_condition: { label: "Condición de IA", hint: "La IA entiende lo que dijo el cliente y elige el camino.", group: "logica" },
   pause: { label: "Esperar", hint: "Espera un tiempo (o hasta antes de una cita) y continúa.", group: "tiempo" },
-  actions: { label: "Cambiar datos del contacto", hint: "Mueve de etapa, pone etiquetas o guarda datos.", group: "datos" },
+  actions: { label: "Cambiar datos del contacto", hint: "Por detrás, sin escribirle al cliente: lo mueve de etapa, le pone etiquetas, guarda sus datos o pausa la IA.", group: "datos" },
   condition: { label: "Si pasa esto…", hint: "Elige un camino según etiquetas, etapa, hora, o si el cliente respondió.", group: "logica" },
   validation: { label: "Preguntar un dato", hint: "Pide un correo, teléfono o fecha y revisa que esté bien.", group: "logica" },
   goto: { label: "Ir a otro paso", hint: "Salta a otro punto del flujo.", group: "control" },
@@ -36,15 +36,34 @@ export const GROUP_COLOR: Record<StepGroup, string> = {
 };
 
 export const ACTION_LABELS = {
-  move_stage: "Mover a la etapa",
-  add_tag: "Poner la etiqueta",
-  remove_tag: "Quitar la etiqueta",
-  set_name: "Cambiar el nombre",
-  set_email: "Guardar el correo",
-  set_notes: "Agregar a las notas",
+  move_stage: "Mover el contacto a otra etapa",
+  add_tag: "Ponerle una etiqueta",
+  remove_tag: "Quitarle una etiqueta",
+  set_name: "Guardar su nombre",
+  set_email: "Guardar su correo",
+  set_notes: "Agregar una nota",
   pause_ai: "Pausar la IA en este chat",
   resume_ai: "Reactivar la IA en este chat",
 } as const;
+
+/** The groups of the action menu, so it reads by what it touches. */
+export const ACTION_GROUPS: { label: string; keys: (keyof typeof ACTION_LABELS)[] }[] = [
+  { label: "En tu CRM", keys: ["move_stage", "add_tag", "remove_tag"] },
+  { label: "En la ficha del contacto", keys: ["set_name", "set_email", "set_notes"] },
+  { label: "La IA en este chat", keys: ["pause_ai", "resume_ai"] },
+];
+
+/** What each action does, in one plain sentence (shown under the menu). */
+export const ACTION_HINTS: Record<keyof typeof ACTION_LABELS, string> = {
+  move_stage: "Lo pasa a otra etapa de tu CRM; el cambio se ve en el tablero de ventas.",
+  add_tag: "Lo marca con una etiqueta para encontrarlo y filtrarlo después. Si la etiqueta no existe, se crea sola.",
+  remove_tag: "Le quita una etiqueta que tenía.",
+  set_name: "Guarda ese nombre en la ficha del contacto.",
+  set_email: "Guarda ese correo en la ficha del contacto.",
+  set_notes: "Suma esa nota a la ficha del contacto. Solo la ve tu equipo.",
+  pause_ai: "La IA deja de contestar en este chat: lo atiende tu equipo.",
+  resume_ai: "La IA vuelve a contestar en este chat.",
+};
 
 export const RULE_FIELDS = [
   { field: "tag", label: "Etiqueta" },

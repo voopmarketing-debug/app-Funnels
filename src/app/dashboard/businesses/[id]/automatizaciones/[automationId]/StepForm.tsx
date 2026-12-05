@@ -6,7 +6,7 @@ import { askConfirm } from "@/components/ConfirmHost";
 import type { Action, Flow, Rule, Step } from "@/lib/automations/flow";
 import { stepTitle } from "@/lib/automations/flowEdit";
 import { TAGS } from "@/lib/templateTags";
-import { ACTION_LABELS, RULE_FIELDS, VALIDATION_LABELS } from "../stepMeta";
+import { ACTION_GROUPS, ACTION_HINTS, ACTION_LABELS, RULE_FIELDS, VALIDATION_LABELS } from "../stepMeta";
 
 // The form of each kind of step. Every form edits a copy and hands it back
 // through `onChange`; the editor decides what to do with it.
@@ -100,38 +100,67 @@ function actionFromKey(key: ActionKey, data: EditorData): Action {
 }
 
 function ActionRow({ id, action, data, onChange, onRemove }: { id: string; action: Action; data: EditorData; onChange: (a: Action) => void; onRemove: () => void }) {
+  const key = actionKey(action);
+  const labelClass = "block text-xs font-semibold text-ink-muted";
   return (
-    <li className="flex flex-wrap items-center gap-2">
-      <select id={`${id}-kind`} aria-label="Acción" value={actionKey(action)} onChange={(e) => onChange(actionFromKey(e.target.value as ActionKey, data))} className={`${inputClass} sm:w-56`}>
-        {(Object.keys(ACTION_LABELS) as ActionKey[]).map((k) => (
-          <option key={k} value={k}>
-            {ACTION_LABELS[k]}
-          </option>
-        ))}
-      </select>
-      {action.kind === "move_stage" && (
-        <select id={`${id}-stage`} aria-label="Etapa" value={action.stageId} onChange={(e) => onChange({ ...action, stageId: e.target.value })} className={`${inputClass} min-w-0 flex-1`}>
-          {data.stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name} · {s.pipelineName}
-            </option>
+    <li className="space-y-2.5 rounded-xl border border-border bg-background p-3">
+      <div className="flex items-center gap-2">
+        <label htmlFor={`${id}-kind`} className="sr-only">
+          Qué hacer
+        </label>
+        <select id={`${id}-kind`} value={key} onChange={(e) => onChange(actionFromKey(e.target.value as ActionKey, data))} className={`${inputClass} min-w-0 flex-1 font-semibold`}>
+          {ACTION_GROUPS.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.keys.map((k) => (
+                <option key={k} value={k}>
+                  {ACTION_LABELS[k]}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
+        <button type="button" onClick={onRemove} className={`${smallButton} flex-none`} aria-label="Quitar esta acción">
+          Quitar
+        </button>
+      </div>
+      <p className="text-xs leading-relaxed text-ink-muted">{ACTION_HINTS[key]}</p>
+      {action.kind === "move_stage" && (
+        <div className="space-y-1">
+          <label htmlFor={`${id}-stage`} className={labelClass}>
+            ¿A qué etapa?
+          </label>
+          <select id={`${id}-stage`} value={action.stageId} onChange={(e) => onChange({ ...action, stageId: e.target.value })} className={inputClass}>
+            {data.stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} · {s.pipelineName}
+              </option>
+            ))}
+          </select>
+        </div>
       )}
-      {(action.kind === "add_tag" || action.kind === "remove_tag") && <input id={`${id}-tag`} aria-label="Etiqueta" value={action.tag} onChange={(e) => onChange({ ...action, tag: e.target.value })} maxLength={40} className={`${inputClass} min-w-0 flex-1`} />}
+      {(action.kind === "add_tag" || action.kind === "remove_tag") && (
+        <div className="space-y-1">
+          <label htmlFor={`${id}-tag`} className={labelClass}>
+            Nombre de la etiqueta
+          </label>
+          <input id={`${id}-tag`} value={action.tag} onChange={(e) => onChange({ ...action, tag: e.target.value })} maxLength={40} placeholder="Ej. Interesado, Pidió precios" className={inputClass} />
+        </div>
+      )}
       {action.kind === "set_field" && (
-        <input
-          id={`${id}-value`}
-          aria-label="Valor"
-          value={action.value}
-          onChange={(e) => onChange({ ...action, value: e.target.value })}
-          placeholder={action.field === "email" ? "ana@correo.com" : action.field === "notes" ? "Interesado en blanqueamiento" : "Nombre"}
-          className={`${inputClass} min-w-0 flex-1`}
-        />
+        <div className="space-y-1">
+          <label htmlFor={`${id}-value`} className={labelClass}>
+            {action.field === "name" ? "Nombre que se guarda" : action.field === "email" ? "Correo que se guarda" : "Texto de la nota"}
+          </label>
+          <input
+            id={`${id}-value`}
+            value={action.value}
+            onChange={(e) => onChange({ ...action, value: e.target.value })}
+            placeholder={action.field === "email" ? "ana@correo.com" : action.field === "notes" ? "Interesado en blanqueamiento" : "[nombre del lead]"}
+            className={inputClass}
+          />
+          <p className="text-[11px] text-ink-faint">Puedes usar [nombre del lead], [teléfono] o [correo]: se reemplazan con los datos del contacto.</p>
+        </div>
       )}
-      <button type="button" onClick={onRemove} className={smallButton} aria-label="Quitar acción">
-        Quitar
-      </button>
     </li>
   );
 }
@@ -516,14 +545,14 @@ export function StepForm({ step, flow, data, onChange }: { step: Step; flow: Flo
     case "actions":
       return (
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-ink-muted">Acciones (se hacen en este orden)</p>
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-xs leading-relaxed text-ink-muted">Este paso trabaja por detrás: el cliente no recibe ningún mensaje. Cambia datos de su ficha en tu CRM. Puedes poner varias acciones; se hacen en orden.</p>
           <ul className="space-y-2">
             {step.actions.map((a, i) => (
               <ActionRow key={i} id={`${id}-action-${i}`} action={a} data={data} onChange={(next) => onChange({ ...step, actions: step.actions.map((x, j) => (j === i ? next : x)) })} onRemove={() => onChange({ ...step, actions: step.actions.filter((_, j) => j !== i) })} />
             ))}
           </ul>
           <button type="button" disabled={step.actions.length >= 8} onClick={() => onChange({ ...step, actions: [...step.actions, { kind: "add_tag", tag: "" }] })} className={smallButton}>
-            + Agregar acción
+            + Agregar otra acción
           </button>
         </div>
       );

@@ -2,7 +2,7 @@
 
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { Step } from "@/lib/automations/flow";
-import { slotsOf } from "@/lib/automations/flowEdit";
+import { actionSummary, slotsOf } from "@/lib/automations/flowEdit";
 import { NODE_WIDTH } from "@/lib/automations/flowLayout";
 import { StepIcon } from "../../StepIcon";
 import { STEP_META } from "../../stepMeta";
@@ -18,6 +18,8 @@ export type StepNodeData = {
   /** Nothing leads here, so the step never runs. */
   loose: boolean;
   readOnly: boolean;
+  /** The name of a CRM stage, to say where a step moves the contact. */
+  stageName?: (id: string) => string | null;
   /** Opens the menu of steps for the way out `slotKey`, at that point of the screen. */
   onAdd: (slotKey: string, x: number, y: number) => void;
 };
@@ -26,7 +28,7 @@ export type StepFlowNode = Node<StepNodeData, "step">;
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n).trim()}…` : s);
 
 /** What a card shows under its title. */
-export function stepSummary(step: Step): string {
+export function stepSummary(step: Step, stageName?: (id: string) => string | null): string {
   switch (step.type) {
     case "message":
     case "list":
@@ -42,7 +44,7 @@ export function stepSummary(step: Step): string {
     case "pause":
       return `Espera ${step.amount} ${step.unit === "minutes" ? "min" : step.unit === "hours" ? "h" : step.amount === 1 ? "día" : "días"}${step.anchor === "appointment" ? " antes de la cita" : ""}`;
     case "actions":
-      return `${step.actions.length} ${step.actions.length === 1 ? "acción" : "acciones"}`;
+      return step.actions.length === 0 ? "Sin acciones todavía" : clip(step.actions.map((a) => actionSummary(a, stageName)).join(" · "), 160);
     case "condition":
       return `${step.rules.length} ${step.rules.length === 1 ? "regla" : "reglas"} (${step.match === "all" ? "todas" : "alguna"})`;
     case "http":
@@ -61,7 +63,7 @@ export function stepSummary(step: Step): string {
 const DOT = { width: 14, height: 14, background: "var(--ink-muted)", border: "2px solid var(--surface)" } as const;
 
 export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
-  const { step, number, issues, loose, readOnly, onAdd } = data;
+  const { step, number, issues, loose, readOnly, onAdd, stageName } = data;
   const slots = slotsOf(step);
   const meta = STEP_META[step.type];
 
@@ -81,7 +83,7 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
           </span>
         )}
       </div>
-      <p className="px-3 pb-2 pt-2 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">{stepSummary(step)}</p>
+      <p className="px-3 pb-2 pt-2 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">{stepSummary(step, stageName)}</p>
       {loose && <p className="mx-3 mb-2 rounded-md bg-[#fab219]/15 px-2 py-1 text-[11px] font-medium text-[#b97800]">Suelto: nada lleva aquí, no se ejecuta.</p>}
 
       {step.type === "goto" && (
