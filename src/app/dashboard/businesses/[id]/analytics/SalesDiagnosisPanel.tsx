@@ -105,7 +105,7 @@ export function SalesDiagnosisPanel({
   return (
     <section className="fl-ai-frame rounded-[1.35rem] p-[1.5px]">
       <div className="space-y-4 rounded-[1.3rem] bg-surface p-4 md:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
             <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white">✦</span>
             <span className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export function SalesDiagnosisPanel({
               ⌄
             </span>
           </button>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 [&>button]:flex-1 sm:[&>button]:flex-none">
             {current && (
               <button
                 type="button"

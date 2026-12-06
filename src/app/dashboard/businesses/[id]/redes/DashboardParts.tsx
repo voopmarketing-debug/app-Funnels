@@ -83,7 +83,8 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
 /** The same gradient banner with any big number: an icon, a label, the value, an optional badge and the figures that go with it. */
 export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNode; label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
   return (
-    <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+    // On a phone the big number sits on top and the figures go in one even row below it; from `sm` they sit beside it.
+    <section className="flex flex-col gap-4 rounded-3xl px-4 py-5 text-white shadow-lg sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5 md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
       <div className="flex min-w-0 items-center gap-4">
         <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-7 [&_svg]:w-7" style={{ color: "var(--series-ig)" }} aria-hidden="true">
           {icon}
@@ -97,11 +98,11 @@ export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNo
         </div>
       </div>
       {stats && stats.length > 0 && (
-        <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
+        <div className="grid gap-2 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-8 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(stats.length, 3)}, minmax(0, 1fr))` }}>
           {stats.map((m) => (
-            <div key={m.label} className="text-right">
-              <p className="text-xs font-medium text-white/85">{m.label}</p>
-              <p className="text-2xl font-bold tabular-nums leading-tight">{m.value}</p>
+            <div key={m.label} className="min-w-0 rounded-2xl bg-white/12 px-1.5 py-2.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
+              <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{m.label}</p>
+              <p className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{m.value}</p>
               {m.sub && <p className="text-xs text-white/85">{m.sub}</p>}
             </div>
           ))}
@@ -119,7 +120,7 @@ export function KpiTile({ label, value, tone, icon, now, before, hint, invert, f
       <span className="flex h-11 w-11 items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
         {icon}
       </span>
-      <p className="mt-1 text-[11px] font-bold uppercase tracking-wide text-ink">{label}</p>
+      <p className="mt-1 max-w-full truncate text-[10.5px] font-bold uppercase tracking-wide text-ink sm:text-[11px]" title={label}>{label}</p>
       <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
       <p className="min-h-4 text-xs">
         {footer ?? <Change now={now} before={before} invert={invert} />}

@@ -22,9 +22,9 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
   const hasDetails = r.answers.length > 0 || !!r.note || !!r.email;
   return (
     <li>
-      <div className="flex items-center gap-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:flex-nowrap md:py-2.5">
         <ContactAvatar name={r.name} phone={r.phone} size="md" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-32">
           <p className="truncate text-sm font-semibold text-ink">
             {r.conversationId ? (
               <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`} className="hover:text-accent hover:underline">
@@ -48,21 +48,24 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
         <span className="hidden flex-none text-[11px] text-ink-faint md:inline" title={r.source === "agenda" ? "Agendó en tu página de agenda" : "Quedó registrada desde una conversación"}>
           {r.source === "agenda" ? "desde la agenda web" : "desde un chat"}
         </span>
-        {r.conversationId && (
-          <Link
-            href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}
-            className="flex-none rounded-md border border-border-strong px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
-          >
-            Abrir chat
-          </Link>
-        )}
-        {hasDetails ? (
-          <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Ver lo que respondió ${r.name}`} className="flex-none rounded-md px-2 py-1 text-xs font-semibold text-accent hover:bg-surface-2">
-            {open ? "Ocultar" : "Ver datos"}
-          </button>
-        ) : (
-          <span className="w-[4.5rem] flex-none" aria-hidden="true" />
-        )}
+        {/* On a phone the buttons take their own line under the name; from md they sit in the row. */}
+        <div className="flex w-full items-center gap-2 pl-[3.25rem] md:w-auto md:flex-none md:gap-3 md:pl-0">
+          {r.conversationId && (
+            <Link
+              href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}
+              className="flex-none rounded-md border border-border-strong px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+            >
+              Abrir chat
+            </Link>
+          )}
+          {hasDetails ? (
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Ver lo que respondió ${r.name}`} className="flex-none rounded-md px-2 py-1 text-xs font-semibold text-accent hover:bg-surface-2">
+              {open ? "Ocultar" : "Ver datos"}
+            </button>
+          ) : (
+            <span className="hidden w-[4.5rem] flex-none md:block" aria-hidden="true" />
+          )}
+        </div>
       </div>
       {open && (
         <dl className="mb-2 ml-12 space-y-1.5 rounded-xl bg-surface-2/60 p-3 text-sm">

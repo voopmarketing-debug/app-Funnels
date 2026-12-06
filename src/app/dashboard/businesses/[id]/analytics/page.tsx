@@ -177,7 +177,7 @@ export default async function AnalyticsPage({
         stats={[
           { label: "Mensajes", value: n0(messageTotal) },
           { label: "Activos en 24 h", value: n0(analytics.activeLast24h) },
-          { label: "Registros de tu web", value: n0(analytics.websiteLeads) },
+          { label: "Registros web", value: n0(analytics.websiteLeads) },
         ]}
       />
 
