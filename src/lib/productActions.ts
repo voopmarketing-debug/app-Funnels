@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -102,7 +103,7 @@ export async function saveProduct(
     return { ok: true };
   } catch (err) {
     console.error("saveProduct failed:", err);
-    return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar el producto" };
+    return { ok: false, error: safeMessage(err, "No se pudo guardar el producto") };
   }
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -26,7 +27,7 @@ export async function setAgentModel(businessId: string, model: string): Promise<
     revalidatePath("/dashboard/rentabilidad");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "No se pudo cambiar el modelo" };
+    return { ok: false, error: safeMessage(err, "No se pudo cambiar el modelo") };
   }
 }
 
@@ -45,6 +46,6 @@ export async function setAccountMonthlyPrice(userId: string, priceUsd: number | 
     revalidatePath("/dashboard/rentabilidad");
     return { ok: true };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "No se pudo guardar el precio" };
+    return { ok: false, error: safeMessage(err, "No se pudo guardar el precio") };
   }
 }

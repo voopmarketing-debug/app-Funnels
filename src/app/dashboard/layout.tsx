@@ -26,12 +26,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const [storeApp, isAgencyAdmin, me, primaryBusiness] = await Promise.all([
     isStoreApp(),
     isAgencyAccount(userId),
-    prisma.user.findUnique({ where: { id: userId }, select: { activationRequired: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { activationRequired: true, emailVerifiedAt: true } }),
     // KPIs, CRM and Conversaciones are per-business pages, but the sidebar is global: those nav items
     // link straight to a first business the user has access to (their own, or the first one the
     // agency administers). Hidden entirely if they have no business yet.
     prisma.membership.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { businessId: true } }),
   ]);
+
+  // A new account first confirms its email (the link sent at sign-up).
+  if (!isAgencyAdmin && me && !me.emailVerifiedAt) redirect("/verificar-correo");
 
   // Self-registered accounts can't use the dashboard until they register a
   // card in Mercado Pago (free trial) — see app/activar.

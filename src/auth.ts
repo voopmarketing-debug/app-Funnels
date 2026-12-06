@@ -3,7 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { cache } from "react";
-import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
+import { reserveAttempt } from "@/lib/rateLimit";
 import { maskEmail } from "@/lib/logPrivacy";
 import { clientIpFrom } from "@/lib/abuseGuard";
 
@@ -43,7 +43,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const rateLimitKey = `login:${email.toLowerCase()}`;
         const ipKey = `login-ip:${clientIpFrom(request.headers)}`;
-        if ((await isRateLimited(rateLimitKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS)) || (await isRateLimited(ipKey, LOGIN_MAX_ATTEMPTS_PER_IP, LOGIN_WINDOW_MS))) {
+        // Each attempt is counted before the password is checked (so a burst of
+        // simultaneous guesses cannot all get through), and given back when the
+        // password is right: only failed sign-ins count against the limits.
+        const byEmail = await reserveAttempt(rateLimitKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS);
+        const byIp = await reserveAttempt(ipKey, LOGIN_MAX_ATTEMPTS_PER_IP, LOGIN_WINDOW_MS);
+        if (!byEmail.allowed || !byIp.allowed) {
           console.warn("authentication_failed", { email: maskEmail(email), reason: "rate_limited" });
           return null;
         }
@@ -51,20 +56,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const user = await prisma.user.findUnique({ where: { email } });
         if (!user) {
           await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
-          await recordRateLimitEvent(rateLimitKey);
-          await recordRateLimitEvent(ipKey);
           console.warn("authentication_failed", { email: maskEmail(email), reason: "no_user" });
           return null;
         }
 
         const valid = await bcrypt.compare(password, user.passwordHash);
         if (!valid) {
-          await recordRateLimitEvent(rateLimitKey);
-          await recordRateLimitEvent(ipKey);
           console.warn("authentication_failed", { email: maskEmail(email), reason: "bad_password" });
           return null;
         }
 
+        await Promise.all([byEmail.release(), byIp.release()]);
         return { id: user.id, email: user.email, name: user.name ?? undefined, sessionVersion: user.sessionVersion };
       },
     }),

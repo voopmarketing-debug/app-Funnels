@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -17,7 +18,7 @@ export async function setAutoBookingLink(businessId: string, enabled: boolean): 
     // Turning it on spends WhatsApp messages: it needs an account in good standing.
     if (enabled) await requireActiveAccount(session.user.id, businessId);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "No tienes permiso para hacer esto" };
+    return { ok: false, error: safeMessage(err, "No tienes permiso para hacer esto") };
   }
   await prisma.business.update({ where: { id: businessId }, data: { autoBookingLinkEnabled: enabled } });
   revalidatePath(`/dashboard/businesses/${businessId}/templates`);

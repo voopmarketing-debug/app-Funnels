@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
@@ -44,7 +45,7 @@ async function guard(businessId: string, opts: { active?: boolean } = {}): Promi
     // Turning a flow on spends WhatsApp messages: it needs an account in good standing.
     if (opts.active) await requireActiveAccount(session.user.id, businessId);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "No tienes permiso para hacer esto" };
+    return { ok: false, error: safeMessage(err, "No tienes permiso para hacer esto") };
   }
   return { ok: true, userId: session.user.id };
 }

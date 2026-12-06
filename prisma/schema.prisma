@@ -194,6 +194,14 @@ model User {
   // Bumped on every password change/reset: sessions signed with an older
   // value stop working (see the jwt callback in src/auth.ts).
   sessionVersion        Int                    @default(0)
+  // Set once the person proves the address is theirs (link emailed at
+  // sign-up, or a password reset). Null = not confirmed yet: the dashboard
+  // asks for it first (see app/verificar-correo). Accounts that existed
+  // before this check were marked confirmed by the migration.
+  emailVerifiedAt       DateTime?
+  // Same idea as resetTokenHash: only a SHA-256 of the emailed token is kept.
+  emailVerifyTokenHash  String?
+  emailVerifyExpiresAt  DateTime?
   name                  String?
   createdAt             DateTime               @default(now())
   memberships           Membership[]

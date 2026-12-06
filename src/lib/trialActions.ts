@@ -23,8 +23,9 @@ export async function startTrialCheckout(): Promise<TrialCheckoutState> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, activationRequired: true } });
+  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true, activationRequired: true, emailVerifiedAt: true } });
   if (!user) redirect("/login");
+  if (!user.emailVerifiedAt) redirect("/verificar-correo");
   if (!user.activationRequired) redirect("/dashboard");
 
   await prisma.user.update({ where: { id: session.user.id }, data: { trialCheckoutAt: new Date() } });

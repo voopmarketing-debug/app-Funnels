@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import crypto from "node:crypto";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -10,6 +11,7 @@ import bcrypt from "bcryptjs";
 import { auth, signIn, signOut } from "@/auth";
 import { getBroadcastUsage, getContactUsage, remaining } from "@/lib/crmLimits";
 import { releaseOrphanAccount } from "@/lib/accounts";
+import { emailVerificationAvailable, sendVerificationEmail } from "@/lib/emailVerification";
 import { cleanGoogleTagId, cleanMetaPixelId } from "@/lib/siteTracking";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
@@ -232,6 +234,9 @@ export async function registerBusiness(
         // Must register a card in Mercado Pago (free trial) before using
         // the dashboard — see app/activar.
         activationRequired: true,
+        // Confirmed by the emailed link; with no way to send email there is
+        // nothing to confirm with, so the step is skipped.
+        emailVerifiedAt: emailVerificationAvailable() ? null : new Date(),
         memberships: { create: { role: "OWNER", businessId: business.id } },
       },
     });
@@ -254,9 +259,17 @@ export async function registerBusiness(
     industria: industryLabel,
   });
 
-  // Signed in right away and sent to register their card (free trial).
+  // The confirmation link goes out now; the dashboard asks for it first.
+  let mustConfirmEmail = false;
+  if (emailVerificationAvailable()) {
+    mustConfirmEmail = true;
+    const created = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (created) await sendVerificationEmail(created.id).catch((err) => console.error("Could not send the confirmation email:", err));
+  }
+
+  // Signed in right away, then sent to confirm the email (when needed) and to register their card (free trial).
   try {
-    await signIn("credentials", { email, password, redirectTo: "/activar" });
+    await signIn("credentials", { email, password, redirectTo: mustConfirmEmail ? "/verificar-correo" : "/activar" });
   } catch (err) {
     // signIn signals its redirect by throwing (rethrown here); anything else
     // falls back to the login page, which also leads to /activar.
@@ -344,6 +357,8 @@ export async function createClientAccount(
         phone,
         passwordHash,
         name: clientName,
+        // Made by the agency itself: nothing to confirm.
+        emailVerifiedAt: new Date(),
         memberships: { create: { role: "OWNER", businessId: business.id } },
       },
     });
@@ -2257,7 +2272,14 @@ export async function resetPassword(
   const passwordHash = await bcrypt.hash(password, 12);
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, sessionVersion: { increment: 1 } },
+    data: {
+      passwordHash,
+      resetTokenHash: null,
+      resetTokenExpiresAt: null,
+      sessionVersion: { increment: 1 },
+      // The link reached their inbox: that also confirms the address.
+      emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
+    },
   });
 
   redirect("/login?reset=1");
@@ -2381,7 +2403,8 @@ export async function adminResetUserPassword(targetUserId: string): Promise<{ pa
 
   await prisma.user.update({
     where: { id: targetUserId },
-    data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, sessionVersion: { increment: 1 } },
+    // The agency hands the password over itself, so the person is known: no email to confirm.
+    data: { passwordHash, resetTokenHash: null, resetTokenExpiresAt: null, sessionVersion: { increment: 1 }, emailVerifiedAt: new Date() },
   });
 
   return { password: newPassword };
@@ -3070,7 +3093,7 @@ export async function saveAgentMedia(businessId: string, input: { url: string; l
   } catch (err) {
     console.error(`saveAgentMedia(${businessId}) failed:`, err);
     const known = err instanceof Error && /(Archivo inválido|No encontramos|supera el máximo|Tipo de archivo)/.test(err.message);
-    return { ok: false, error: known && err instanceof Error ? err.message : "No se pudo guardar el archivo. Inténtalo de nuevo." };
+    return { ok: false, error: known ? safeMessage(err, "No se pudo guardar el archivo. Inténtalo de nuevo.") : "No se pudo guardar el archivo. Inténtalo de nuevo." };
   }
 
   revalidatePath(`/dashboard/businesses/${businessId}`);
@@ -3152,6 +3175,8 @@ export async function inviteTeamMember(businessId: string, formData: FormData): 
       email,
       name,
       passwordHash,
+      // Invited by the business owner, who handed over the password.
+      emailVerifiedAt: new Date(),
       memberships: { create: { businessId, role: "MEMBER" } },
     },
   });
@@ -3321,7 +3346,7 @@ function builderError(where: string, err: unknown): { ok: false; error: string }
     const detail = `${status}${typeof apiMessage === "string" && apiMessage ? ` · ${apiMessage.slice(0, 140)}` : ""}`;
     return { ok: false, error: `La IA no respondió. Intenta de nuevo en unos segundos; si sigue pasando, envíanos esta captura. (Detalle: ${detail})` };
   }
-  return { ok: false, error: err instanceof Error ? err.message : "Algo salió mal, intenta de nuevo" };
+  return { ok: false, error: safeMessage(err, "Algo salió mal, intenta de nuevo") };
 }
 
 export async function websiteCreationChat(
@@ -3944,7 +3969,8 @@ export async function uploadWebsiteImageV2(businessId: string, formData: FormDat
   try {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Tu sesión expiró, vuelve a iniciar sesión");
-    await requireBusinessMembership(session.user.id, businessId);
+    // The photo lands in the business library the AI agent also sends from, so it takes the same permission as saveAgentMedia.
+    await requireBusinessOwnerOrAdmin(session.user.id, businessId);
 
     const fileEntry = formData.get("file");
     const file = fileEntry instanceof File && fileEntry.size > 0 ? fileEntry : null;

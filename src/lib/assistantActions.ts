@@ -1,5 +1,6 @@
 "use server";
 
+import { safeMessage } from "@/lib/safeError";
 import { lintTemplate } from "@/lib/templateLint";
 import { ASSISTANT_BUDGET_MESSAGE, assistantBudgetState } from "@/lib/assistantBudget";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -126,7 +127,7 @@ export async function sendAssistantMessage(input: {
     try {
       await requireActiveAccount(uid, business.id);
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : "Tu cuenta no puede usar el asistente ahora." };
+      return { ok: false, error: safeMessage(err, "Tu cuenta no puede usar el asistente ahora.") };
     }
   }
 
@@ -198,7 +199,7 @@ export async function transcribeAssistantAudio(formData: FormData): Promise<{ ok
     try {
       await requireActiveAccount(uid, business.id);
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : "Tu cuenta no puede usar el asistente ahora." };
+      return { ok: false, error: safeMessage(err, "Tu cuenta no puede usar el asistente ahora.") };
     }
   }
   const chargeBusinessId = business?.id ?? businesses.find((b) => b.role === "OWNER")?.id ?? businesses[0]?.id ?? null;

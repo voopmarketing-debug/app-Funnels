@@ -53,3 +53,12 @@ next-env.d.ts
 
 # impeccable design-critique snapshots/screenshots (local audit scratch, not app code)
 .impeccable/
+
+# local-only tool files and scratch
+.claude/settings.local.json
+.claude/worktrees/
+src/tmpseed/
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -46,3 +46,22 @@ export async function recordRateLimitEvent(key: string): Promise<void> {
   // Housekeeping on roughly 1 in 50 writes, never blocking or failing the caller.
   if (Math.random() < 1 / PRUNE_ONE_IN) void pruneRateLimitEvents().catch(() => {});
 }
+
+/**
+ * Counts an attempt BEFORE the sensitive work and says whether it may go on.
+ * The attempt is written first and counted after, so many requests arriving
+ * at once cannot all slip under the limit (check-then-record lets them):
+ * at most `max` of them get `allowed: true`. Call `release()` when the attempt
+ * turned out fine (a correct password) so it does not count against the person.
+ */
+export async function reserveAttempt(key: string, max: number, windowMs: number): Promise<{ allowed: boolean; release: () => Promise<void> }> {
+  const row = await prisma.rateLimitAttempt.create({ data: { key }, select: { id: true } });
+  if (Math.random() < 1 / PRUNE_ONE_IN) void pruneRateLimitEvents().catch(() => {});
+  const count = await prisma.rateLimitAttempt.count({ where: { key, createdAt: { gte: new Date(Date.now() - windowMs) } } });
+  return {
+    allowed: count <= max,
+    release: async () => {
+      await prisma.rateLimitAttempt.deleteMany({ where: { id: row.id } }).catch(() => {});
+    },
+  };
+}

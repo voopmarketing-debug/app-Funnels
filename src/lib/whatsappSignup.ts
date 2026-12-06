@@ -1,3 +1,4 @@
+import { safeMessage } from "@/lib/safeError";
 import { randomInt } from "crypto";
 
 // Meta's "WhatsApp Embedded Signup": the person signs in with Facebook in a
@@ -104,7 +105,7 @@ export async function registerPhoneNumber(params: { phoneNumberId: string; acces
     const message = body?.error?.message ?? `Meta respondió ${response.status}`;
     return { ok: false, error: message, needsPin: (code !== undefined && PIN_ERROR_CODES.has(code)) || /two.?step.*pin|pin.*mismatch/i.test(message) };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "sin respuesta", needsPin: false };
+    return { ok: false, error: safeMessage(err, "sin respuesta"), needsPin: false };
   }
 }
 

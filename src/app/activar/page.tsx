@@ -38,9 +38,10 @@ export default async function ActivarPage({ searchParams }: { searchParams: Prom
   }
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, activationRequired: true },
+    select: { name: true, activationRequired: true, emailVerifiedAt: true },
   });
   if (!user) redirect("/login");
+  if (!user.emailVerifiedAt) redirect("/verificar-correo");
 
   const firstChargeLabel = trialEndLabel();
 
