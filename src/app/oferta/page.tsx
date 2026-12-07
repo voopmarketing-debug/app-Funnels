@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { HeroChat } from "@/components/landing/HeroChat";
 import {
   IconArrow,
   IconBan,
   IconCalc,
-  IconCheck,
   IconChat,
   IconClock,
   IconColumns,
@@ -24,9 +22,7 @@ import {
   IconWrench,
 } from "@/components/landing/Icons";
 import { Spotlight } from "@/components/landing/Spotlight";
-import { VideoSlot } from "@/components/landing/VideoSlot";
 import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, FAQ, PAINS, SEGMENTS, STARTER_POINTS, STEPS, TRUST } from "@/lib/landingContent";
-import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import { TRIAL_DAYS } from "@/lib/plans";
 import "./landing.css";
 
@@ -98,7 +94,6 @@ function Star() {
 }
 
 export default function OfertaPage() {
-  const v = LANDING_VIDEOS;
   return (
     <main className="lp pb-24 md:pb-0">
       {/* Barra superior */}
@@ -156,42 +151,31 @@ export default function OfertaPage() {
           </div>
         </div>
 
-        {/* Video 1 + tarjetas flotantes */}
-        <div className="relative mx-auto mt-10 max-w-6xl px-6 pb-20 sm:mt-14 lg:pb-[21rem]">
+        {/* La plataforma en lugar del video: el chat con la IA agendando, en computador y en celular. */}
+        <div className="relative mx-auto mt-10 max-w-5xl px-6 pb-20 sm:mt-14">
           <div className="lp-arc" />
-          <div className="relative">
-            <div className="relative z-10 mx-auto max-w-4xl">
-              <VideoSlot slot="hero" priority src={v.hero.src} poster={v.hero.poster} title="Mira cómo funciona en menos de un minuto" hint="Video principal (VSL)" />
+          <div className="lp-shot relative z-10 mx-auto max-w-4xl">
+            <div className="relative hidden md:block">
+              <div className="lp-browser">
+                <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3 py-2" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                  <span className="ml-3 truncate rounded-md bg-black/40 px-3 py-0.5 text-[11px] text-ink-faint">agente.funnelslabs.app</span>
+                </div>
+                <Image src="/landing/chat-d.jpg" alt="Conversación en la plataforma: el agente de IA responde el precio y agenda la cita" width={2160} height={1350} priority unoptimized sizes="(min-width:1024px) 56vw, 100vw" className="block h-auto w-full" />
+              </div>
+              <div className="lp-phone lp-phone-over" aria-hidden="true">
+                <Image src="/landing/chat-m.jpg" alt="" width={780} height={1688} unoptimized className="block h-full w-full object-cover object-top" />
+              </div>
             </div>
-
-            <div className="relative z-20 mt-6 grid gap-4 sm:grid-cols-2 lg:mt-0 lg:block">
-              <div className="lp-bob w-full lg:absolute lg:left-0 lg:top-0 lg:-mt-14 lg:w-[17.5rem]">
-                <HeroChat />
+            <div className="flex justify-center md:hidden">
+              <div className="lp-phone lp-phone-solo">
+                <Image src="/landing/chat-m.jpg" alt="La plataforma en el celular: el agente de IA responde el precio y agenda la cita" width={780} height={1688} priority unoptimized className="block h-full w-full object-cover object-top" />
               </div>
-              <div className="lp-float lp-bob lp-bob-2 hidden p-4 sm:block lg:absolute lg:right-0 lg:top-0 lg:-mt-14 lg:w-[15rem]">
-                <div className="flex items-center gap-3">
-                  <span className="lp-icon !h-10 !w-10 !rounded-xl">
-                    <IconCheck size={20} />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-white">Cita agendada</p>
-                    <p className="text-[11px] text-white/50">Hace un momento</p>
-                  </div>
-                </div>
-                <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.04] p-3">
-                  <p className="text-[11px] uppercase tracking-wider text-white/40">Limpieza dental</p>
-                  <p className="mt-1 text-sm font-semibold text-white">Jueves · 4:00 p. m.</p>
-                  <p className="mt-0.5 text-xs text-white/50">Paciente nuevo</p>
-                </div>
-                <div className="mt-3 flex items-center gap-2 text-[11px] text-white/60">
-                  <span className="rounded-full bg-white/10 px-2 py-0.5">Interesado</span>
-                  <span aria-hidden="true">→</span>
-                  <span className="rounded-full bg-[rgba(181,255,43,0.18)] px-2 py-0.5 text-[#c9ff5c]">Agendado</span>
-                </div>
-              </div>
-              <p className="text-center text-[11px] text-ink-faint sm:col-span-2 lg:absolute lg:inset-x-0 lg:top-10 lg:col-auto">Las tarjetas son un ejemplo ilustrativo.</p>
             </div>
           </div>
+          <p className="mt-8 text-center text-[11px] text-ink-faint">Capturas de la plataforma con un negocio de ejemplo.</p>
         </div>
       </section>
 
