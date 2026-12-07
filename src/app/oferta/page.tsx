@@ -52,30 +52,61 @@ const TRUST_ICONS = [IconShield, IconHand, IconBan];
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconCalc, IconWrench];
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "", "lp-tile-light"];
 
-function Cta({ where, className = "", small = false }: { where: string; className?: string; small?: boolean }) {
+/**
+ * The page has two calls to action. Booking the demo is the main one (a lime button that opens the agenda);
+ * «Probar 7 días gratis» is the second, for whoever wants to try it alone.
+ */
+function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean }) {
+  if (!primary) {
+    return (
+      <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
+        {label}
+      </a>
+    );
+  }
   return (
-    <Link href="/register" data-cta={where} className={`lp-btn ${small ? "lp-btn-sm" : ""} ${className}`}>
-      {small ? (
-        <>
-          <span className="sm:hidden">Probar gratis</span>
-          <span className="hidden sm:inline">{CTA_PRIMARY}</span>
-        </>
-      ) : (
-        CTA_PRIMARY
-      )}
+    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
+      {label}
       <span className="lp-btn-arrow">
         <IconArrow size={small ? 15 : 18} />
       </span>
+    </a>
+  );
+}
+
+function TrialLink({ where, className = "", label = CTA_PRIMARY }: { where: string; className?: string; label?: string }) {
+  return (
+    <Link href="/register" data-cta={where} className={`lp-btn-ghost whitespace-nowrap ${className}`}>
+      {label}
     </Link>
   );
 }
 
-/** The second button of the page: opens the demo booking. With «Probar gratis» these are the only two calls to action. */
-function DemoCta({ where, className = "" }: { where: string; className?: string }) {
+/** What the visitor gets from booking, in the demo page's own words. */
+function DemoPerks({ className = "" }: { className?: string }) {
   return (
-    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
-      Agendar una demostración
-    </a>
+    <ul className={`flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-sm text-ink-muted ${className}`}>
+      {["Gratis y sin compromiso", "Reservas en 1 minuto", "Confirmación por WhatsApp"].map((t) => (
+        <li key={t} className="flex items-center gap-1.5">
+          <span aria-hidden="true" className="text-accent">✓</span>
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A closing row for a section: the demo first, the free trial beside it. */
+function CtaRow({ where, title }: { where: string; title?: string }) {
+  return (
+    <div className="mt-12 flex flex-col items-center gap-4 text-center">
+      {title && <p className="text-lg font-semibold text-white sm:text-xl">{title}</p>}
+      <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+        <DemoCta primary where={`demo-${where}`} label="Agendar demostración gratis" className="w-full sm:w-auto" />
+        <TrialLink where={where} className="w-full sm:w-auto" />
+      </div>
+      <DemoPerks />
+    </div>
   );
 }
 
@@ -104,7 +135,17 @@ export default function OfertaPage() {
             <Link href="/login" className="hidden text-sm text-ink-muted transition hover:text-white sm:block">
               Iniciar sesión
             </Link>
-            <Cta where="header" small />
+            <DemoCta
+              primary
+              small
+              where="demo-header"
+              label={
+                <>
+                  <span className="sm:hidden">Agendar demo</span>
+                  <span className="hidden sm:inline">Agendar demostración</span>
+                </>
+              }
+            />
           </div>
         </div>
       </header>
@@ -115,6 +156,7 @@ export default function OfertaPage() {
         <div className="lp-grid" />
 
         <div className="relative mx-auto max-w-6xl px-6 pt-12 text-center sm:pt-16">
+          <p className="lp-eyebrow mb-5">Para negocios que viven de citas y consultas</p>
           <h1 className="lp-h1 mx-auto max-w-6xl">
             Que ningún cliente se quede sin respuesta en tu <span className="lp-lime">WhatsApp</span>
           </h1>
@@ -122,10 +164,11 @@ export default function OfertaPage() {
             Un asistente que contesta por ti: da precios, manda fotos y agenda la cita con lo que tú le enseñaste. Si quieres meterte a un chat, entras tú.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <Cta where="hero" className="w-full sm:w-auto" />
-            <DemoCta where="demo-hero" className="w-full sm:w-auto" />
+            <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+            <TrialLink where="hero" className="w-full sm:w-auto" />
           </div>
-          <p className="mt-4 text-sm text-ink-faint">{TRIAL_NOTE}</p>
+          <DemoPerks className="mt-5" />
+          <p className="mt-3 text-xs text-ink-faint">Si prefieres probarlo tú: {TRIAL_DAYS} días gratis. {TRIAL_NOTE}</p>
         </div>
 
         {/* Video 1 + tarjetas flotantes */}
@@ -230,8 +273,17 @@ export default function OfertaPage() {
             </div>
           ))}
         </Spotlight>
-        <div className="mt-12 text-center">
-          <Cta where="how" />
+        <div className="lp-panel lp-rise mx-auto mt-14 max-w-4xl p-6 text-center sm:p-10">
+          <p className="lp-eyebrow">Demostración gratis</p>
+          <h3 className="mx-auto mt-3 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">Míralo funcionando en tu tipo de negocio</h3>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
+            En una videollamada revisamos tu caso y te mostramos en vivo cómo dejar de perder clientes por no responder a tiempo.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <DemoCta primary where="demo-como" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+            <TrialLink where="como" className="w-full sm:w-auto" />
+          </div>
+          <DemoPerks className="mt-5" />
         </div>
       </section>
 
@@ -281,6 +333,7 @@ export default function OfertaPage() {
           })}
         </div>
         <p className="mt-10 text-center text-xs text-ink-faint">Capturas de la plataforma con un negocio de ejemplo.</p>
+        <CtaRow where="incluye" title="¿Quieres verlo con tu negocio?" />
       </section>
 
       {/* Para quién */}
@@ -338,6 +391,7 @@ export default function OfertaPage() {
             );
           })}
         </Spotlight>
+        <CtaRow where="control" />
       </section>
 
       {/* Precio */}
@@ -364,7 +418,12 @@ export default function OfertaPage() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <Cta where="precio" className="mt-8 w-full" />
+              <Link href="/register" data-cta="precio" className="lp-btn mt-8 w-full">
+                {CTA_PRIMARY}
+                <span className="lp-btn-arrow">
+                  <IconArrow size={18} />
+                </span>
+              </Link>
             </div>
           </div>
           <div className="lp-card lp-rise flex flex-col p-7" style={{ "--i": 1 } as React.CSSProperties}>
@@ -422,14 +481,16 @@ export default function OfertaPage() {
       <section className="relative mx-auto max-w-5xl px-6 pb-24 pt-10">
         <div className="lp-close lp-rise px-6 py-16 text-center sm:py-20">
           <h2 className="lp-h2 mx-auto max-w-2xl">
-            Pruébalo {TRIAL_DAYS} días. <span className="lp-lime">Si no te sirve, cancelas y listo.</span>
+            Mira cómo quedaría <span className="lp-lime">en tu negocio.</span>
           </h2>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una videollamada gratis: revisamos tu caso y te lo mostramos en vivo.</p>
           <div className="mt-9 flex flex-col items-center gap-4">
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
-              <Cta where="cierre" className="w-full sm:w-auto" />
-              <DemoCta where="demo-cierre" className="w-full sm:w-auto" />
+              <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+              <TrialLink where="cierre" className="w-full sm:w-auto" />
             </div>
-            <p className="text-sm text-ink-muted">{TRIAL_NOTE}</p>
+            <DemoPerks />
+            <p className="text-sm text-ink-faint">Si prefieres probarlo tú: {TRIAL_DAYS} días gratis. {TRIAL_NOTE}</p>
           </div>
         </div>
       </section>
@@ -437,8 +498,9 @@ export default function OfertaPage() {
       <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Asistentes de IA para negocios en Latinoamérica</footer>
 
       {/* Botón fijo en el celular */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
-        <Cta where="fijo" className="w-full" />
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
+        <DemoCta primary small where="demo-fijo" label="Agendar demo" className="min-w-0 flex-1 !justify-between" />
+        <TrialLink where="fijo" label="Probar gratis" className="flex-none !px-4 !py-2.5 text-sm" />
       </div>
     </main>
   );

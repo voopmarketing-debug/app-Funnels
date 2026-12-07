@@ -105,6 +105,7 @@ export const STARTER_POINTS = [
 ];
 
 export const FAQ = [
+  { q: "¿Cómo es la demostración?", a: "Es una videollamada gratis y sin compromiso. Respondes 3 preguntas rápidas, eliges el día y la hora, y te llega la confirmación por WhatsApp. En la llamada revisamos tu caso y te mostramos en vivo cómo dejar de perder clientes por no responder a tiempo." },
   { q: "¿Cómo funciona la prueba gratis?", a: `Tienes ${TRIAL_DAYS} días con el plan Starter completo. Creas tu cuenta y registras tu tarjeta en Mercado Pago, pero no te cobramos nada hasta que termina la prueba. Si antes no te sirve, cancelas y listo.` },
   { q: "¿De verdad hay que hacer una llamada?", a: "Te acompañamos en una llamada de 30 a 45 minutos para conectar tu número a la API oficial de Meta. Es lo único un poco técnico y lo hacemos juntos." },
   { q: "¿Pierdo el control de lo que dice?", a: "No. Ves todos los chats, pausas la IA en el que quieras y respondes tú. El asistente nunca actúa a tus espaldas." },
@@ -112,5 +113,5 @@ export const FAQ = [
   { q: "¿Cuántos clientes puedo atender?", a: "El plan Starter atiende hasta 400 clientes distintos al mes, y a cada uno le responde todas las veces que haga falta. Tu CRM guarda tus contactos sin que tengas que contarlos (el uso justo es de 20.000 en Starter). Si te quedas corto, agregas un paquete desde tu panel." },
   { q: "¿Cuántos mensajes masivos puedo enviar?", a: "Starter incluye 2.000 envíos al mes y Pro 10.000, por línea de WhatsApp. Se renuevan el día 1 de cada mes y se mandan con plantillas que aprueba Meta." },
   { q: "¿Puedo cancelar cuando quiera?", a: "Sí. Sigues con acceso hasta el final del periodo que ya pagaste, sin penalización." },
-  { q: "¿Sirve para mi tipo de negocio?", a: "Si vives de citas y consultas (clínicas, odontólogos, estéticas, abogados, contadores, empresas de servicios), sí. Si tienes dudas, escríbenos y te decimos con honestidad si te conviene." },
+  { q: "¿Sirve para mi tipo de negocio?", a: "Si vives de citas y consultas (clínicas, odontólogos, estéticas, abogados, contadores, empresas de servicios), sí. Si tienes dudas, agenda una demostración y te decimos con honestidad si te conviene." },
 ];
