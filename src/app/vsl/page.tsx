@@ -207,7 +207,7 @@ export default function VslPage() {
         </div>
       </section>
 
-      <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Asistentes de IA para negocios en Latinoamérica</footer>
+      <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
         <Demo where="vsl-fijo" label="Agendar demostración gratis" small className="w-full !justify-between" />
