@@ -4,26 +4,20 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import {
   IconArrow,
-  IconBan,
   IconCalc,
   IconChat,
-  IconClock,
   IconColumns,
   IconGlobe,
-  IconHand,
   IconMegaphone,
-  IconMoon,
   IconRepeat,
   IconScale,
-  IconShield,
   IconSpark,
   IconStar,
   IconTooth,
   IconWrench,
 } from "@/components/landing/Icons";
 import { Spotlight } from "@/components/landing/Spotlight";
-import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, FAQ, PAINS, SEGMENTS, STARTER_POINTS, STEPS, TRUST } from "@/lib/landingContent";
-import { TRIAL_DAYS } from "@/lib/plans";
+import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, FAQ, SEGMENTS, STARTER_POINTS, STEPS } from "@/lib/landingContent";
 import "./landing.css";
 
 // The offer landing: it is what funnelslabs.app shows (see proxy.ts). The canonical address is the main domain,
@@ -35,20 +29,16 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const CTA_PRIMARY = `Probar ${TRIAL_DAYS} días gratis`;
 
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
-const PAIN_ICONS = [IconClock, IconMoon, IconRepeat];
 const BENEFIT_TAGS = ["Atención", "Sitios web", "Difusiones", "CRM", "Seguimiento", "Asistente"];
 const BENEFIT_ICONS = [IconChat, IconGlobe, IconMegaphone, IconColumns, IconRepeat, IconSpark];
-const TRUST_ICONS = [IconShield, IconHand, IconBan];
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconCalc, IconWrench];
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "", "lp-tile-light"];
 
 /**
- * The page has two calls to action. Booking the demo is the main one (a lime button that opens the agenda);
- * «Probar 7 días gratis» is the second, for whoever wants to try it alone.
+ * The page has one call to action: book the demo (a lime button that opens the agenda).
  */
 function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean }) {
   if (!primary) {
@@ -68,14 +58,6 @@ function DemoCta({ where, className = "", label = "Agendar una demostración", p
   );
 }
 
-function TrialLink({ where, className = "", label = CTA_PRIMARY }: { where: string; className?: string; label?: string }) {
-  return (
-    <Link href="/register" data-cta={where} className={`lp-btn-ghost whitespace-nowrap ${className}`}>
-      {label}
-    </Link>
-  );
-}
-
 /** A closing row for a section: the demo first, the free trial beside it. */
 function CtaRow({ where, title }: { where: string; title?: string }) {
   return (
@@ -83,7 +65,6 @@ function CtaRow({ where, title }: { where: string; title?: string }) {
       {title && <p className="text-lg font-semibold text-white sm:text-xl">{title}</p>}
       <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
         <DemoCta primary where={`demo-${where}`} label="Agendar demostración gratis" className="w-full sm:w-auto" />
-        <TrialLink where={where} className="w-full sm:w-auto" />
       </div>
     </div>
   );
@@ -147,7 +128,6 @@ export default function OfertaPage() {
           </ul>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
-            <TrialLink where="hero" className="w-full sm:w-auto" />
           </div>
         </div>
 
@@ -208,27 +188,6 @@ export default function OfertaPage() {
         </div>
       </section>
 
-      {/* El dolor */}
-      <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
-        <h2 className="lp-h2 lp-rise mx-auto max-w-3xl text-center">Esto te está costando citas todas las semanas</h2>
-        <Spotlight className="mt-10 grid gap-4 md:grid-cols-3">
-          {PAINS.map((p, i) => {
-            const Icon = PAIN_ICONS[i];
-            return (
-              <div key={p} className="lp-card lp-rise p-6" style={{ "--i": i } as React.CSSProperties}>
-                <span className="lp-icon">
-                  <Icon />
-                </span>
-                <p className="mt-5 text-lg font-medium leading-snug text-white">{p}</p>
-              </div>
-            );
-          })}
-        </Spotlight>
-        <p className="lp-rise mx-auto mt-10 max-w-2xl text-center text-xl font-semibold leading-snug text-white sm:text-2xl">
-          No es que te falten clientes. Es que <span className="lp-lime">se enfrían esperando una respuesta.</span>
-        </p>
-      </section>
-
       {/* Cómo funciona */}
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">La solución</p>
@@ -250,7 +209,6 @@ export default function OfertaPage() {
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <DemoCta primary where="demo-como" label="Agendar demostración gratis" className="w-full sm:w-auto" />
-            <TrialLink where="como" className="w-full sm:w-auto" />
           </div>
         </div>
       </section>
@@ -357,32 +315,11 @@ export default function OfertaPage() {
         </Spotlight>
       </section>
 
-      {/* Confianza */}
-      <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Sin sorpresas</p>
-        <h2 className="lp-h2 lp-rise mt-3 text-center">Tú tienes el control</h2>
-        <Spotlight className="mt-12 grid gap-4 md:grid-cols-3">
-          {TRUST.map((t, i) => {
-            const Icon = TRUST_ICONS[i];
-            return (
-              <div key={t.title} className="lp-card lp-rise p-6" style={{ "--i": i } as React.CSSProperties}>
-                <span className="lp-icon">
-                  <Icon />
-                </span>
-                <p className="mt-5 text-lg font-bold text-white">{t.title}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t.text}</p>
-              </div>
-            );
-          })}
-        </Spotlight>
-        <CtaRow where="control" />
-      </section>
-
       {/* Precio */}
       <section id="precios" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Precios</p>
-        <h2 className="lp-h2 lp-rise mt-3 text-center">Empieza gratis y decide después</h2>
-        <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-muted">Precios de referencia en USD. Pago mensual con débito automático; cancelas cuando quieras.</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Elige cómo quieres empezar</h2>
+        <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-muted">Precios en USD. Pago mensual. Cancelas cuando quieras.</p>
         <Spotlight className="mx-auto mt-12 grid items-stretch gap-6 lg:grid-cols-3">
           <div className="lp-hot">
             <div className="lp-hot-in flex h-full flex-col p-7">
@@ -399,12 +336,7 @@ export default function OfertaPage() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <Link href="/register" data-cta="precio" className="lp-btn mt-8 w-full">
-                {CTA_PRIMARY}
-                <span className="lp-btn-arrow">
-                  <IconArrow size={18} />
-                </span>
-              </Link>
+              <DemoCta primary where="demo-starter" label="Agendar demostración gratis" className="mt-8 w-full" />
             </div>
           </div>
           <div className="lp-card lp-rise flex flex-col p-7" style={{ "--i": 1 } as React.CSSProperties}>
@@ -413,12 +345,12 @@ export default function OfertaPage() {
               <p className="text-4xl font-extrabold tracking-tight text-white">$297</p>
               <p className="text-base font-semibold text-ink-muted">USD / mes</p>
             </div>
-            <p className="mt-2 text-sm text-ink-muted">Para varias sedes o mucho volumen de mensajes.</p>
+            <p className="mt-2 text-sm text-ink-muted">Para varias sedes o mucho volumen.</p>
             <ul className="lp-dotlist mt-6 space-y-2.5 text-sm text-ink-muted">
-              <li>Todo lo del plan Starter</li>
-              <li>Hasta 1.200 clientes atendidos por la IA al mes</li>
-              <li>Hasta 3 líneas de WhatsApp (sedes, marcas o vendedores)</li>
-              <li>10.000 envíos masivos al mes por línea</li>
+              <li>Todo lo de Starter</li>
+              <li>Hasta 1.200 clientes al mes con la IA</li>
+              <li>Hasta 3 líneas de WhatsApp</li>
+              <li>10.000 envíos masivos por línea</li>
               <li>Hasta 10 personas en tu equipo</li>
             </ul>
             <div className="mt-auto pt-8">
@@ -427,12 +359,12 @@ export default function OfertaPage() {
           </div>
           <div className="lp-card lp-rise flex flex-col p-7" style={{ "--i": 2 } as React.CSSProperties}>
             <p className="lp-eyebrow !text-ink-muted">Lo hacemos por ti</p>
-            <p className="mt-4 text-2xl font-extrabold tracking-tight text-white">Nosotros lo implementamos y lo gestionamos</p>
-            <p className="mt-2 text-sm text-ink-muted">Tú no armas nada: agenda una demostración y te contamos cómo.</p>
+            <p className="mt-4 text-2xl font-extrabold tracking-tight text-white">Lo armamos y lo manejamos por ti</p>
+            <p className="mt-2 text-sm text-ink-muted">Tú no armas nada. Agenda una demostración.</p>
             <ul className="lp-dotlist mt-6 space-y-2.5 text-sm text-ink-muted">
-              <li>La plataforma incluida (plan Starter)</li>
-              <li>Lo implementamos nosotros y lo dejamos listo</li>
-              <li>Gestionamos la plataforma por ti: ajustamos las respuestas, creamos automatizaciones y la mantenemos al día</li>
+              <li>Plataforma incluida (plan Starter)</li>
+              <li>La dejamos lista y funcionando</li>
+              <li>Ajustamos respuestas y creamos automatizaciones por ti</li>
             </ul>
             <div className="mt-auto pt-8">
               <DemoCta where="demo-consultoria" className="w-full" />
@@ -468,7 +400,6 @@ export default function OfertaPage() {
           <div className="mt-9 flex flex-col items-center gap-4">
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
               <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />
-              <TrialLink where="cierre" className="w-full sm:w-auto" />
             </div>
           </div>
         </div>
@@ -477,9 +408,8 @@ export default function OfertaPage() {
       <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Asistentes de IA para negocios en Latinoamérica</footer>
 
       {/* Botón fijo en el celular */}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
-        <DemoCta primary small where="demo-fijo" label="Agendar demo" className="min-w-0 flex-1 !justify-between" />
-        <TrialLink where="fijo" label="Probar gratis" className="flex-none !px-4 !py-2.5 text-sm" />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
+        <DemoCta primary small where="demo-fijo" label="Agendar demostración gratis" className="w-full !justify-between" />
       </div>
     </main>
   );

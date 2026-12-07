@@ -1,4 +1,3 @@
-import { TRIAL_DAYS } from "@/lib/plans";
 
 // The words of the offer landing (/oferta). Written the way the owner talks to
 // a client: short sentences, concrete moments, nothing invented. No figures,
@@ -15,9 +14,9 @@ export const PAINS = [
 ];
 
 export const STEPS = [
-  { n: "1", title: "Le enseñas tu negocio", text: "Escribes tus precios, tus horarios y las preguntas que más te hacen, como si le explicaras todo a alguien nuevo en la recepción." },
-  { n: "2", title: "Conectamos tu WhatsApp", text: "Te acompañamos en una llamada de unos 30 a 45 minutos para conectar tu número oficial. No tienes que pelear con Meta." },
-  { n: "3", title: "Empieza a agendar por ti", text: "Contesta al instante, a cualquier hora, y deja la cita pedida. Tú ves cada chat y puedes pausar la IA en el que quieras." },
+  { n: "1", title: "Cuéntanos tu negocio", text: "Tus precios, tus horarios y las preguntas que más te hacen." },
+  { n: "2", title: "Conectamos tu WhatsApp", text: "Una llamada de 30 a 45 minutos. Sin pelear con Meta." },
+  { n: "3", title: "Empieza a agendar", text: "Responde al instante y deja la cita pedida. Tú ves cada chat." },
 ];
 
 /** `image` is the platform on a computer, `imageMobile` the same screen on a phone (both in dark mode). */
@@ -101,19 +100,18 @@ export const TRUST = [
 ];
 
 export const STARTER_POINTS = [
-  "Un asistente que contesta tu WhatsApp todo el día, con memoria de cada conversación",
-  "Hasta 400 clientes atendidos por la IA al mes",
-  "CRM por etapas, difusiones y plantillas de WhatsApp",
+  "Asistente de IA en tu WhatsApp, todo el día",
+  "Hasta 400 clientes al mes con la IA",
+  "CRM por etapas, difusiones y plantillas",
   "2.000 envíos masivos al mes",
-  "Páginas web y agenda de citas creadas con IA",
-  "Métricas de tu negocio y diagnóstico de ventas con IA",
-  "1 línea de WhatsApp y hasta 3 personas en tu equipo",
-  "Soporte por WhatsApp y acompañamiento para conectar tu número",
+  "Páginas web y agenda de citas con IA",
+  "KPIs y diagnóstico de ventas con IA",
+  "1 línea de WhatsApp y 3 personas en tu equipo",
+  "Soporte y ayuda para conectar tu número",
 ];
 
 export const FAQ = [
   { q: "¿Cómo es la demostración?", a: "Es una videollamada gratis y sin compromiso. Respondes 3 preguntas rápidas, eliges el día y la hora, y te llega la confirmación por WhatsApp. En la llamada revisamos tu caso y te mostramos en vivo cómo dejar de perder clientes por no responder a tiempo." },
-  { q: "¿Cómo funciona la prueba gratis?", a: `Tienes ${TRIAL_DAYS} días con el plan Starter completo. Creas tu cuenta y registras tu tarjeta en Mercado Pago, pero no te cobramos nada hasta que termina la prueba. Si antes no te sirve, cancelas y listo.` },
   { q: "¿De verdad hay que hacer una llamada?", a: "Te acompañamos en una llamada de 30 a 45 minutos para conectar tu número a la API oficial de Meta. Es lo único un poco técnico y lo hacemos juntos." },
   { q: "¿Pierdo el control de lo que dice?", a: "No. Ves todos los chats, pausas la IA en el que quieras y respondes tú. El asistente nunca actúa a tus espaldas." },
   { q: "¿Puede dar consejos médicos o legales?", a: "No. Está hecho para informar, agendar y tomar datos. Tú le dices qué no debe responder y puedes enseñarle a pasarte el chat cuando no sepa algo." },
