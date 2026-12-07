@@ -118,7 +118,7 @@ export const FAQ = [
   },
   {
     q: "¿Y los que preguntan el precio y nunca vuelven a escribir?",
-    a: "Les vuelve a escribir a quienes no contestaron y reactiva a los que se enfriaron. Cada persona queda en su etapa del CRM, para que sepas a quién llamar hoy.",
+    a: "Les vuelve a escribir por WhatsApp a quienes no contestaron y reactiva a los que se enfriaron. Todo se resuelve en el chat: cada persona queda en su etapa del CRM y te llega una notificación cuando alguien agenda una cita.",
   },
   {
     q: "¿Y si la IA le dice algo que no debe a un cliente?",
