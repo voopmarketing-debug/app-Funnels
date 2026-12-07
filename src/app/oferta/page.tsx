@@ -41,7 +41,6 @@ export const metadata: Metadata = {
 };
 
 const CTA_PRIMARY = `Probar ${TRIAL_DAYS} días gratis`;
-const TRIAL_NOTE = `Se cobra a partir del día ${TRIAL_DAYS + 1}. Cancelas cuando quieras.`;
 
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
@@ -167,7 +166,6 @@ export default function OfertaPage() {
             <TrialLink where="hero" className="w-full sm:w-auto" />
           </div>
           <DemoPerks className="mt-5" />
-          <p className="mt-3 text-xs text-ink-faint">Si prefieres probarlo tú: {TRIAL_DAYS} días gratis. {TRIAL_NOTE}</p>
         </div>
 
         {/* Video 1 + tarjetas flotantes */}
@@ -414,9 +412,6 @@ export default function OfertaPage() {
                 <p className="text-5xl font-extrabold tracking-tight text-white">$97</p>
                 <p className="text-base font-semibold text-ink-muted">USD / mes</p>
               </div>
-              <p className="mt-2 text-sm font-medium text-white">
-                {TRIAL_DAYS} días gratis. {TRIAL_NOTE}
-              </p>
               <ul className="lp-dotlist mt-6 space-y-2.5 text-sm text-ink-muted">
                 {STARTER_POINTS.map((f) => (
                   <li key={f}>{f}</li>
@@ -494,7 +489,6 @@ export default function OfertaPage() {
               <TrialLink where="cierre" className="w-full sm:w-auto" />
             </div>
             <DemoPerks />
-            <p className="text-sm text-ink-faint">Si prefieres probarlo tú: {TRIAL_DAYS} días gratis. {TRIAL_NOTE}</p>
           </div>
         </div>
       </section>
