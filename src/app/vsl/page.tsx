@@ -197,7 +197,7 @@ export default function VslPage() {
           <h2 className="lp-h2 mx-auto max-w-2xl">
             Mientras lo piensas, <span className="lp-lime">alguien escribe y nadie le responde.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una videollamada gratis: revisamos tu caso y te mostramos cómo quedaría en tu negocio.</p>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una demostración gratis y mira cómo quedaría en tu empresa.</p>
           <div className="mt-9">
             <Demo where="vsl-cierre" className="w-full sm:w-auto" />
           </div>

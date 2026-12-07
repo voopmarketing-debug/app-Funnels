@@ -195,12 +195,12 @@ export default function OfertaPage() {
         </Spotlight>
         <div className="lp-panel lp-rise mx-auto mt-14 max-w-4xl p-6 text-center sm:p-10">
           <p className="lp-eyebrow">Demostración gratis</p>
-          <h3 className="mx-auto mt-3 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">Míralo funcionando en tu tipo de negocio</h3>
+          <h3 className="mx-auto mt-3 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">Míralo funcionando en tu empresa</h3>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-            En una videollamada revisamos tu caso y te mostramos en vivo cómo dejar de perder clientes por no responder a tiempo.
+            Te mostramos en vivo cómo tu empresa deja de perder clientes por no responder a tiempo.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <DemoCta primary where="demo-como" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+            <DemoCta primary where="demo-como" label="Agendar demostración" className="w-full sm:w-auto" />
           </div>
         </div>
       </section>
@@ -388,7 +388,7 @@ export default function OfertaPage() {
           <h2 className="lp-h2 mx-auto max-w-2xl">
             Mientras lo piensas, <span className="lp-lime">alguien escribe y nadie le responde.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una videollamada gratis: revisamos tu caso y te mostramos cómo quedaría en tu negocio.</p>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una demostración gratis y mira cómo quedaría en tu empresa.</p>
           <div className="mt-9 flex flex-col items-center gap-4">
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
               <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />
