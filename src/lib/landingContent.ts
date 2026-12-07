@@ -110,13 +110,18 @@ export const STARTER_POINTS = [
   "Soporte y ayuda para conectar tu número",
 ];
 
+// Three questions, each one a pain the visitor already has. No figures or results the platform cannot back up.
 export const FAQ = [
-  { q: "¿Cómo es la demostración?", a: "Es una videollamada gratis y sin compromiso. Respondes 3 preguntas rápidas, eliges el día y la hora, y te llega la confirmación por WhatsApp. En la llamada revisamos tu caso y te mostramos en vivo cómo dejar de perder clientes por no responder a tiempo." },
-  { q: "¿De verdad hay que hacer una llamada?", a: "Te acompañamos en una llamada de 30 a 45 minutos para conectar tu número a la API oficial de Meta. Es lo único un poco técnico y lo hacemos juntos." },
-  { q: "¿Pierdo el control de lo que dice?", a: "No. Ves todos los chats, pausas la IA en el que quieras y respondes tú. El asistente nunca actúa a tus espaldas." },
-  { q: "¿Puede dar consejos médicos o legales?", a: "No. Está hecho para informar, agendar y tomar datos. Tú le dices qué no debe responder y puedes enseñarle a pasarte el chat cuando no sepa algo." },
-  { q: "¿Cuántos clientes puedo atender?", a: "El plan Starter atiende hasta 400 clientes distintos al mes, y a cada uno le responde todas las veces que haga falta. Tu CRM guarda tus contactos sin que tengas que contarlos (el uso justo es de 20.000 en Starter). Si te quedas corto, agregas un paquete desde tu panel." },
-  { q: "¿Cuántos mensajes masivos puedo enviar?", a: "Starter incluye 2.000 envíos al mes y Pro 10.000, por línea de WhatsApp. Se renuevan el día 1 de cada mes y se mandan con plantillas que aprueba Meta." },
-  { q: "¿Puedo cancelar cuando quiera?", a: "Sí. Sigues con acceso hasta el final del periodo que ya pagaste, sin penalización." },
-  { q: "¿Sirve para mi tipo de negocio?", a: "Si vives de citas y consultas (clínicas, odontólogos, estéticas, abogados, contadores, empresas de servicios), sí. Si tienes dudas, agenda una demostración y te decimos con honestidad si te conviene." },
+  {
+    q: "¿Qué pasa cuando te escriben y estás con un paciente o un cliente?",
+    a: "El asistente contesta al instante, a cualquier hora, con los precios y horarios que tú le enseñaste, y deja la cita pedida. Tú sigues atendiendo a quien tienes enfrente.",
+  },
+  {
+    q: "¿Y los que preguntan el precio y nunca vuelven a escribir?",
+    a: "Les vuelve a escribir a quienes no contestaron y reactiva a los que se enfriaron. Cada persona queda en su etapa del CRM, para que sepas a quién llamar hoy.",
+  },
+  {
+    q: "¿Y si la IA le dice algo que no debe a un cliente?",
+    a: "Tú le dices qué no debe responder, ves todos los chats y pausas la IA en el que quieras para responder tú. No da consejos médicos ni legales: informa, agenda y toma datos.",
+  },
 ];

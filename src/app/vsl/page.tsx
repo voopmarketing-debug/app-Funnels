@@ -37,11 +37,8 @@ const SYSTEM = [
   { icon: IconSpark, title: "Un asistente y tus KPIs", text: "Le pides las cosas en vez de buscarlas, y ves clientes nuevos, citas y ventas." },
 ];
 
-const FAQ_SKIP = /prueba gratis|cuántos|cancelar/i;
-
 export default function VslPage() {
   const v = LANDING_VIDEOS;
-  const faq = FAQ.filter((f) => !FAQ_SKIP.test(f.q));
   return (
     <main className="lp pb-24 md:pb-0">
       <header className="lp-nav">
@@ -182,7 +179,7 @@ export default function VslPage() {
         <p className="lp-eyebrow text-center">Preguntas</p>
         <h2 className="lp-h2 lp-rise mt-3 text-center">Lo que casi todos preguntan</h2>
         <div className="lp-faq mt-10 space-y-3">
-          {faq.map((item) => (
+          {FAQ.map((item) => (
             <details key={item.q} className="group rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 transition">
               <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold text-white">
                 {item.q}
