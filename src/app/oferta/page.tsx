@@ -197,7 +197,7 @@ export default function OfertaPage() {
           <p className="lp-eyebrow">Demostración gratis</p>
           <h3 className="mx-auto mt-3 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">Míralo funcionando en tu empresa</h3>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-            Te mostramos en vivo cómo tu empresa deja de perder clientes por no responder a tiempo.
+            Te mostramos en vivo cómo funciona la agenda, cómo crear tu sitio web y cómo medir tus anuncios.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <DemoCta primary where="demo-como" label="Agendar demostración" className="w-full sm:w-auto" />
