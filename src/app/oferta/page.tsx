@@ -34,8 +34,8 @@ import "./landing.css";
 // The offer landing: it is what funnelslabs.app shows (see proxy.ts). The canonical address is the main domain,
 // so the same page under the platform's address does not compete with it.
 export const metadata: Metadata = {
-  title: "Funnels Labs · Que ningún cliente se quede sin respuesta en tu WhatsApp",
-  description: "Un asistente que contesta tu WhatsApp, agenda tus citas y te deja el negocio ordenado. Pruébalo 7 días gratis.",
+  title: "Funnels Labs · Deja de perder citas por no contestar a tiempo en WhatsApp",
+  description: "Contesta precios y horarios al instante, a cualquier hora, y deja la cita agendada. Para clínicas, estéticas, abogados, contadores y empresas de servicios.",
   alternates: { canonical: "https://funnelslabs.app" },
   robots: { index: true, follow: true },
 };
@@ -156,12 +156,11 @@ export default function OfertaPage() {
         <div className="lp-grid" />
 
         <div className="relative mx-auto max-w-6xl px-6 pt-12 text-center sm:pt-16">
-          <p className="lp-eyebrow mb-5">Para negocios que viven de citas y consultas</p>
           <h1 className="lp-h1 mx-auto max-w-6xl">
-            Que ningún cliente se quede sin respuesta en tu <span className="lp-lime">WhatsApp</span>
+            Cada WhatsApp sin responder es <span className="lp-lime">una cita que se va con otro</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
-            Un asistente que contesta por ti: da precios, manda fotos y agenda la cita con lo que tú le enseñaste. Si quieres meterte a un chat, entras tú.
+            Funnels Labs contesta precios y horarios al instante, a cualquier hora, y deja la cita agendada. Tú atiendes al paciente o al cliente que tienes enfrente.
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
@@ -212,7 +211,7 @@ export default function OfertaPage() {
 
       {/* Para qué negocios funciona */}
       <section id="funciona-para" className="relative py-14 sm:py-20">
-        <p className="lp-eyebrow text-center">Funciona para negocios que viven de citas y consultas</p>
+        <p className="lp-eyebrow text-center">Hecho para</p>
         <div className="lp-marquee mt-8" aria-label={`Hecho para: ${AUDIENCE_LINE.join(", ")}`}>
           {[0, 1].map((n) => (
             <div key={n} className="lp-track" aria-hidden={n === 1}>
@@ -241,7 +240,7 @@ export default function OfertaPage() {
 
       {/* El dolor */}
       <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
-        <h2 className="lp-h2 lp-rise text-center">¿Te suena?</h2>
+        <h2 className="lp-h2 lp-rise mx-auto max-w-3xl text-center">Esto te está costando citas todas las semanas</h2>
         <Spotlight className="mt-10 grid gap-4 md:grid-cols-3">
           {PAINS.map((p, i) => {
             const Icon = PAIN_ICONS[i];
@@ -256,14 +255,14 @@ export default function OfertaPage() {
           })}
         </Spotlight>
         <p className="lp-rise mx-auto mt-10 max-w-2xl text-center text-xl font-semibold leading-snug text-white sm:text-2xl">
-          No es que te falten clientes. Es que <span className="lp-lime">muchos se pierden en el WhatsApp.</span>
+          No es que te falten clientes. Es que <span className="lp-lime">se enfrían esperando una respuesta.</span>
         </p>
       </section>
 
       {/* Cómo funciona */}
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Cómo funciona</p>
-        <h2 className="lp-h2 lp-rise mt-3 text-center">Así de simple es empezar</h2>
+        <p className="lp-eyebrow text-center">La solución</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así dejas de perder citas en 3 pasos</h2>
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
@@ -290,8 +289,8 @@ export default function OfertaPage() {
       {/* Qué incluye */}
       <section id="beneficios" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Qué incluye</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Y no es solo contestar WhatsApp</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">También te deja el negocio ordenado y trayendo clientes nuevos.</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Cada problema de tu agenda, con su solución</h2>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">Contestar WhatsApp es solo el comienzo: también te deja el negocio ordenado y trayendo clientes de vuelta.</p>
 
         <div className="lp-stack mt-14 space-y-8 md:space-y-10">
           {BENEFITS.map((b, i) => {
@@ -308,11 +307,16 @@ export default function OfertaPage() {
                       <span className="lp-eyebrow">{BENEFIT_TAGS[i]}</span>
                     </div>
                     <h3 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">{b.title}</h3>
-                    <p className="mt-4 text-base leading-relaxed text-ink-muted">{b.text}</p>
-                    <p className="mt-6 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
-                      <span className="font-semibold text-accent">Por ejemplo: </span>
-                      <span className="text-ink-muted">{b.example}</span>
-                    </p>
+                    <div className="mt-5 space-y-3">
+                      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#ff8a7a]">El problema</p>
+                        <p className="mt-1 text-sm leading-relaxed text-ink-muted">{b.problem}</p>
+                      </div>
+                      <div className="rounded-xl border border-[rgba(181,255,43,0.28)] bg-[rgba(181,255,43,0.07)] px-4 py-3">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-accent">La solución</p>
+                        <p className="mt-1 text-base leading-relaxed text-white/90">{b.solution}</p>
+                      </div>
+                    </div>
                   </div>
                   <div className={`lp-shot ${alt ? "lg:order-1" : ""}`}>
                     {/* Marco de navegador: la plataforma se ve completa, sin recortes. */}
@@ -339,7 +343,7 @@ export default function OfertaPage() {
       {/* Para quién */}
       <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Para quién es</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Si vives de citas y consultas, esto es para ti</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu problema de siempre, resuelto en tu tipo de negocio</h2>
         <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SEGMENTS.map((s, i) => {
             const Icon = SEGMENT_ICONS[i];
@@ -481,9 +485,9 @@ export default function OfertaPage() {
       <section className="relative mx-auto max-w-5xl px-6 pb-24 pt-10">
         <div className="lp-close lp-rise px-6 py-16 text-center sm:py-20">
           <h2 className="lp-h2 mx-auto max-w-2xl">
-            Mira cómo quedaría <span className="lp-lime">en tu negocio.</span>
+            Mientras lo piensas, <span className="lp-lime">alguien escribe y nadie le responde.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una videollamada gratis: revisamos tu caso y te lo mostramos en vivo.</p>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una videollamada gratis: revisamos tu caso y te mostramos cómo quedaría en tu negocio.</p>
           <div className="mt-9 flex flex-col items-center gap-4">
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
               <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />

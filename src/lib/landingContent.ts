@@ -9,69 +9,69 @@ export { AGENDA_CALL_URL } from "@/lib/constants";
 export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Contadores", "Empresas de servicios"];
 
 export const PAINS = [
-  "Te preguntan el precio y, cuando por fin contestas, ya se fueron con otro.",
-  "Escriben de noche o en fin de semana y nadie les responde hasta el lunes.",
-  "Contestas las mismas diez preguntas todos los días y se te va la mañana.",
+  "Estás con un paciente o con un cliente y el WhatsApp se llena de preguntas por el precio. Cuando por fin contestas, ya agendaron con otro.",
+  "Te escriben de noche, el domingo o en un festivo. Nadie responde hasta el lunes y, para entonces, ya se decidieron por quien sí contestó.",
+  "Pasas la mañana repitiendo lo mismo: precios, horarios, dónde quedas, qué incluye. Y la agenda sigue con huecos.",
 ];
 
 export const STEPS = [
-  { n: "1", title: "Le cuentas tu negocio", text: "Escribes tus precios, tus horarios y las preguntas que más te hacen. Como si le explicaras todo a alguien nuevo en la recepción." },
+  { n: "1", title: "Le enseñas tu negocio", text: "Escribes tus precios, tus horarios y las preguntas que más te hacen, como si le explicaras todo a alguien nuevo en la recepción." },
   { n: "2", title: "Conectamos tu WhatsApp", text: "Te acompañamos en una llamada de unos 30 a 45 minutos para conectar tu número oficial. No tienes que pelear con Meta." },
-  { n: "3", title: "Tú sigues mandando", text: "El asistente contesta y agenda. Tú ves todos los chats y, cuando quieras, lo pausas y respondes tú." },
+  { n: "3", title: "Empieza a agendar por ti", text: "Contesta al instante, a cualquier hora, y deja la cita pedida. Tú ves cada chat y puedes pausar la IA en el que quieras." },
 ];
 
-export type Benefit = { title: string; text: string; example: string; image: string; alt: string; width: number; height: number };
+export type Benefit = { title: string; problem: string; solution: string; image: string; alt: string; width: number; height: number };
 
 export const BENEFITS: Benefit[] = [
   {
-    title: "Contesta y agenda por ti",
-    text: "Responde precios y horarios, manda fotos y deja la cita pedida. Si quieres meterte a un chat, entras tú.",
-    example: "La clínica que contesta a las 10 de la noche.",
+    title: "Contesta en segundos y deja la cita agendada",
+    problem: "Te preguntan precios y horarios a todas horas y no alcanzas a contestar: el que no recibe respuesta se va con la competencia.",
+    solution: "El asistente responde con lo que tú le enseñaste, manda fotos y deja la cita pedida. También a las 10 de la noche, cuando ya cerraste.",
     image: "/landing/chat.jpg",
     width: 1800,
     height: 1125,
     alt: "Conversación abierta en el CRM, con el botón para pausar la IA",
   },
   {
-    title: "Tu página web, lista en un minuto",
-    text: "La IA arma una página con tu estilo y tú la cambias tocando los textos y las fotos, sin saber diseñar. Y agrega un calendario donde la gente reserva sola.",
-    example: "Una página para tus tratamientos o servicios.",
+    title: "Una página web que reserva por ti",
+    problem: "Tu página está desactualizada, o ni tienes, y quien te encuentra en Google no sabe cómo pedir una cita.",
+    solution: "La IA arma tu página en un minuto con tu estilo. Tú cambias textos y fotos sin saber diseñar, y trae un calendario donde la gente reserva sola.",
     image: "/landing/web.jpg",
     width: 1800,
     height: 1125,
     alt: "Editor de páginas web con la vista previa",
   },
   {
-    title: "Vuelve a hablarle a tus clientes",
-    text: "Manda una promoción o un aviso a muchos contactos a la vez, con las plantillas que aprueba Meta.",
-    example: "Avisar de una campaña de limpieza a todos tus pacientes.",
+    title: "Haz que vuelvan los clientes que ya no vienen",
+    problem: "Los pacientes de antes no regresan porque nadie les escribe: limpiezas, controles y renovaciones se quedan sin agendar.",
+    solution: "Mandas un aviso o una promoción a muchos contactos a la vez, con las plantillas que aprueba Meta. Por ejemplo, una campaña de limpieza a todos tus pacientes.",
     image: "/landing/plantillas.jpg",
     width: 1800,
     height: 800,
     alt: "Lista de plantillas de WhatsApp con su estado de aprobación",
   },
   {
-    title: "Todo ordenado en un CRM",
-    text: "Cada conversación queda guardada y puesta en su etapa: nuevo, interesado, ganado. Ves de un vistazo quién espera respuesta.",
-    example: "Saber a quién te falta llamar hoy.",
+    title: "Sabes a quién llamar hoy",
+    problem: "Las conversaciones se mezclan en el celular: no sabes quién pidió precio, quién ya agendó y a quién dejaste esperando.",
+    solution: "Cada conversación queda guardada en su etapa: nuevo, interesado, agendado, ganado. Ves de un vistazo quién espera respuesta.",
     image: "/landing/crm.jpg",
     width: 1800,
     height: 1012,
     alt: "Tablero del CRM con las conversaciones por etapas",
   },
   {
-    title: "Tus redes en un solo lugar",
-    text: "Los mensajes de Instagram y Messenger, los comentarios y las métricas de tus anuncios, sin saltar entre aplicaciones. La IA te dice además qué publicar.",
-    example: "Contestar todo desde un mismo sitio.",
+    title: "Instagram y Messenger, en un solo lugar",
+    problem: "Te escriben por WhatsApp, Instagram y Messenger, y los mensajes se pierden entre tres aplicaciones.",
+    solution: "Los mensajes, los comentarios y las métricas de tus anuncios en un solo sitio. Además, la IA te dice qué publicar.",
     image: "/landing/redes.jpg",
     width: 1800,
     height: 1125,
     alt: "Bandeja de mensajes de Instagram y Messenger",
   },
   {
-    title: "Un asistente al que le pides las cosas",
-    text: "Le escribes «crea una plantilla de bienvenida» o «muéstrame las métricas de la semana» y lo prepara. Tú apruebas antes de que cambie algo.",
-    example: "Menos tiempo peleando con el panel.",
+    title: "Pídele las cosas en vez de buscarlas en el panel",
+    problem: "Cada cambio en la plataforma te quita tiempo que no tienes: una plantilla, un reporte, un ajuste.",
+    solution: "Le escribes «crea una plantilla de bienvenida» o «muéstrame las métricas de la semana» y lo prepara. Tú apruebas antes de que cambie algo.",
     image: "/landing/asistente.jpg",
     width: 1800,
     height: 1125,
@@ -80,17 +80,17 @@ export const BENEFITS: Benefit[] = [
 ];
 
 export const SEGMENTS = [
-  { title: "Clínicas y odontólogos", text: "Te preguntan el precio de la limpieza mientras tienes a un paciente en la silla. Cuando contestas, ya se fue. El asistente responde al momento y deja la valoración pedida." },
-  { title: "Estéticas y spas", text: "Las clientas escriben de noche. El asistente contesta precios, manda fotos y deja la cita agendada." },
-  { title: "Abogados", text: "Muchas consultas son las mismas. Filtra quién necesita un abogado de verdad, toma sus datos y agenda la primera cita." },
-  { title: "Contadores", text: "En época de declaraciones te escriben cien personas con las mismas dudas. Responde requisitos y plazos y agenda las asesorías." },
-  { title: "Empresas de servicios", text: "Cotizaciones y visitas técnicas por WhatsApp. Toma los datos, responde lo básico y agenda la visita." },
+  { title: "Clínicas y odontólogos", text: "Te escriben por el precio de la limpieza mientras tienes un paciente en la silla, y cuando contestas ya se fue. El asistente responde al momento y deja la valoración pedida." },
+  { title: "Estéticas y spas", text: "Las clientas escriben de noche, cuando ya cerraste. El asistente contesta precios, manda fotos de los tratamientos y deja la cita agendada." },
+  { title: "Abogados", text: "Entran consultas que no son tu caso mezcladas con las que sí. El asistente filtra, toma los datos y agenda la primera cita con quien de verdad te sirve." },
+  { title: "Contadores", text: "En época de declaraciones te escriben cien personas con las mismas dudas. El asistente responde requisitos y plazos y agenda las asesorías." },
+  { title: "Empresas de servicios", text: "Las cotizaciones y las visitas técnicas se quedan en el aire en WhatsApp. El asistente toma los datos, responde lo básico y agenda la visita." },
 ];
 
 export const TRUST = [
-  { title: "Es la conexión oficial de WhatsApp", text: "Usamos la API oficial de Meta, la misma que usan las empresas grandes." },
-  { title: "Tú mandas", text: "Ves todos los chats, pausas la IA en el que quieras y respondes tú." },
-  { title: "No da consejos médicos ni legales", text: "Informa, agenda y toma datos. Tú le dices qué no debe responder y puedes enseñarle a pasarte el chat cuando no sepa." },
+  { title: "Conexión oficial de WhatsApp", text: "Usamos la API oficial de Meta, la misma que usan las empresas grandes." },
+  { title: "Tú sigues mandando", text: "Ves todos los chats, pausas la IA en el que quieras y respondes tú. El asistente nunca actúa a tus espaldas." },
+  { title: "No da consejos médicos ni legales", text: "Informa, agenda y toma datos. Tú le dices qué no debe responder y le enseñas a pasarte el chat cuando no sepa." },
 ];
 
 export const STARTER_POINTS = [
