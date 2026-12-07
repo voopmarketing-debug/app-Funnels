@@ -26,7 +26,6 @@ import {
 } from "@/components/landing/Icons";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, FAQ, PAINS, SEGMENTS, STARTER_POINTS, STEPS, TRUST } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import { TRIAL_DAYS } from "@/lib/plans";
@@ -68,6 +67,15 @@ function Cta({ where, className = "", small = false }: { where: string; classNam
         <IconArrow size={small ? 15 : 18} />
       </span>
     </Link>
+  );
+}
+
+/** The second button of the page: opens the demo booking. With «Probar gratis» these are the only two calls to action. */
+function DemoCta({ where, className = "" }: { where: string; className?: string }) {
+  return (
+    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
+      Agendar una demostración
+    </a>
   );
 }
 
@@ -115,9 +123,7 @@ export default function OfertaPage() {
           </p>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Cta where="hero" className="w-full sm:w-auto" />
-            <a href="#como-funciona" className="lp-btn-ghost w-full sm:w-auto">
-              Ver cómo funciona
-            </a>
+            <DemoCta where="demo-hero" className="w-full sm:w-auto" />
           </div>
           <p className="mt-4 text-sm text-ink-faint">{TRIAL_NOTE}</p>
         </div>
@@ -224,10 +230,7 @@ export default function OfertaPage() {
             </div>
           ))}
         </Spotlight>
-        <div className="lp-rise mx-auto mt-14 max-w-4xl">
-          <VideoSlot slot="how" src={v.how.src} poster={v.how.poster} title="Mira la plataforma por dentro" caption="La plataforma, en pantalla" hint="Video 2 · la plataforma" />
-        </div>
-        <div className="mt-10 text-center">
+        <div className="mt-12 text-center">
           <Cta where="how" />
         </div>
       </section>
@@ -379,9 +382,7 @@ export default function OfertaPage() {
               <li>Hasta 10 personas en tu equipo</li>
             </ul>
             <div className="mt-auto pt-8">
-              <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" data-cta="pro" className="lp-btn-ghost w-full">
-                Quiero el plan Pro
-              </a>
+              <DemoCta where="demo-pro" className="w-full" />
             </div>
           </div>
           <div className="lp-card lp-rise flex flex-col p-7" style={{ "--i": 2 } as React.CSSProperties}>
@@ -394,9 +395,7 @@ export default function OfertaPage() {
               <li>Gestionamos la plataforma por ti: ajustamos las respuestas, creamos automatizaciones y la mantenemos al día</li>
             </ul>
             <div className="mt-auto pt-8">
-              <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta="consultoria" className="lp-btn-ghost w-full">
-                Agenda una demostración
-              </a>
+              <DemoCta where="demo-consultoria" className="w-full" />
             </div>
           </div>
         </Spotlight>
@@ -426,11 +425,11 @@ export default function OfertaPage() {
             Pruébalo {TRIAL_DAYS} días. <span className="lp-lime">Si no te sirve, cancelas y listo.</span>
           </h2>
           <div className="mt-9 flex flex-col items-center gap-4">
-            <Cta where="cierre" className="w-full sm:w-auto" />
+            <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
+              <Cta where="cierre" className="w-full sm:w-auto" />
+              <DemoCta where="demo-cierre" className="w-full sm:w-auto" />
+            </div>
             <p className="text-sm text-ink-muted">{TRIAL_NOTE}</p>
-            <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" data-cta="whatsapp" className="mt-1 text-sm font-semibold text-accent hover:underline">
-              ¿Prefieres hablar con una persona? Escríbenos por WhatsApp
-            </a>
           </div>
         </div>
       </section>

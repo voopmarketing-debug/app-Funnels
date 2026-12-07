@@ -1,12 +1,10 @@
-// The two videos of the offer landing (/oferta). Paste the links here: a
+// The video of the offer landing (/oferta). Paste the links here: a
 // YouTube or Vimeo link, an https link to an .mp4, or a file kept in this
 // project's public folder (for example "/landing/vsl-hero.mp4"). An empty
 // string leaves the slot as a placeholder (see SHOW_VIDEO_PLACEHOLDERS).
 export const LANDING_VIDEOS = {
   /** Under the headline: the hook and the promise (about 45 seconds). */
   hero: { src: "/landing/vsl-hero.mp4", poster: "/landing/vsl-hero-poster.jpg" },
-  /** In "Cómo funciona": the platform on screen. */
-  how: { src: "/landing/vsl-como.mp4", poster: "/landing/vsl-como-poster.jpg" },
 } as const;
 
 /**
