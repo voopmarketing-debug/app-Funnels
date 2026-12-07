@@ -44,7 +44,7 @@ export function Change({ now, before, className = "", invert = false }: { now: n
 
 export function FollowersBanner({ total, gained, base, networks }: { total: number | null; gained: number | null; base: number | null; networks: { label: string; value: number | null }[] }) {
   return (
-    <section className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-3xl px-5 py-5 text-white shadow-lg md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+    <section className="flex flex-col gap-4 rounded-3xl px-4 py-5 text-white shadow-lg sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5 md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
       <div className="flex min-w-0 items-center gap-4">
         <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95" style={{ color: "var(--series-ig)" }} aria-hidden="true">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -67,11 +67,11 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
         </div>
       </div>
       {networks.length > 1 && (
-        <div className="ml-auto flex flex-wrap gap-x-8 gap-y-2">
+        <div className="grid gap-2 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-8 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(networks.length, 3)}, minmax(0, 1fr))` }}>
           {networks.map((n) => (
-            <div key={n.label} className="text-right">
-              <p className="text-xs font-medium text-white/85">{n.label}</p>
-              <p className="text-2xl font-bold tabular-nums leading-tight">{fmt(n.value)}</p>
+            <div key={n.label} className="min-w-0 rounded-2xl bg-white/12 px-1.5 py-2.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
+              <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{n.label}</p>
+              <p className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{fmt(n.value)}</p>
             </div>
           ))}
         </div>
@@ -387,48 +387,45 @@ export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: 
   );
 }
 
-const RING_COLORS = ["var(--series-ig)", "var(--series-fb)", "#d99200", "#7c5cf0", "#2aa876"];
-
-/** Concentric rings: each ring is one item, its arc as long as its share of the biggest value. */
-export function RingChart({ items }: { items: { key: string; label: string; value: number; text: string; thumbnail?: string | null; kind?: string }[] }) {
-  const max = Math.max(...items.map((i) => i.value), 0.0001);
-  const size = 190;
-  const center = size / 2;
-  const stroke = 12;
-  const gap = 5;
+/**
+ * Horizontal bars, one row each: the name and its number on one line, the bar under it, and a small line of context.
+ * Reads the same on a phone as on a desktop (the columns it replaces were hard to read at 360 px).
+ */
+export function BarRows({ rows, color = "var(--series-ig)" }: { rows: { key: string; label: string; sub?: string; value: number; text: string; best?: boolean; thumbnail?: string | null; kind?: string }[]; color?: string }) {
+  const max = Math.max(...rows.map((r) => r.value), 0.0001);
+  const hasThumbs = rows.some((r) => r.thumbnail !== undefined);
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-      <ul className="min-w-[13rem] flex-1 space-y-3.5 text-sm">
-        {items.map((it, i) => (
-          <li key={it.key} className="flex items-center gap-3">
-            {/* The thumbnail wears its ring's colour, so each video is found in the chart at a glance. */}
-            {it.thumbnail ? (
+    <ul className="space-y-4">
+      {rows.map((r) => (
+        <li key={r.key} className="flex items-center gap-3">
+          {hasThumbs &&
+            (r.thumbnail ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={it.thumbnail} alt="" className="h-11 w-11 flex-none rounded-lg object-cover" style={{ outline: `3px solid ${RING_COLORS[i % RING_COLORS.length]}`, outlineOffset: 1 }} loading="lazy" />
+              <img src={r.thumbnail} alt="" className="h-12 w-12 flex-none rounded-lg object-cover" loading="lazy" />
             ) : (
-              <span className="flex h-11 w-11 flex-none items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint" style={{ outline: `3px solid ${RING_COLORS[i % RING_COLORS.length]}`, outlineOffset: 1 }}>
-                {it.kind ?? ""}
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{r.kind ?? ""}</span>
+            ))}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate text-sm font-medium text-ink">
+                {r.label}
+                {r.best && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-accent">La mejor</span>}
               </span>
-            )}
-            <span className="min-w-0 flex-1 truncate text-ink">{it.label}</span>
-            <span className="font-bold tabular-nums text-ink">{it.text}</span>
-          </li>
-        ))}
-      </ul>
-      <svg viewBox={`0 0 ${size} ${size}`} className="h-44 w-44 flex-none" role="img" aria-label="Tiempo que se ve cada video">
-        {items.map((it, i) => {
-          const r = center - stroke / 2 - 2 - i * (stroke + gap);
-          if (r <= 6) return null;
-          const c = 2 * Math.PI * r;
-          const len = (it.value / max) * c * 0.8; // longest ring covers 80% of the circle
-          return (
-            <g key={it.key} transform={`rotate(-90 ${center} ${center})`}>
-              <circle cx={center} cy={center} r={r} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
-              <circle cx={center} cy={center} r={r} fill="none" stroke={RING_COLORS[i % RING_COLORS.length]} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${len} ${c - len}`} />
-            </g>
-          );
-        })}
-      </svg>
-    </div>
+              <span className="flex-none text-sm font-bold tabular-nums text-ink">{r.text}</span>
+            </div>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2" role="presentation">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: r.value > 0 ? `${Math.max(3, (r.value / max) * 100)}%` : 0,
+                  background: r.best ? color : `color-mix(in srgb, ${color} 55%, transparent)`,
+                }}
+              />
+            </div>
+            {r.sub && <p className="mt-1 truncate text-[11px] text-ink-muted">{r.sub}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

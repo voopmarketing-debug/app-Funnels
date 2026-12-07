@@ -2,16 +2,16 @@ import type { SocialPost } from "@/lib/metaSocial";
 import { formatPerformance, organicHighlights, readOrganicVideos } from "@/lib/contentKpis";
 import { shortDate } from "./format";
 import { ToneList } from "./kpiParts";
-import { Card, ColumnChart, RingChart } from "./DashboardParts";
+import { BarRows, Card } from "./DashboardParts";
 import { Section, dec, fmt } from "./ui";
 
-// Métricas: how each kind of post reacts (columns), how long people watch each video (rings) and what to do first.
+// Métricas: how each kind of post reacts and how long people watch each video (both as bars) and what to do first.
 // Meta gives the average watch time and the plays of an organic video but not the 3-second hook or the % watched; those
 // only exist for ads (Anuncios).
 
 const NETWORK_LABEL = { facebook: "Facebook", instagram: "Instagram" } as const;
 
-/** "Reacción por tipo de publicación": reactions per 100 views for Reel, Foto, Carrusel… as vertical columns. */
+/** "Reacción por tipo de publicación": reactions per 100 views for Reel, Foto, Carrusel… as bars. */
 export function FormatReactionCard({ posts }: { posts: SocialPost[] }) {
   const formats = formatPerformance(posts).filter((f) => f.rate != null);
   if (formats.length === 0) return null;
@@ -20,8 +20,9 @@ export function FormatReactionCard({ posts }: { posts: SocialPost[] }) {
   const competing = formats.filter((x) => x.count >= 2).length > 1;
   return (
     <Card title="Reacción por tipo de publicación">
-      <ColumnChart
-        columns={formats.slice(0, 6).map((f) => ({
+      <p className="-mt-1 mb-4 text-sm text-ink-muted">Reacciones por cada 100 vistas. El número entre paréntesis es cuántas publicaciones hay de ese tipo.</p>
+      <BarRows
+        rows={formats.slice(0, 6).map((f) => ({
           key: f.type,
           label: `${f.type} (${f.count})`,
           sub: `${fmt(f.avgViews)} vistas`,
@@ -34,7 +35,7 @@ export function FormatReactionCard({ posts }: { posts: SocialPost[] }) {
   );
 }
 
-/** "Tiempo que se ven tus videos": one ring per video, its arc the seconds watched on average. */
+/** "Tiempo que se ven tus videos": one bar per video, as long as the seconds watched on average. */
 export function VideoWatchCard({ posts }: { posts: SocialPost[] }) {
   const { rows: videos, medianWatch } = readOrganicVideos(posts);
   if (videos.length === 0) return null;
@@ -45,14 +46,16 @@ export function VideoWatchCard({ posts }: { posts: SocialPost[] }) {
           Promedio <span className="font-bold tabular-nums text-ink">{dec(medianWatch, 1)} s</span>
         </p>
       )}
-      <RingChart
-        items={videos.slice(0, 5).map(({ post, watchSeconds }) => ({
+      <BarRows
+        color="var(--series-fb)"
+        rows={videos.slice(0, 5).map(({ post, watchSeconds }) => ({
           key: post.id,
           label: `${NETWORK_LABEL[post.network]} · ${post.type} · ${shortDate(post.publishedAt).replace(/ \d{4}$/, "")}`,
           value: watchSeconds,
           text: `${dec(watchSeconds, 1)} s`,
           thumbnail: post.thumbnail,
           kind: post.type,
+          best: false,
         }))}
       />
     </Card>
