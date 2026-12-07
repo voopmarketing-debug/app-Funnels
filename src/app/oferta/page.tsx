@@ -81,20 +81,6 @@ function TrialLink({ where, className = "", label = CTA_PRIMARY }: { where: stri
   );
 }
 
-/** What the visitor gets from booking, in the demo page's own words. */
-function DemoPerks({ className = "" }: { className?: string }) {
-  return (
-    <ul className={`flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-sm text-ink-muted ${className}`}>
-      {["Gratis y sin compromiso", "Reservas en 1 minuto", "Confirmación por WhatsApp"].map((t) => (
-        <li key={t} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className="text-accent">✓</span>
-          {t}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** A closing row for a section: the demo first, the free trial beside it. */
 function CtaRow({ where, title }: { where: string; title?: string }) {
   return (
@@ -104,7 +90,6 @@ function CtaRow({ where, title }: { where: string; title?: string }) {
         <DemoCta primary where={`demo-${where}`} label="Agendar demostración gratis" className="w-full sm:w-auto" />
         <TrialLink where={where} className="w-full sm:w-auto" />
       </div>
-      <DemoPerks />
     </div>
   );
 }
@@ -165,7 +150,6 @@ export default function OfertaPage() {
             <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
             <TrialLink where="hero" className="w-full sm:w-auto" />
           </div>
-          <DemoPerks className="mt-5" />
         </div>
 
         {/* Video 1 + tarjetas flotantes */}
@@ -280,7 +264,6 @@ export default function OfertaPage() {
             <DemoCta primary where="demo-como" label="Agendar demostración gratis" className="w-full sm:w-auto" />
             <TrialLink where="como" className="w-full sm:w-auto" />
           </div>
-          <DemoPerks className="mt-5" />
         </div>
       </section>
 
@@ -488,7 +471,6 @@ export default function OfertaPage() {
               <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />
               <TrialLink where="cierre" className="w-full sm:w-auto" />
             </div>
-            <DemoPerks />
           </div>
         </div>
       </section>
