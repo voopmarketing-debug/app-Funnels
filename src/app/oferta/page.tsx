@@ -118,14 +118,6 @@ export default function OfertaPage() {
           <h1 className="lp-h1 mx-auto max-w-6xl">
             Cada WhatsApp sin responder es <span className="lp-lime">una cita que se va con otro</span>
           </h1>
-          <p className="mt-6 text-base font-medium text-ink-muted sm:text-lg">Una plataforma hecha para</p>
-          <ul className="mx-auto mt-4 flex max-w-4xl flex-wrap items-center justify-center gap-2 sm:gap-3">
-            {AUDIENCE_LINE.map((niche) => (
-              <li key={niche} className="rounded-full border border-white/15 bg-white/[0.06] px-4 py-1.5 text-sm font-semibold text-white sm:text-base">
-                {niche}
-              </li>
-            ))}
-          </ul>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
           </div>
