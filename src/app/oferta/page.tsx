@@ -17,7 +17,6 @@ import {
   IconMoon,
   IconRepeat,
   IconScale,
-  IconShare,
   IconShield,
   IconSpark,
   IconStar,
@@ -45,8 +44,8 @@ const CTA_PRIMARY = `Probar ${TRIAL_DAYS} días gratis`;
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
 const PAIN_ICONS = [IconClock, IconMoon, IconRepeat];
-const BENEFIT_TAGS = ["Atención", "Sitios web", "Difusiones", "CRM", "Redes", "Asistente"];
-const BENEFIT_ICONS = [IconChat, IconGlobe, IconMegaphone, IconColumns, IconShare, IconSpark];
+const BENEFIT_TAGS = ["Atención", "Sitios web", "Difusiones", "CRM", "Seguimiento", "Asistente"];
+const BENEFIT_ICONS = [IconChat, IconGlobe, IconMegaphone, IconColumns, IconRepeat, IconSpark];
 const TRUST_ICONS = [IconShield, IconHand, IconBan];
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconCalc, IconWrench];
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "", "lp-tile-light"];
@@ -293,7 +292,7 @@ export default function OfertaPage() {
                       <span className="lp-eyebrow">{BENEFIT_TAGS[i]}</span>
                     </div>
                     <h3 className="mt-5 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">{b.title}</h3>
-                    <div className="mt-5 space-y-3">
+                    <div className="mt-5 hidden space-y-3 sm:block">
                       <div className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[#ff8a7a]">El problema</p>
                         <p className="mt-1 text-sm leading-relaxed text-ink-muted">{b.problem}</p>
@@ -305,16 +304,27 @@ export default function OfertaPage() {
                     </div>
                   </div>
                   <div className={`lp-shot ${alt ? "lg:order-1" : ""}`}>
-                    {/* Marco de navegador: la plataforma se ve completa, sin recortes. */}
-                    <div className="lp-browser">
-                      <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3 py-2" aria-hidden="true">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-                        <span className="ml-3 truncate rounded-md bg-black/40 px-3 py-0.5 text-[11px] text-ink-faint">agente.funnelslabs.app</span>
+                    {/* Computador: la plataforma en una ventana, con la versión del celular encima. */}
+                    <div className="relative hidden md:block">
+                      <div className="lp-browser">
+                        <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3 py-2" aria-hidden="true">
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                          <span className="ml-3 truncate rounded-md bg-black/40 px-3 py-0.5 text-[11px] text-ink-faint">agente.funnelslabs.app</span>
+                        </div>
+                        {/* Imagen ya ajustada y comprimida, no necesita el optimizador. */}
+                        <Image src={b.image} alt={b.alt} width={b.width} height={b.height} unoptimized loading="lazy" sizes="(min-width:1024px) 60vw, 100vw" className="block h-auto w-full" />
                       </div>
-                      {/* Imagen ya ajustada y comprimida (1800 px), no necesita el optimizador. */}
-                      <Image src={b.image} alt={b.alt} width={b.width} height={b.height} unoptimized loading="lazy" sizes="(min-width:1024px) 60vw, 100vw" className="block h-auto w-full" />
+                      <div className="lp-phone lp-phone-over" aria-hidden="true">
+                        <Image src={b.imageMobile} alt="" width={780} height={1688} unoptimized loading="lazy" className="block h-full w-full object-cover object-top" />
+                      </div>
+                    </div>
+                    {/* Celular: solo la versión del celular, grande. */}
+                    <div className="flex justify-center md:hidden">
+                      <div className="lp-phone lp-phone-solo">
+                        <Image src={b.imageMobile} alt={`${b.alt} (versión celular)`} width={780} height={1688} unoptimized loading="lazy" className="block h-full w-full object-cover object-top" />
+                      </div>
                     </div>
                   </div>
                 </div>

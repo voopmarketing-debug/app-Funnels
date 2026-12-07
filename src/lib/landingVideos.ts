@@ -5,6 +5,8 @@
 export const LANDING_VIDEOS = {
   /** Under the headline: the hook and the promise (about 45 seconds). */
   hero: { src: "/landing/vsl-hero.mp4", poster: "/landing/vsl-hero-poster.jpg" },
+  /** The test page /vsl: the same video for now; paste the link of its own video here to change it. */
+  vsl: { src: "/landing/vsl-hero.mp4", poster: "/landing/vsl-hero-poster.jpg" },
 } as const;
 
 /**

@@ -397,6 +397,30 @@
   box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.9);
 }
 
+/* The platform on a phone: a dark frame around the screenshot. */
+.lp-phone {
+  overflow: hidden;
+  aspect-ratio: 390 / 844;
+  border-radius: 1.6rem;
+  border: 5px solid #26282b;
+  background: #000;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 28px 60px -18px rgba(0, 0, 0, 0.95);
+}
+
+.lp-phone-over {
+  position: absolute;
+  right: -3%;
+  bottom: -9%;
+  width: 25%;
+  z-index: 2;
+}
+
+.lp-phone-solo {
+  width: min(72%, 270px);
+}
+
 @media (min-width: 768px) {
   .lp-stack > .lp-panel {
     position: sticky;
