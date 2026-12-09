@@ -369,8 +369,6 @@ export default function OfertaPage() {
           </div>
         </div>
       </section>
-
-      <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
     </main>
   );
 }
