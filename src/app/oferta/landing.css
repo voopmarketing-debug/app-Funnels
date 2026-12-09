@@ -60,6 +60,14 @@
   color: transparent;
 }
 
+/* On a phone the headline takes two or three lines, not four. */
+@media (max-width: 640px) {
+  .lp-h1 {
+    font-size: clamp(1.6rem, 7.2vw, 2rem);
+    line-height: 1.08;
+  }
+}
+
 .lp-h2 {
   font-size: clamp(1.9rem, 4.2vw, 3.2rem);
   font-weight: 800;

@@ -5,7 +5,7 @@
 
 export { AGENDA_CALL_URL } from "@/lib/constants";
 
-export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Contadores", "Empresas de servicios"];
+export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Empresas de servicios"];
 
 export const PAINS = [
   "Estás con un paciente o con un cliente y tus conversaciones se llenan de preguntas por el precio. Cuando por fin contestas, ya agendaron con otro.",
@@ -14,9 +14,9 @@ export const PAINS = [
 ];
 
 export const STEPS = [
-  { n: "1", title: "Cuéntanos tu negocio", text: "Tus precios, tus horarios y las preguntas que más te hacen." },
-  { n: "2", title: "Conectamos tu WhatsApp", text: "Una llamada de 30 a 45 minutos. Sin pelear con Meta." },
-  { n: "3", title: "Empieza a agendar", text: "Responde al instante y deja la cita pedida. Tú ves cada chat." },
+  { n: "1", title: "Lo armamos con tu información", text: "Tus precios, horarios y preguntas. Le enseñamos a vender como tú." },
+  { n: "2", title: "Conectamos todo", text: "WhatsApp oficial, CRM por etapas, agenda y tu página web, juntos." },
+  { n: "3", title: "Automatizamos el seguimiento", text: "Responde, agenda y le escribe a quien no contestó. Tú recibes el aviso." },
 ];
 
 /** `image` is the platform on a computer, `imageMobile` the same screen on a phone (both in dark mode). */
@@ -89,7 +89,6 @@ export const SEGMENTS = [
   { title: "Clínicas y odontólogos", text: "Te escriben por el precio de la limpieza mientras tienes un paciente en la silla, y cuando contestas ya se fue. El asistente responde al momento y deja la valoración pedida." },
   { title: "Estéticas y spas", text: "Las clientas escriben de noche, cuando ya cerraste. El asistente contesta precios, manda fotos de los tratamientos y deja la cita agendada." },
   { title: "Abogados", text: "Entran consultas que no son tu caso mezcladas con las que sí. El asistente filtra, toma los datos y agenda la primera cita con quien de verdad te sirve." },
-  { title: "Contadores", text: "En época de declaraciones te escriben cien personas con las mismas dudas. El asistente responde requisitos y plazos y agenda las asesorías." },
   { title: "Empresas de servicios", text: "Las cotizaciones y las visitas técnicas se quedan en el aire sin respuesta. El asistente toma los datos, responde lo básico y agenda la visita." },
 ];
 

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import {
   IconArrow,
-  IconCalc,
   IconChat,
   IconColumns,
   IconGlobe,
@@ -24,7 +23,7 @@ import "./landing.css";
 // so the same page under the platform's address does not compete with it.
 export const metadata: Metadata = {
   title: "Funnels Labs · Deja de perder citas por no contestar a tiempo en WhatsApp",
-  description: "Contesta precios y horarios al instante, a cualquier hora, y deja la cita agendada. Para clínicas, estéticas, abogados, contadores y empresas de servicios.",
+  description: "Contesta precios y horarios al instante, a cualquier hora, y deja la cita agendada. Para clínicas, estéticas, abogados y empresas de servicios.",
   alternates: { canonical: "https://funnelslabs.app" },
   robots: { index: true, follow: true },
 };
@@ -34,8 +33,8 @@ const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por eta
 
 const BENEFIT_TAGS = ["Atención", "Sitios web", "Difusiones", "CRM", "Seguimiento", "Asistente"];
 const BENEFIT_ICONS = [IconChat, IconGlobe, IconMegaphone, IconColumns, IconRepeat, IconSpark];
-const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconCalc, IconWrench];
-const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "", "lp-tile-light"];
+const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench];
+const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light"];
 
 /**
  * The page has one call to action: book the demo (a lime button that opens the agenda).
@@ -182,8 +181,8 @@ export default function OfertaPage() {
 
       {/* Cómo funciona */}
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">La solución</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así dejas de perder citas en 3 pasos</h2>
+        <p className="lp-eyebrow text-center">Cómo lo hacemos</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así implementamos tu sistema de ventas completo</h2>
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
@@ -273,17 +272,15 @@ export default function OfertaPage() {
       {/* Para quién: solo los nombres de los negocios */}
       <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
         <h2 className="lp-h2 lp-rise text-center">Para quién es</h2>
-        <Spotlight className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
+        <Spotlight className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {SEGMENTS.map((s, i) => {
             const Icon = SEGMENT_ICONS[i];
             const tile = SEGMENT_TILE[i];
             const light = tile === "lp-tile-light" || tile === "lp-tile-lime";
-            // Cinco negocios: tres arriba y dos abajo en computador, sin dejar huecos.
-            const span = i < 3 ? "lg:col-span-2" : "lg:col-span-3";
             return (
               <div
                 key={s.title}
-                className={`lp-card lp-rise flex flex-col items-start gap-5 p-5 sm:p-6 ${tile} ${span} ${i === SEGMENTS.length - 1 ? "col-span-2" : ""}`}
+                className={`lp-card lp-rise flex flex-col items-start gap-5 p-5 sm:p-6 ${tile}`}
                 style={{ "--i": i } as React.CSSProperties}
               >
                 <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${light ? "bg-black/10 text-black" : "border border-white/15 bg-white/[0.06] text-white"}`}>

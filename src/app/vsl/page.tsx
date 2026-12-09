@@ -146,7 +146,7 @@ export default function VslPage() {
       {/* Para tu tipo de negocio */}
       <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <h2 className="lp-h2 lp-rise mx-auto max-w-3xl text-center">Tu problema de siempre, resuelto en tu tipo de negocio</h2>
-        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {SEGMENTS.map((s, i) => (
             <div key={s.title} className="lp-card lp-rise p-6" style={{ "--i": i } as React.CSSProperties}>
               <p className="text-xl font-extrabold tracking-tight text-white">{s.title}</p>
@@ -159,7 +159,7 @@ export default function VslPage() {
       {/* Cómo es empezar */}
       <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Cómo funciona</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así dejas de perder citas en 3 pasos</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así implementamos tu sistema de ventas completo</h2>
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
