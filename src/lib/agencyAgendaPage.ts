@@ -144,9 +144,9 @@ function render(){var h="";
   h=chrome('<p class="eyebrow">Casi listo · pregunta '+(st.step+1)+" de "+Q.length+'</p>'+
    '<h2 id="qt">'+esc(q.title)+'</h2><p class="hint">'+esc(q.hint)+'</p><div class="opts" role="radiogroup" aria-labelledby="qt">'+
    q.options.map(function(o){var sel=st.answers[q.id]===o.value;return '<button type="button" class="opt'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" data-answer="'+o.value+'"'+(st.busy?" disabled":"")+'><span class="em" aria-hidden="true">'+o.emoji+'</span><span class="lb">'+esc(o.label)+'</span><span class="chev" aria-hidden="true">›</span></button>'}).join("")+"</div>"+
-   (st.busy?'<p class="note" role="status">Agendando tu videollamada…</p>':"")+(st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":""),{back:!st.busy})}
+   (st.busy?'<p class="note" role="status">Agendando tu demostración…</p>':"")+(st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":""),{back:!st.busy})}
  else if(st.step==="calendario"){var hs=st.fecha?hoursFor(st.fecha):[];
-  h=chrome('<p class="eyebrow">Agenda tu demostración gratis</p><h2>¿Qué día y a qué hora es tu videollamada?</h2><p class="hint">Demostración por videollamada. Hora de Colombia (GMT-5). Te llega la confirmación por WhatsApp.</p>'+
+  h=chrome('<p class="eyebrow">Agenda tu demostración gratis</p><h2>¿Qué día y a qué hora es tu demostración?</h2><p class="hint">Hora de Colombia (GMT-5). Te llega la confirmación por WhatsApp.</p>'+
    '<div class="section-label">Día</div><div class="days" role="radiogroup" aria-label="Día">'+DAY_LIST.map(function(d){var sel=st.fecha===d.value;return '<button type="button" class="day'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" aria-label="'+esc(d.label)+'" data-day="'+d.value+'"><span class="dw">'+d.short+'</span><span class="dn">'+d.num+'</span><span class="dm">'+d.mon+"</span></button>"}).join("")+"</div>"+
    (st.fecha?'<div class="section-label">Hora <span>'+esc(dayLabel(st.fecha).replace(/^(Hoy|Mañana) · /,""))+"</span></div>"+(hs.length===0?'<p class="note">Ya no quedan horarios hoy. Elige otro día.</p>':'<div class="times" role="radiogroup" aria-label="Hora">'+hs.map(function(t){var tk=(st.taken[st.fecha]||[]).indexOf(t)>=0,sel=st.hora===t;return '<button type="button" class="time'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" data-time="'+t+'"'+(tk?" disabled":"")+' aria-label="'+fmtHour(t)+(tk?", ocupado":"")+'">'+fmtHour(t)+"</button>"}).join("")+"</div>"+(st.pending[st.fecha]?'<p class="note">Revisando disponibilidad…</p>':(st.taken[st.fecha]||[]).length?'<p class="note">Los horarios tachados ya están ocupados.</p>':"")):'<p class="note">Elige un día para ver los horarios disponibles.</p>')+
    (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="button" class="cta" data-act="toData"'+(st.fecha&&st.hora?"":" disabled")+">Continuar →</button>")}
@@ -159,7 +159,7 @@ function render(){var h="";
    '<div class="hp" aria-hidden="true"><label>Sitio web <input id="website_url" name="website_url" tabindex="-1" autocomplete="off"></label></div>'+
    (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok?"":" disabled")+">Continuar →</button></form>",{back:true})}
  else if(st.step==="listo"){var c=lead.cita||{};
-  h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu videollamada quedó agendada</h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
+  h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó agendada</h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
    '<p class="small">Si necesitas cambiar la hora, escríbenos por WhatsApp.</p></div>',{full:true})}
  app.innerHTML=h;
@@ -239,8 +239,8 @@ export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: str
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Agenda tu videollamada de demostración · Funnels Labs</title>
-<meta name="description" content="Agenda una videollamada de demostración gratis con Funnels Labs: revisamos tu caso y te mostramos cómo dejar de perder clientes por no responder a tiempo.">
+<title>Agenda tu demostración · Funnels Labs</title>
+<meta name="description" content="Agenda una demostración gratis con Funnels Labs: revisamos tu caso y te mostramos cómo dejar de perder clientes por no responder a tiempo.">
 <meta name="theme-color" content="#0a0a0a">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
