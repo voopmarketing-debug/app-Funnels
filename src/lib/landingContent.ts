@@ -8,7 +8,7 @@ export { AGENDA_CALL_URL } from "@/lib/constants";
 export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Contadores", "Empresas de servicios"];
 
 export const PAINS = [
-  "Estás con un paciente o con un cliente y el WhatsApp se llena de preguntas por el precio. Cuando por fin contestas, ya agendaron con otro.",
+  "Estás con un paciente o con un cliente y tus conversaciones se llenan de preguntas por el precio. Cuando por fin contestas, ya agendaron con otro.",
   "Te escriben de noche, el domingo o en un festivo. Nadie responde hasta el lunes y, para entonces, ya se decidieron por quien sí contestó.",
   "Pasas la mañana repitiendo lo mismo: precios, horarios, dónde quedas, qué incluye. Y la agenda sigue con huecos.",
 ];
@@ -90,7 +90,7 @@ export const SEGMENTS = [
   { title: "Estéticas y spas", text: "Las clientas escriben de noche, cuando ya cerraste. El asistente contesta precios, manda fotos de los tratamientos y deja la cita agendada." },
   { title: "Abogados", text: "Entran consultas que no son tu caso mezcladas con las que sí. El asistente filtra, toma los datos y agenda la primera cita con quien de verdad te sirve." },
   { title: "Contadores", text: "En época de declaraciones te escriben cien personas con las mismas dudas. El asistente responde requisitos y plazos y agenda las asesorías." },
-  { title: "Empresas de servicios", text: "Las cotizaciones y las visitas técnicas se quedan en el aire en WhatsApp. El asistente toma los datos, responde lo básico y agenda la visita." },
+  { title: "Empresas de servicios", text: "Las cotizaciones y las visitas técnicas se quedan en el aire sin respuesta. El asistente toma los datos, responde lo básico y agenda la visita." },
 ];
 
 export const TRUST = [

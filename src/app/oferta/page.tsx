@@ -209,7 +209,7 @@ export default function OfertaPage() {
       <section id="beneficios" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Qué incluye</p>
         <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Cada problema de tu agenda, con su solución</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">Contestar WhatsApp es solo el comienzo: también te deja el negocio ordenado y trayendo clientes de vuelta.</p>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">Contestar cada conversación es solo el comienzo: también te deja el negocio ordenado y trayendo clientes de vuelta.</p>
 
         <div className="lp-stack mt-14 space-y-8 md:space-y-10">
           {BENEFITS.map((b, i) => {
