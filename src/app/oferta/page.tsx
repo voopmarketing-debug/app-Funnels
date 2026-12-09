@@ -75,7 +75,7 @@ function Star() {
 
 export default function OfertaPage() {
   return (
-    <main className="lp pb-24 md:pb-0">
+    <main className="lp">
       {/* Barra superior */}
       <header className="lp-nav">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
@@ -93,17 +93,6 @@ export default function OfertaPage() {
             <Link href="/login" className="hidden text-sm text-ink-muted transition hover:text-white sm:block">
               Iniciar sesión
             </Link>
-            <DemoCta
-              primary
-              small
-              where="demo-header"
-              label={
-                <>
-                  <span className="sm:hidden">Agendar demo</span>
-                  <span className="hidden sm:inline">Agendar demostración</span>
-                </>
-              }
-            />
           </div>
         </div>
       </header>
@@ -382,11 +371,6 @@ export default function OfertaPage() {
       </section>
 
       <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
-
-      {/* Botón fijo en el celular */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
-        <DemoCta primary small where="demo-fijo" label="Agendar demostración" className="w-full !justify-between" />
-      </div>
     </main>
   );
 }
