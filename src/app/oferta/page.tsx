@@ -39,7 +39,7 @@ const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light"];
 /**
  * The page has one call to action: book the demo (a lime button that opens the agenda).
  */
-function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false, dark = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean; dark?: boolean }) {
+function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean }) {
   if (!primary) {
     return (
       <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
@@ -48,7 +48,7 @@ function DemoCta({ where, className = "", label = "Agendar una demostración", p
     );
   }
   return (
-    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${dark ? "lp-btn-dark" : ""} ${className}`}>
+    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
       {label}
       <span className="lp-btn-arrow">
         <IconArrow size={small ? 15 : 18} />
@@ -97,7 +97,7 @@ export default function OfertaPage() {
         </div>
       </header>
 
-      {/* Portada: fondo verde de la marca, titular grande, curvas y la plataforma en computador y celular. */}
+      {/* Portada: fondo oscuro, titular grande con la frase resaltada, curvas y la plataforma en computador y celular. */}
       <section id="inicio" className="lp-cover">
         <svg className="lp-cover-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
           <path d="M-40 640 C 280 420, 640 900, 1480 560" />
@@ -110,7 +110,7 @@ export default function OfertaPage() {
             Cada conversación sin responder es <span className="lp-hl">una cita que se va con otro</span>
           </h1>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:mt-10 sm:flex-row">
-            <DemoCta primary dark where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
+            <DemoCta primary where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
           </div>
         </div>
 
