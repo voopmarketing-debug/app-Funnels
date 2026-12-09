@@ -63,7 +63,7 @@ function CtaRow({ where, title }: { where: string; title?: string }) {
     <div className="mt-12 flex flex-col items-center gap-4 text-center">
       {title && <p className="text-lg font-semibold text-white sm:text-xl">{title}</p>}
       <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-        <DemoCta primary where={`demo-${where}`} label="Agendar demostración gratis" className="w-full sm:w-auto" />
+        <DemoCta primary where={`demo-${where}`} label="Agendar demostración" className="w-full sm:w-auto" />
       </div>
     </div>
   );
@@ -118,7 +118,7 @@ export default function OfertaPage() {
             Cada conversación sin responder es <span className="lp-lime">una cita que se va con otro</span>
           </h1>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+            <DemoCta primary where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
           </div>
         </div>
 
@@ -312,7 +312,7 @@ export default function OfertaPage() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              <DemoCta primary where="demo-starter" label="Agendar demostración gratis" className="mt-8 w-full" />
+              <DemoCta primary where="demo-starter" label="Agendar demostración" className="mt-8 w-full" />
             </div>
           </div>
           <div className="lp-card lp-rise flex flex-col p-7" style={{ "--i": 1 } as React.CSSProperties}>
@@ -375,7 +375,7 @@ export default function OfertaPage() {
           <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Agenda una demostración gratis y mira cómo quedaría en tu empresa.</p>
           <div className="mt-9 flex flex-col items-center gap-4">
             <div className="flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
-              <DemoCta primary where="demo-cierre" label="Agendar demostración gratis" className="w-full sm:w-auto" />
+              <DemoCta primary where="demo-cierre" label="Agendar demostración" className="w-full sm:w-auto" />
             </div>
           </div>
         </div>
@@ -385,7 +385,7 @@ export default function OfertaPage() {
 
       {/* Botón fijo en el celular */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
-        <DemoCta primary small where="demo-fijo" label="Agendar demostración gratis" className="w-full !justify-between" />
+        <DemoCta primary small where="demo-fijo" label="Agendar demostración" className="w-full !justify-between" />
       </div>
     </main>
   );

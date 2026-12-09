@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function Demo({ where, label = "Agendar demostración gratis", small = false, className = "" }: { where: string; label?: string; small?: boolean; className?: string }) {
+function Demo({ where, label = "Agendar demostración", small = false, className = "" }: { where: string; label?: string; small?: boolean; className?: string }) {
   return (
     <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
       {label}
@@ -206,7 +206,7 @@ export default function VslPage() {
       <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[rgba(10,10,10,0.92)] p-3 backdrop-blur md:hidden">
-        <Demo where="vsl-fijo" label="Agendar demostración gratis" small className="w-full !justify-between" />
+        <Demo where="vsl-fijo" label="Agendar demostración" small className="w-full !justify-between" />
       </div>
     </main>
   );
