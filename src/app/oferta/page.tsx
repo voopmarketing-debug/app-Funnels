@@ -264,7 +264,7 @@ export default function OfertaPage() {
             );
           })}
         </div>
-        <CtaRow where="incluye" title="¿Quieres verlo con tu negocio?" />
+        <CtaRow where="incluye" title="¿Quieres verlo funcionando en tu negocio?" />
       </section>
 
       {/* Para quién: solo los nombres de los negocios */}
