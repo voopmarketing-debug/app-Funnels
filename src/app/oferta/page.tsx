@@ -270,37 +270,26 @@ export default function OfertaPage() {
         <CtaRow where="incluye" title="¿Quieres verlo con tu negocio?" />
       </section>
 
-      {/* Para quién */}
-      <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Para quién es</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu problema de siempre, resuelto en tu tipo de negocio</h2>
-        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Para quién: solo los nombres de los negocios */}
+      <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
+        <h2 className="lp-h2 lp-rise text-center">Para quién es</h2>
+        <Spotlight className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
           {SEGMENTS.map((s, i) => {
             const Icon = SEGMENT_ICONS[i];
             const tile = SEGMENT_TILE[i];
-            const big = i === 0;
             const light = tile === "lp-tile-light" || tile === "lp-tile-lime";
+            // Cinco negocios: tres arriba y dos abajo en computador, sin dejar huecos.
+            const span = i < 3 ? "lg:col-span-2" : "lg:col-span-3";
             return (
               <div
                 key={s.title}
-                className={`lp-card lp-rise flex flex-col justify-between p-6 ${tile} ${big ? "sm:col-span-2 lg:row-span-2 lg:p-8" : ""}`}
+                className={`lp-card lp-rise flex flex-col items-start gap-5 p-5 sm:p-6 ${tile} ${span} ${i === SEGMENTS.length - 1 ? "col-span-2" : ""}`}
                 style={{ "--i": i } as React.CSSProperties}
               >
-                <span
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${light ? "bg-black/10 text-black" : "border border-white/15 bg-white/[0.06] text-white"}`}
-                >
+                <span className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${light ? "bg-black/10 text-black" : "border border-white/15 bg-white/[0.06] text-white"}`}>
                   <Icon />
                 </span>
-                {big && (
-                  <div className="mt-8 hidden max-w-xs flex-col gap-2 text-[13px] font-medium sm:flex" aria-hidden="true">
-                    <p className="self-start rounded-2xl rounded-tl-md bg-black/80 px-3 py-2 text-white">¿Cuánto cuesta la limpieza?</p>
-                    <p className="self-end rounded-2xl rounded-tr-md bg-white/70 px-3 py-2 text-black">$120.000. ¿Te agendo esta semana?</p>
-                  </div>
-                )}
-                <div className={big ? "mt-10 lg:mt-12" : "mt-10"}>
-                  <p className={`font-extrabold tracking-tight ${big ? "text-3xl sm:text-4xl" : "text-xl"} ${light ? "" : "text-white"}`}>{s.title}</p>
-                  <p className={`mt-3 text-sm leading-relaxed ${light ? "text-black/70" : "text-ink-muted"} ${big ? "sm:text-base" : ""}`}>{s.text}</p>
-                </div>
+                <p className={`text-xl font-extrabold leading-tight tracking-tight sm:text-2xl ${light ? "" : "text-white"}`}>{s.title}</p>
               </div>
             );
           })}
