@@ -39,7 +39,7 @@ const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light"];
 /**
  * The page has one call to action: book the demo (a lime button that opens the agenda).
  */
-function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean }) {
+function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false, dark = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean; dark?: boolean }) {
   if (!primary) {
     return (
       <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
@@ -48,7 +48,7 @@ function DemoCta({ where, className = "", label = "Agendar una demostración", p
     );
   }
   return (
-    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
+    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${dark ? "lp-btn-dark" : ""} ${className}`}>
       {label}
       <span className="lp-btn-arrow">
         <IconArrow size={small ? 15 : 18} />
@@ -97,24 +97,26 @@ export default function OfertaPage() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section id="inicio" className="lp-hero">
-        <div className="lp-hero-bg" />
-        <div className="lp-grid" />
+      {/* Portada: fondo verde de la marca, titular grande, curvas y la plataforma en computador y celular. */}
+      <section id="inicio" className="lp-cover">
+        <svg className="lp-cover-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-40 640 C 280 420, 640 900, 1480 560" />
+          <path d="M-40 880 C 360 700, 900 940, 1480 760" />
+        </svg>
+        <div className="lp-cover-grid" aria-hidden="true" />
 
         <div className="relative mx-auto max-w-6xl px-6 pt-12 text-center sm:pt-16">
-          <h1 className="lp-h1 mx-auto max-w-6xl">
-            Cada conversación sin responder es <span className="lp-lime">una cita que se va con otro</span>
+          <h1 className="lp-h1 mx-auto max-w-5xl">
+            Cada conversación sin responder es <span className="lp-hl">una cita que se va con otro</span>
           </h1>
-          <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
-            <DemoCta primary where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
+          <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:mt-10 sm:flex-row">
+            <DemoCta primary dark where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
           </div>
         </div>
 
-        {/* La plataforma en lugar del video: el chat con la IA agendando, en computador y en celular. */}
-        <div className="relative mx-auto mt-10 max-w-5xl px-6 pb-20 sm:mt-14">
-          <div className="lp-arc" />
-          <div className="lp-shot relative z-10 mx-auto max-w-4xl">
+        {/* La plataforma: el chat con la IA agendando, en computador y en celular. */}
+        <div className="relative mx-auto mt-12 max-w-5xl px-6 pb-16 sm:mt-16 sm:pb-24">
+          <div className="lp-shot lp-shot-cover relative z-10 mx-auto max-w-4xl">
             <div className="relative hidden md:block">
               <div className="lp-browser">
                 <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3 py-2" aria-hidden="true">
@@ -128,10 +130,22 @@ export default function OfertaPage() {
               <div className="lp-phone lp-phone-over" aria-hidden="true">
                 <Image src="/landing/chat-m.jpg" alt="" width={780} height={1688} unoptimized className="block h-auto w-full" />
               </div>
+              <div className="lp-chip lp-chip-a lp-bob" aria-hidden="true">
+                <span className="lp-chip-dot" />
+                <span><b>Nuevo mensaje</b>¿Cuánto cuesta el blanqueamiento?</span>
+              </div>
+              <div className="lp-chip lp-chip-b lp-bob lp-bob-2" aria-hidden="true">
+                <span className="lp-chip-ok">✓</span>
+                <span><b>Cita agendada</b>Jueves · 4:00 p. m.</span>
+              </div>
             </div>
-            <div className="flex justify-center md:hidden">
+            <div className="relative flex justify-center md:hidden">
               <div className="lp-phone lp-phone-solo">
                 <Image src="/landing/chat-m.jpg" alt="La plataforma en el celular: el agente de IA responde el precio y agenda la cita" width={780} height={1688} priority unoptimized className="block h-auto w-full" />
+              </div>
+              <div className="lp-chip lp-chip-m lp-bob" aria-hidden="true">
+                <span className="lp-chip-ok">✓</span>
+                <span><b>Cita agendada</b>Jueves · 4:00 p. m.</span>
               </div>
             </div>
           </div>
