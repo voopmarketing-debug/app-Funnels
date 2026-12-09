@@ -116,7 +116,7 @@ export default function OfertaPage() {
 
         <div className="relative mx-auto max-w-6xl px-6 pt-12 text-center sm:pt-16">
           <h1 className="lp-h1 mx-auto max-w-6xl">
-            Cada WhatsApp sin responder es <span className="lp-lime">una cita que se va con otro</span>
+            Cada conversación sin responder es <span className="lp-lime">una cita que se va con otro</span>
           </h1>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <DemoCta primary where="demo-hero" label="Agendar demostración gratis" className="w-full sm:w-auto" />
