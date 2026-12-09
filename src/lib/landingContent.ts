@@ -54,9 +54,9 @@ export const BENEFITS: Benefit[] = [
     alt: "Lista de plantillas de WhatsApp con su estado de aprobación",
   },
   {
-    title: "Sabes a quién llamar hoy",
-    problem: "Las conversaciones se mezclan en el celular: no sabes quién pidió precio, quién ya agendó y a quién dejaste esperando.",
-    solution: "Cada conversación queda guardada en su etapa: nuevo, interesado, agendado, ganado. Ves de un vistazo quién espera respuesta.",
+    title: "Tu propio CRM: sabes en qué etapa está cada cliente",
+    problem: "Tu equipo de ventas atiende desde chats sueltos y no sabes en qué etapa va cada cliente.",
+    solution: "Tienes tu propio CRM: tu fuerza de ventas maneja sus clientes ahí y tú ves en qué etapa está cada uno.",
     image: "/landing/crm-d.jpg",
     imageMobile: "/landing/crm-m.jpg",
     width: 2150,
