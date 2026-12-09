@@ -135,11 +135,6 @@ function hoursFor(f){var t=new Date();if(f!==ymd(t))return HOURS;var min=t.getHo
 function fmtHour(h){var n=Number(h.slice(0,2));return (n%12||12)+":00 "+(n<12?"am":"pm")}
 function dayLabel(f){var d=DAY_LIST.find(function(x){return x.value===f});return d?d.label:f}
 function timeout(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
-function waLink(){var n=st.nombre||"un visitante",lines=["Hola, soy "+n+" 👋"];
- if(lead.diagnostico)lines.push('Hice el diagnóstico de madurez de funnel: resultado "'+lead.diagnostico.tier+'" ('+lead.diagnostico.score+"/"+lead.diagnostico.maxScore+").");
- if(lead.cita)lines.push("Ya elegí cita: "+lead.cita.fechaLabel+", "+lead.cita.hora+". Confírmenmela por favor.");
- else lines.push("Quiero agendar mi videollamada de demostración. (ref: "+lead.id.slice(0,8)+")");
- return "https://wa.me/"+C.whatsapp+"?text="+encodeURIComponent(lines.join("\\n"))}
 function stepNo(){return st.step==="calendario"?1:st.step==="datos"?2:typeof st.step==="number"?st.step+3:5}
 function chrome(body,opts){opts=opts||{};var n=stepNo(),bars="";for(var i=1;i<=5;i++)bars+='<span class="'+(i<=n||opts.full?"on":"")+'"></span>';
  return '<div class="top"><div class="brand"><i></i>FUNNELS <b>LABS</b></div>'+(opts.full?"":'<div class="count">Paso '+n+" de 5</div>")+"</div>"+
@@ -166,7 +161,7 @@ function render(){var h="";
  else if(st.step==="listo"){var c=lead.cita||{};
   h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu videollamada quedó agendada</h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
-   '<a class="cta" href="'+esc(waLink())+'" target="_blank" rel="noopener">Confirmar por WhatsApp →</a><p class="small">Si necesitas cambiar la hora, escríbenos por WhatsApp.</p></div>',{full:true})}
+   '<p class="small">Si necesitas cambiar la hora, escríbenos por WhatsApp.</p></div>',{full:true})}
  app.innerHTML=h;
  var f=document.getElementById("f");if(f)bindForm(f)}
 function bindForm(f){var btn=document.getElementById("submit");
@@ -213,7 +208,6 @@ st.fecha=firstOpenDay();loadTaken(st.fecha);prefetch();render();
 function scriptFor(config: { sheetsUrl: string; crmUrl: string }): string {
   const data = JSON.stringify({
     questions: AGENDA_QUESTIONS,
-    whatsapp: AGENDA_WHATSAPP,
     sheetsUrl: config.sheetsUrl,
     crmUrl: config.crmUrl,
   }).replace(/</g, "\\u003c");
