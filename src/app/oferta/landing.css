@@ -408,7 +408,6 @@
 /* The platform on a phone: a dark frame around the screenshot. */
 .lp-phone {
   overflow: hidden;
-  aspect-ratio: 390 / 844;
   border-radius: 1.6rem;
   border: 5px solid #26282b;
   background: #000;

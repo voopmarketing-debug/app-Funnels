@@ -124,19 +124,18 @@ export default function VslPage() {
                   <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
                   <span className="ml-3 truncate rounded-md bg-black/40 px-3 py-0.5 text-[11px] text-ink-faint">agente.funnelslabs.app</span>
                 </div>
-                <Image src="/landing/chat-d.jpg" alt="Conversación abierta en la plataforma, con el agente de IA respondiendo" width={2160} height={1350} unoptimized loading="lazy" sizes="(min-width:1024px) 56vw, 100vw" className="block h-auto w-full" />
+                <Image src="/landing/chat-d.jpg" alt="Conversación abierta en la plataforma, con el agente de IA respondiendo" width={2150} height={1450} unoptimized loading="lazy" sizes="(min-width:1024px) 56vw, 100vw" className="block h-auto w-full" />
               </div>
               <div className="lp-phone lp-phone-over" aria-hidden="true">
-                <Image src="/landing/chat-m.jpg" alt="" width={780} height={1688} unoptimized loading="lazy" className="block h-full w-full object-cover object-top" />
+                <Image src="/landing/chat-m.jpg" alt="" width={780} height={1688} unoptimized loading="lazy" className="block h-auto w-full" />
               </div>
             </div>
             <div className="flex justify-center md:hidden">
               <div className="lp-phone lp-phone-solo">
-                <Image src="/landing/chat-m.jpg" alt="La plataforma en el celular, con una conversación atendida por el agente de IA" width={780} height={1688} unoptimized loading="lazy" className="block h-full w-full object-cover object-top" />
+                <Image src="/landing/chat-m.jpg" alt="La plataforma en el celular, con una conversación atendida por el agente de IA" width={780} height={1688} unoptimized loading="lazy" className="block h-auto w-full" />
               </div>
             </div>
           </div>
-          <p className="mt-8 text-center text-xs text-ink-faint">Capturas de la plataforma con un negocio de ejemplo.</p>
         </div>
         <div className="mt-12 text-center">
           <Demo where="vsl-sistema" className="w-full sm:w-auto" />
