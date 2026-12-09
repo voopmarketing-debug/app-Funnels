@@ -4,21 +4,13 @@ import { sendPushToBusiness } from "@/lib/push";
 import { clientIpFrom, overLimit } from "@/lib/abuseGuard";
 import { AGENDA_QUESTIONS, answerLabel, colombiaSlot, isQualifiedLead } from "@/lib/agencyAgenda";
 import { bookedStageAfter } from "@/lib/autoStage";
+import { agencyBusinessId, corsHeaders } from "@/lib/agencyAgendaServer";
 
 // Bookings from Funnels Labs' own page (agenda.funnelslabs.app/agenda) into
 // the agency's CRM: the contact, the appointment and the answers to the
 // qualifying questions, so whoever takes the call knows who they're
 // talking to. The email and the calendar event are still handled by the
 // booking Apps Script; this is the CRM copy.
-
-const ALLOWED_ORIGINS = new Set(["https://agenda.funnelslabs.app", "https://agente.funnelslabs.app"]);
-
-function corsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get("origin") ?? "";
-  // localhost only on a developer's machine (never on a Vercel preview, which shares the database).
-  const allowed = ALLOWED_ORIGINS.has(origin) || (!process.env.VERCEL && process.env.NODE_ENV !== "production" && origin.startsWith("http://localhost"));
-  return allowed ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" } : {};
-}
 
 const answerValue = (id: (typeof AGENDA_QUESTIONS)[number]["id"]) =>
   z.enum(AGENDA_QUESTIONS.find((q) => q.id === id)!.options.map((o) => o.value) as [string, ...string[]]).optional();
@@ -34,21 +26,6 @@ const BodySchema = z.object({
   diagnostico: z.string().max(80).optional().default(""),
   website_url: z.string().max(200).optional().default(""),
 });
-
-// The agency's own business: AGENCY_AGENDA_BUSINESS_ID when set, otherwise
-// the oldest business the agency account owns.
-async function agencyBusinessId(): Promise<string | null> {
-  const configured = process.env.AGENCY_AGENDA_BUSINESS_ID?.trim();
-  if (configured) return configured;
-  const email = process.env.AGENCY_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!email) return null;
-  const membership = await prisma.membership.findFirst({
-    where: { role: "OWNER", user: { email } },
-    orderBy: { business: { createdAt: "asc" } },
-    select: { businessId: true },
-  });
-  return membership?.businessId ?? null;
-}
 
 export function OPTIONS(req: Request) {
   return new Response(null, { status: 204, headers: corsHeaders(req) });

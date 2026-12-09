@@ -120,7 +120,7 @@ function loadLead(){var p=new URLSearchParams(location.search).get("lead"),s=sto
  if(s&&p&&p===s.id)l=s;else if(s&&!p){l=Object.assign({},s);delete l.cita}else l={id:p||uuid(),createdAt:now,updatedAt:now};
  store(LEAD_KEY,l);setLeadParam(l.id);return l}
 var lead=loadLead();
-var st={step:"calendario",answers:{},fecha:"",hora:"",taken:{},pending:{},busy:false,hp:"",error:"",nombre:(lead.contacto&&lead.contacto.nombre)||"",cc:"+57",tel:"",correo:(lead.contacto&&lead.contacto.correo)||""};
+var st={step:"calendario",answers:{},fecha:"",hora:"",taken:{},pending:{},busy:false,checking:false,hp:"",error:"",nombre:(lead.contacto&&lead.contacto.nombre)||"",cc:"+57",tel:"",correo:(lead.contacto&&lead.contacto.correo)||""};
 var app=document.getElementById("app");
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -135,7 +135,7 @@ function hoursFor(f){var t=new Date();if(f!==ymd(t))return HOURS;var min=t.getHo
 function fmtHour(h){var n=Number(h.slice(0,2));return (n%12||12)+":00 "+(n<12?"am":"pm")}
 function dayLabel(f){var d=DAY_LIST.find(function(x){return x.value===f});return d?d.label:f}
 function timeout(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
-function stepNo(){return st.step==="calendario"?1:st.step==="datos"?2:typeof st.step==="number"?st.step+3:5}
+function stepNo(){return st.step==="calendario"?1:st.step==="datos"||st.step==="duplicado"?2:typeof st.step==="number"?st.step+3:5}
 function chrome(body,opts){opts=opts||{};var n=stepNo(),bars="";for(var i=1;i<=5;i++)bars+='<span class="'+(i<=n||opts.full?"on":"")+'"></span>';
  return '<div class="top"><div class="brand"><i></i>FUNNELS <b>LABS</b></div>'+(opts.full?"":'<div class="count">Paso '+n+" de 5</div>")+"</div>"+
   '<div class="bar" aria-hidden="true">'+bars+"</div>"+(opts.back?'<button type="button" class="back" data-act="back">← Atrás</button>':"")+'<div class="screen">'+body+"</div>"}
@@ -157,7 +157,8 @@ function render(){var h="";
    '<label class="field"><span>WhatsApp</span><span class="phone"><select id="cc" aria-label="Indicativo del país">'+COUNTRIES.map(function(c){return '<option value="'+c[0]+'"'+(st.cc===c[0]?" selected":"")+">"+c[1]+"</option>"}).join("")+'</select><input class="input" id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="300 123 4567" value="'+esc(st.tel)+'" maxlength="20"></span></label>'+
    '<label class="field"><span>Correo</span><input class="input" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" value="'+esc(st.correo)+'" maxlength="160"></label>'+
    '<div class="hp" aria-hidden="true"><label>Sitio web <input id="website_url" name="website_url" tabindex="-1" autocomplete="off"></label></div>'+
-   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok?"":" disabled")+">Continuar →</button></form>",{back:true})}
+   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok&&!st.checking?"":" disabled")+">"+(st.checking?"Revisando…":"Continuar →")+"</button></form>",{back:!st.checking})}
+ else if(st.step==="duplicado"){h=chrome('<p class="eyebrow">Ya estás agendado</p><h2>Ya tienes una demostración agendada</h2><p class="lead">Con este correo o WhatsApp ya hay una demostración pendiente. Revisa tu correo o tu WhatsApp: ahí está el día y la hora.</p><p class="small">Si necesitas cambiarla, escríbenos por WhatsApp.</p><button type="button" class="ghost" data-act="back">Corregir mis datos</button>',{back:false})}
  else if(st.step==="listo"){var c=lead.cita||{};
   h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó agendada</h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
@@ -166,13 +167,18 @@ function render(){var h="";
  var f=document.getElementById("f");if(f)bindForm(f)}
 function bindForm(f){var btn=document.getElementById("submit");
  function sync(){st.nombre=f.nombre.value;st.tel=f.tel.value.replace(/[^0-9 ]/g,"");st.cc=document.getElementById("cc").value;st.correo=f.correo.value;if(f.tel.value!==st.tel)f.tel.value=st.tel;
-  var ok=st.nombre.trim().length>1&&st.tel.replace(/\\D/g,"").length>=7&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(st.correo.trim());btn.disabled=!ok}
- f.addEventListener("input",sync);f.addEventListener("change",sync);f.addEventListener("submit",function(e){e.preventDefault();sync();if(btn.disabled)return;st.hp=f.website_url.value;go(0)})}
+  var ok=st.nombre.trim().length>1&&st.tel.replace(/\\D/g,"").length>=7&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(st.correo.trim());btn.disabled=!ok||st.checking}
+ f.addEventListener("input",sync);f.addEventListener("change",sync);f.addEventListener("submit",function(e){e.preventDefault();sync();if(btn.disabled)return;st.hp=f.website_url.value;check()})}
+// Before the questions: has this email or WhatsApp already booked a demo that is still ahead?
+// If the check can't be answered the visitor goes on (it never blocks a booking by failing).
+function check(){if(st.checking)return;st.checking=true;render();
+ fetch(C.crmUrl+"/check",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({correo:st.correo.trim(),telefono:st.cc+" "+st.tel.trim()}),signal:timeout(4000)}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
+  st.checking=false;go(j&&j.duplicado===true?"duplicado":0)})}
 function go(step){st.step=step;st.error="";
  if(step==="calendario"&&!st.fecha){st.fecha=firstOpenDay();loadTaken(st.fecha)}
  if(step==="calendario"||(typeof step==="number"&&step>=1))prefetch();
  render();window.scrollTo({top:0});var t=app.querySelector("h1,h2");if(t){t.setAttribute("tabindex","-1");t.focus({preventScroll:true})}}
-function back(){if(st.busy)return;if(st.step==="datos")return go("calendario");if(st.step===0)return go("datos");if(typeof st.step==="number")go(st.step-1)}
+function back(){if(st.busy||st.checking)return;if(st.step==="duplicado")return go("datos");if(st.step==="datos")return go("calendario");if(st.step===0)return go("datos");if(typeof st.step==="number")go(st.step-1)}
 // Which hours are taken comes from the calendar (slow: Google). The hours themselves show at once;
 // this fills in the taken ones as soon as the answer arrives, and the booking re-checks the slot anyway.
 function loadTaken(f){if(st.taken[f]||st.pending[f])return;st.pending[f]=true;
