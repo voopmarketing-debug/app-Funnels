@@ -209,8 +209,8 @@ export default function OfertaPage() {
                     </div>
                   </div>
                   <div className={`lp-shot ${alt ? "lg:order-1" : ""}`}>
-                    {/* Computador: la plataforma en una ventana, con la versión del celular encima. */}
-                    <div className="relative hidden md:block">
+                    {/* La plataforma en una ventana, con la versión del celular encima. En el celular se ve igual, más pequeña. */}
+                    <div className="relative">
                       <div className="lp-browser">
                         <div className="flex items-center gap-1.5 border-b border-white/10 bg-white/[0.04] px-3 py-2" aria-hidden="true">
                           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
@@ -223,12 +223,6 @@ export default function OfertaPage() {
                       </div>
                       <div className="lp-phone lp-phone-over" aria-hidden="true">
                         <Image src={b.imageMobile} alt="" width={780} height={1688} unoptimized loading="lazy" className="block h-auto w-full" />
-                      </div>
-                    </div>
-                    {/* Celular: solo la versión del celular, grande. */}
-                    <div className="flex justify-center md:hidden">
-                      <div className="lp-phone lp-phone-solo">
-                        <Image src={b.imageMobile} alt={`${b.alt} (versión celular)`} width={780} height={1688} unoptimized loading="lazy" className="block h-auto w-full" />
                       </div>
                     </div>
                   </div>

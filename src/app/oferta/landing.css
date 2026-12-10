@@ -418,10 +418,22 @@
 
 .lp-phone-over {
   position: absolute;
-  right: -3%;
-  bottom: -9%;
-  width: 25%;
+  right: -1%;
+  bottom: -8%;
+  width: 34%;
   z-index: 2;
+  border-width: 3px;
+  border-radius: 1.1rem;
+}
+
+@media (min-width: 768px) {
+  .lp-phone-over {
+    right: -3%;
+    bottom: -9%;
+    width: 25%;
+    border-width: 5px;
+    border-radius: 1.6rem;
+  }
 }
 
 .lp-phone-solo {
