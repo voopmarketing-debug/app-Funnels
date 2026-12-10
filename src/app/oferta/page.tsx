@@ -154,7 +154,7 @@ export default function OfertaPage() {
       {/* Cómo funciona */}
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Cómo lo hacemos</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así implementamos tu sistema de ventas completo</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu sistema de ventas, armado y funcionando</h2>
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
@@ -168,7 +168,7 @@ export default function OfertaPage() {
           <p className="lp-eyebrow">Demostración</p>
           <h3 className="mx-auto mt-3 max-w-2xl text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">Míralo funcionando en tu empresa</h3>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-muted">
-            Te mostramos en vivo cómo funciona la agenda, cómo crear tu sitio web y cómo medir tus anuncios.
+            En vivo y con tu caso: ves cómo se agenda una cita, cómo se arma tu página web y cómo se miden tus anuncios.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <DemoCta primary where="demo-como" label="Agendar demostración" className="w-full sm:w-auto" />
@@ -179,8 +179,8 @@ export default function OfertaPage() {
       {/* Qué incluye */}
       <section id="beneficios" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Qué incluye</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Todos tus problemas de ventas, resueltos con un sistema de ventas</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">Contestar cada conversación es solo el comienzo: también te deja el negocio ordenado y trayendo clientes de vuelta.</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Un sistema de ventas que resuelve lo que hoy te hace perder clientes</h2>
+        <p className="mx-auto mt-4 max-w-2xl text-center text-lg text-ink-muted">Contestar es solo el comienzo: también deja tu negocio ordenado y trae de vuelta a los clientes que se fueron.</p>
 
         <div className="lp-stack mt-14 space-y-8 md:space-y-10">
           {BENEFITS.map((b, i) => {
@@ -261,7 +261,7 @@ export default function OfertaPage() {
       {/* Precio */}
       <section id="precios" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Precios</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Elige cómo quieres empezar</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Elige tu punto de partida</h2>
         <p className="mx-auto mt-4 max-w-xl text-center text-sm text-ink-muted">Precios en USD. Pago mensual. Cancelas cuando quieras.</p>
         <Spotlight className="mx-auto mt-12 grid items-stretch gap-6 lg:grid-cols-3">
           <div className="lp-hot">

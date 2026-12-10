@@ -14,9 +14,9 @@ export const PAINS = [
 ];
 
 export const STEPS = [
-  { n: "1", title: "Lo armamos con tu información", text: "Tus precios, horarios y preguntas. Le enseñamos a vender como tú." },
-  { n: "2", title: "Conectamos todo", text: "WhatsApp oficial, CRM por etapas, agenda y tu página web, juntos." },
-  { n: "3", title: "Automatizamos el seguimiento", text: "Responde, agenda y le escribe a quien no contestó. Tú recibes el aviso." },
+  { n: "1", title: "Aprende tu negocio", text: "Tus precios, tus horarios, tus preguntas. Le enseñamos a vender como tú." },
+  { n: "2", title: "Lo conectamos todo", text: "WhatsApp, CRM, agenda y tu web. Un solo sistema, sin piezas sueltas." },
+  { n: "3", title: "Trabaja mientras tú descansas", text: "Responde, agenda y vuelve a escribirle a quien se quedó callado. Tú solo recibes el aviso." },
 ];
 
 /** `image` is the platform on a computer, `imageMobile` the same screen on a phone (both in dark mode). */
@@ -24,7 +24,7 @@ export type Benefit = { title: string; problem: string; solution: string; image:
 
 export const BENEFITS: Benefit[] = [
   {
-    title: "Contesta en segundos y deja la cita agendada",
+    title: "Responde en segundos. Agenda mientras tú descansas.",
     problem: "Te preguntan precios y horarios a todas horas y no alcanzas a contestar: el que no recibe respuesta se va con la competencia.",
     solution: "El asistente responde con lo que tú le enseñaste, manda fotos y deja la cita pedida. También a las 10 de la noche, cuando ya cerraste.",
     image: "/landing/chat-d.jpg",
@@ -34,7 +34,7 @@ export const BENEFITS: Benefit[] = [
     alt: "Conversación abierta en el CRM, con el botón para pausar la IA",
   },
   {
-    title: "Una página web que reserva por ti",
+    title: "Una página web que agenda por ti",
     problem: "Tu página está desactualizada, o ni tienes, y quien te encuentra en Google no sabe cómo pedir una cita.",
     solution: "La IA arma tu página en un minuto con tu estilo. Tú cambias textos y fotos sin saber diseñar, y trae un calendario donde la gente reserva sola.",
     image: "/landing/web-d.jpg",
@@ -44,7 +44,7 @@ export const BENEFITS: Benefit[] = [
     alt: "Editor de páginas web con la vista previa",
   },
   {
-    title: "Haz que vuelvan los clientes que ya no vienen",
+    title: "Revive a los clientes que se te enfriaron",
     problem: "Los pacientes de antes no regresan porque nadie les escribe: limpiezas, controles y renovaciones se quedan sin agendar.",
     solution: "Mandas un aviso o una promoción a muchos contactos a la vez, con las plantillas que aprueba Meta. Por ejemplo, una campaña de limpieza a todos tus pacientes.",
     image: "/landing/difusiones-d.jpg",
@@ -54,7 +54,7 @@ export const BENEFITS: Benefit[] = [
     alt: "Lista de plantillas de WhatsApp con su estado de aprobación",
   },
   {
-    title: "Tu propio CRM: sabes en qué etapa está cada cliente",
+    title: "Cada cliente en su etapa. Tu equipo vende, tú lo ves todo.",
     problem: "Tu equipo de ventas atiende desde chats sueltos y no sabes en qué etapa va cada cliente.",
     solution: "Tienes tu propio CRM: tu fuerza de ventas maneja sus clientes ahí y tú ves en qué etapa está cada uno.",
     image: "/landing/crm-d.jpg",
@@ -64,7 +64,7 @@ export const BENEFITS: Benefit[] = [
     alt: "Tablero del CRM con las conversaciones por etapas",
   },
   {
-    title: "Seguimiento automático, también desde Instagram y Facebook",
+    title: "Si no contestan, el sistema insiste. También en Instagram y Facebook.",
     problem: "Los clientes que no contestan se pierden, y quien comenta «info» en tus publicaciones se queda sin respuesta.",
     solution: "Armas flujos con botones y menús: seguimiento a quien no contestó, recordatorio de cita y respuesta automática a quien comenta en Instagram o Facebook.",
     image: "/landing/flujos-d.jpg",
@@ -74,7 +74,7 @@ export const BENEFITS: Benefit[] = [
     alt: "Galería de plantillas de flujos y automatizaciones",
   },
   {
-    title: "Pídele las cosas en vez de buscarlas en el panel",
+    title: "Escríbele lo que necesitas y él lo prepara",
     problem: "Cada cambio en la plataforma te quita tiempo que no tienes: una plantilla, un reporte, un ajuste.",
     solution: "Le escribes «crea una plantilla de bienvenida» o «muéstrame las métricas de la semana» y lo prepara. Tú apruebas antes de que cambie algo.",
     image: "/landing/asistente-d.jpg",

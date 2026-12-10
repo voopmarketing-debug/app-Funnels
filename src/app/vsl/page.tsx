@@ -158,7 +158,7 @@ export default function VslPage() {
       {/* Cómo es empezar */}
       <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Cómo funciona</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Así implementamos tu sistema de ventas completo</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu sistema de ventas, armado y funcionando</h2>
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
