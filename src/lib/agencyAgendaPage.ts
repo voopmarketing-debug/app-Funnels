@@ -20,16 +20,16 @@ export const AGENDA_SHEETS_URL =
 const AGENDA_WHATSAPP = "573138299658";
 
 const STYLE = `
-:root{--bg:#0a0a0a;--surface:#131313;--surface-2:#1a1a1a;--border:#262626;--border-strong:#383838;--text:#f4f4f0;--muted:#a3a39e;--faint:#6e6e69;--accent:#b5ff2b;--accent-soft:rgba(181,255,43,.1);--accent-ink:#0a0a0a;--danger:#ff7a6b}
+:root{--bg:#0a0a0a;--surface:#131313;--surface-2:#1a1a1a;--border:#262626;--border-strong:#383838;--text:#f4f4f0;--muted:#a3a39e;--faint:#6e6e69;--accent:#b5ff2b;--accent-soft:rgba(181,255,43,.1);--accent-ink:#0a0a0a;--danger:#ff7a6b;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Montserrat,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;background:radial-gradient(60% 40% at 50% 0%,rgba(181,255,43,.16),transparent 70%),radial-gradient(35% 25% at 90% 18%,rgba(201,169,255,.09),transparent 70%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 12%,#000 15%,transparent 75%);mask-image:radial-gradient(ellipse 80% 55% at 50% 12%,#000 15%,transparent 75%)}
 button,input,select{font:inherit;color:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:20px 20px 56px}
+.wrap{position:relative;max-width:560px;margin:0 auto;padding:20px 20px 56px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.06em;font-size:14px}
-.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
-.brand b{color:var(--accent);font-weight:800}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;font-size:15px}
+.brand svg{width:28px;height:28px;flex:none}
 .count{font-size:12px;color:var(--faint);font-weight:600;letter-spacing:.04em}
 .bar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 26px}
 .bar span{height:4px;border-radius:4px;background:var(--border);transition:background .25s}
@@ -37,9 +37,10 @@ button,input,select{font:inherit;color:inherit}
 .back{background:none;border:0;padding:6px 0;margin:0 0 10px;color:var(--muted);font-size:14px;cursor:pointer}
 .back:hover{color:var(--text)}
 .back[hidden]{display:none}
-.eyebrow{color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px}
-h1{font-size:clamp(26px,6.4vw,34px);line-height:1.15;font-weight:800;margin:0 0 10px;text-wrap:balance}
-h2{font-size:clamp(21px,5.2vw,26px);line-height:1.25;font-weight:800;margin:0 0 6px;text-wrap:balance}
+.eyebrow{color:var(--accent);font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;margin:0 0 12px}
+h1{font-size:clamp(28px,8vw,38px);line-height:1.1;font-weight:800;letter-spacing:-.04em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,7.4vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.04em;margin:0 0 10px;text-wrap:balance}
+.hl{padding:.02em .2em .06em;border-radius:.18em;background:var(--accent);color:var(--accent-ink);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lead{color:var(--muted);margin:0 0 18px}
 .hint{color:var(--muted);font-size:14px;margin:0 0 18px}
 .perks{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 26px;padding:0;list-style:none}
@@ -47,7 +48,7 @@ h2{font-size:clamp(21px,5.2vw,26px);line-height:1.25;font-weight:800;margin:0 0 
 .screen{animation:in .22s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .opts{display:grid;gap:10px}
-.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:16px;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
 .opt:hover{border-color:var(--border-strong)}
 .opt:active{transform:scale(.99)}
 .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
@@ -59,7 +60,7 @@ h2{font-size:clamp(21px,5.2vw,26px);line-height:1.25;font-weight:800;margin:0 0 
 .section-label span{font-weight:500;color:var(--faint)}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:20px;padding-bottom:6px;margin:0 -20px;padding-inline:20px;scrollbar-width:none}
 .days::-webkit-scrollbar{display:none}
-.day{flex:none;width:76px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.day{flex:none;width:76px;scroll-snap-align:start;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px 6px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
 .day:hover{border-color:var(--border-strong)}
 .day.sel{border-color:var(--accent);background:var(--accent-soft)}
 .day .dw{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
@@ -68,7 +69,7 @@ h2{font-size:clamp(21px,5.2vw,26px);line-height:1.25;font-weight:800;margin:0 0 
 .day.sel .dw,.day.sel .dm{color:var(--accent)}
 .times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media (min-width:480px){.times{grid-template-columns:repeat(4,1fr)}}
-.time{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 4px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .15s,background .15s}
+.time{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px 4px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;transition:border-color .15s,background .15s}
 .time:hover:not(:disabled){border-color:var(--border-strong)}
 .time.sel{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
 .time:disabled{color:var(--faint);text-decoration:line-through;cursor:not-allowed;opacity:.55}
@@ -76,11 +77,13 @@ h2{font-size:clamp(21px,5.2vw,26px);line-height:1.25;font-weight:800;margin:0 0 
 @keyframes sh{to{background-position:-200% 0}}
 .note{font-size:13px;color:var(--faint);margin:10px 0 0}
 .err{color:var(--danger);font-size:14px;font-weight:600;margin:14px 0 0}
-.cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-top:24px;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;cursor:pointer;text-decoration:none;transition:filter .15s,opacity .15s}
-.cta:hover{filter:brightness(1.06)}
-.cta:disabled{opacity:.35;cursor:not-allowed;filter:none}
+.cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;margin-top:24px;padding:6px 6px 6px 22px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:16px;letter-spacing:-.01em;cursor:pointer;text-decoration:none;box-shadow:0 12px 40px -10px rgba(181,255,43,.55);transition:filter .15s,opacity .15s,transform .15s}
+.cta .arr{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--accent-ink);color:var(--accent);flex:none}
+.cta .arr svg{width:18px;height:18px}
+.cta:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.cta:disabled{opacity:.35;cursor:not-allowed;filter:none;box-shadow:none;transform:none}
 .ghost{display:block;width:100%;margin-top:12px;background:none;border:0;color:var(--muted);font-size:14px;text-decoration:underline;cursor:pointer}
-.slot{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin:0 0 20px}
+.slot{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:12px 14px;margin:0 0 20px}
 .slot .ic{width:38px;height:38px;flex:none;border-radius:10px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;font-size:18px}
 .slot .tx{flex:1;min-width:0}
 .slot .tx b{display:block;font-size:15px}
@@ -136,8 +139,10 @@ function fmtHour(h){var n=Number(h.slice(0,2));return (n%12||12)+":00 "+(n<12?"a
 function dayLabel(f){var d=DAY_LIST.find(function(x){return x.value===f});return d?d.label:f}
 function timeout(ms){var c=new AbortController();setTimeout(function(){c.abort()},ms);return c.signal}
 function stepNo(){return st.step==="calendario"?1:st.step==="datos"||st.step==="duplicado"?2:typeof st.step==="number"?st.step+3:5}
+var ARROW='<span class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>';
+var LOGO='<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="9" rx="4.5" fill="none" stroke="#b5ff2b" stroke-width="3"/><rect x="17" y="26" width="30" height="9" rx="4.5" fill="none" stroke="#b5ff2b" stroke-width="3"/><circle cx="32" cy="50" r="7.5" fill="#b5ff2b"/></svg>';
 function chrome(body,opts){opts=opts||{};var n=stepNo(),bars="";for(var i=1;i<=5;i++)bars+='<span class="'+(i<=n||opts.full?"on":"")+'"></span>';
- return '<div class="top"><div class="brand"><i></i>FUNNELS <b>LABS</b></div>'+(opts.full?"":'<div class="count">Paso '+n+" de 5</div>")+"</div>"+
+ return '<div class="top"><div class="brand">'+LOGO+'Funnels Labs</div>'+(opts.full?"":'<div class="count">Paso '+n+" de 5</div>")+"</div>"+
   '<div class="bar" aria-hidden="true">'+bars+"</div>"+(opts.back?'<button type="button" class="back" data-act="back">← Atrás</button>':"")+'<div class="screen">'+body+"</div>"}
 function render(){var h="";
  if(typeof st.step==="number"){var q=Q[st.step];
@@ -146,21 +151,21 @@ function render(){var h="";
    q.options.map(function(o){var sel=st.answers[q.id]===o.value;return '<button type="button" class="opt'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" data-answer="'+o.value+'"'+(st.busy?" disabled":"")+'><span class="em" aria-hidden="true">'+o.emoji+'</span><span class="lb">'+esc(o.label)+'</span><span class="chev" aria-hidden="true">›</span></button>'}).join("")+"</div>"+
    (st.busy?'<p class="note" role="status">Agendando tu demostración…</p>':"")+(st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":""),{back:!st.busy})}
  else if(st.step==="calendario"){var hs=st.fecha?hoursFor(st.fecha):[];
-  h=chrome('<p class="eyebrow">Agendar demostración en vivo</p><h2>Selecciona fecha y hora de tu demostración en vivo</h2><p class="hint">Hora de Colombia (GMT-5). Te llega la confirmación por WhatsApp.</p>'+
+  h=chrome('<p class="eyebrow">Agendar demostración en vivo</p><h2>Selecciona fecha y hora de tu <span class="hl">demostración en vivo</span></h2><p class="hint">Hora de Colombia (GMT-5). Te llega la confirmación por WhatsApp.</p>'+
    '<div class="section-label">Día</div><div class="days" role="radiogroup" aria-label="Día">'+DAY_LIST.map(function(d){var sel=st.fecha===d.value;return '<button type="button" class="day'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" aria-label="'+esc(d.label)+'" data-day="'+d.value+'"><span class="dw">'+d.short+'</span><span class="dn">'+d.num+'</span><span class="dm">'+d.mon+"</span></button>"}).join("")+"</div>"+
    (st.fecha?'<div class="section-label">Hora <span>'+esc(dayLabel(st.fecha).replace(/^(Hoy|Mañana) · /,""))+"</span></div>"+(hs.length===0?'<p class="note">Ya no quedan horarios hoy. Elige otro día.</p>':'<div class="times" role="radiogroup" aria-label="Hora">'+hs.map(function(t){var tk=(st.taken[st.fecha]||[]).indexOf(t)>=0,sel=st.hora===t;return '<button type="button" class="time'+(sel?" sel":"")+'" role="radio" aria-checked="'+sel+'" data-time="'+t+'"'+(tk?" disabled":"")+' aria-label="'+fmtHour(t)+(tk?", ocupado":"")+'">'+fmtHour(t)+"</button>"}).join("")+"</div>"+(st.pending[st.fecha]?'<p class="note">Revisando disponibilidad…</p>':(st.taken[st.fecha]||[]).length?'<p class="note">Los horarios tachados ya están ocupados.</p>':"")):'<p class="note">Elige un día para ver los horarios disponibles.</p>')+
-   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="button" class="cta" data-act="toData"'+(st.fecha&&st.hora?"":" disabled")+">Continuar →</button>")}
+   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="button" class="cta" data-act="toData"'+(st.fecha&&st.hora?"":" disabled")+">Continuar"+ARROW+"</button>")}
  else if(st.step==="datos"){var ok=st.nombre.trim().length>1&&st.tel.replace(/\\D/g,"").length>=7&&/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(st.correo.trim());
-  h=chrome('<p class="eyebrow">Tus datos</p><h2>¿A dónde te enviamos la invitación?</h2><p class="hint">Te llega la invitación a tu correo y la confirmación por WhatsApp.</p>'+
+  h=chrome('<p class="eyebrow">Tus datos</p><h2>¿A dónde te enviamos la <span class="hl">invitación</span>?</h2><p class="hint">Te llega la invitación a tu correo y la confirmación por WhatsApp.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(dayLabel(st.fecha))+"</b><span>"+fmtHour(st.hora)+' · hora de Colombia</span></span><button type="button" data-act="back">Cambiar</button></div>'+
    '<form id="f" novalidate><label class="field"><span>Nombre</span><input class="input" id="nombre" name="nombre" autocomplete="name" placeholder="Tu nombre" value="'+esc(st.nombre)+'" maxlength="120"></label>'+
    '<label class="field"><span>WhatsApp</span><span class="phone"><select id="cc" aria-label="Indicativo del país">'+COUNTRIES.map(function(c){return '<option value="'+c[0]+'"'+(st.cc===c[0]?" selected":"")+">"+c[1]+"</option>"}).join("")+'</select><input class="input" id="tel" name="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="300 123 4567" value="'+esc(st.tel)+'" maxlength="20"></span></label>'+
    '<label class="field"><span>Correo</span><input class="input" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" value="'+esc(st.correo)+'" maxlength="160"></label>'+
    '<div class="hp" aria-hidden="true"><label>Sitio web <input id="website_url" name="website_url" tabindex="-1" autocomplete="off"></label></div>'+
-   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok&&!st.checking?"":" disabled")+">"+(st.checking?"Revisando…":"Continuar →")+"</button></form>",{back:!st.checking})}
- else if(st.step==="duplicado"){h=chrome('<p class="eyebrow">Ya estás agendado</p><h2>Ya tienes una demostración agendada</h2><p class="lead">Con este correo o WhatsApp ya hay una demostración pendiente. Revisa tu correo o tu WhatsApp: ahí está el día y la hora.</p><p class="small">Si necesitas cambiarla, escríbenos por WhatsApp.</p><button type="button" class="ghost" data-act="back">Corregir mis datos</button>',{back:false})}
+   (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok&&!st.checking?"":" disabled")+">"+(st.checking?"Revisando…":"Continuar"+ARROW)+"</button></form>",{back:!st.checking})}
+ else if(st.step==="duplicado"){h=chrome('<p class="eyebrow">Ya estás agendado</p><h2>Ya tienes una demostración <span class="hl">agendada</span></h2><p class="lead">Con este correo o WhatsApp ya hay una demostración pendiente. Revisa tu correo o tu WhatsApp: ahí está el día y la hora.</p><p class="small">Si necesitas cambiarla, escríbenos por WhatsApp.</p><button type="button" class="ghost" data-act="back">Corregir mis datos</button>',{back:false})}
  else if(st.step==="listo"){var c=lead.cita||{};
-  h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó agendada</h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
+  h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó <span class="hl">agendada</span></h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
    '<p class="small">Si necesitas cambiar la hora, escríbenos por WhatsApp.</p></div>',{full:true})}
  app.innerHTML=h;
@@ -251,7 +256,7 @@ export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: str
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
 <style>${STYLE}</style>
 </head>
 <body>
