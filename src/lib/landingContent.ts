@@ -14,8 +14,8 @@ export const PAINS = [
 ];
 
 export const STEPS = [
-  { n: "1", title: "Aprende tu negocio", text: "Tus precios, tus horarios, tus preguntas. Le enseñamos a vender como tú." },
-  { n: "2", title: "Lo conectamos todo", text: "WhatsApp, CRM, agenda y tu web. Un solo sistema, sin piezas sueltas." },
+  { n: "1", title: "Aprende sobre tu empresa", text: "Tus precios, tus horarios, tus preguntas. Le enseñamos a vender como tú." },
+  { n: "2", title: "Se conecta con todo", text: "WhatsApp, CRM, agenda y tu web. Un solo sistema, sin piezas sueltas." },
   { n: "3", title: "Trabaja mientras tú descansas", text: "Responde, agenda y vuelve a escribirle a quien se quedó callado. Tú solo recibes el aviso." },
 ];
 
