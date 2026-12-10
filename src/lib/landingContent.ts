@@ -100,14 +100,23 @@ export const TRUST = [
 ];
 
 export const STARTER_POINTS = [
-  "Asistente de IA en tu WhatsApp, todo el día",
-  "Hasta 400 clientes al mes con la IA",
-  "CRM por etapas, difusiones y plantillas",
+  "Un asistente de IA que atiende tu WhatsApp todo el día",
+  "Hasta 400 clientes al mes atendidos por la IA",
+  "CRM por etapas, difusiones y plantillas en un solo lugar",
   "2.000 envíos masivos al mes",
-  "Páginas web y agenda de citas con IA",
+  "Tu página web y tu agenda de citas, hechas con IA",
   "KPIs y diagnóstico de ventas con IA",
   "1 línea de WhatsApp y 3 personas en tu equipo",
-  "Soporte y ayuda para conectar tu número",
+  "Te ayudamos a conectar tu número",
+];
+
+// Bonuses that come with the plan. No terms, dates or amounts are promised here: those live in the agreement.
+export const BONUSES = [
+  { title: "Clases en vivo cada semana", text: "Para hacer crecer tu negocio con lo que funciona hoy." },
+  { title: "Soporte desde la semana 1", text: "Alguien contigo desde el primer día." },
+  { title: "Listo desde la semana 1", text: "Tu sistema funcionando, no en lista de espera." },
+  { title: "Garantía de prueba", text: "Pruébalo con tranquilidad." },
+  { title: "Comunidad para tus dudas", text: "Pregunta y aprende junto a otros usuarios." },
 ];
 
 // Three questions, each one a pain the visitor already has. No figures or results the platform cannot back up.

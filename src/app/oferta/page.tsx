@@ -16,7 +16,7 @@ import {
   IconWrench,
 } from "@/components/landing/Icons";
 import { Spotlight } from "@/components/landing/Spotlight";
-import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, FAQ, SEGMENTS, STARTER_POINTS, STEPS } from "@/lib/landingContent";
+import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, BONUSES, FAQ, SEGMENTS, STARTER_POINTS, STEPS } from "@/lib/landingContent";
 import "./landing.css";
 
 // The offer landing: it is what funnelslabs.app shows (see proxy.ts). The canonical address is the main domain,
@@ -35,6 +35,7 @@ const BENEFIT_TAGS = ["Atención", "Sitios web", "Difusiones", "CRM", "Seguimien
 const BENEFIT_ICONS = [IconChat, IconGlobe, IconMegaphone, IconColumns, IconRepeat, IconSpark];
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphone];
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light", ""];
+const BONUS_ICONS = [IconMegaphone, IconChat, IconSpark, IconScale, IconStar];
 
 /**
  * The page has one call to action: book the demo (a lime button that opens the agenda).
@@ -314,6 +315,27 @@ export default function OfertaPage() {
             </div>
           </div>
         </Spotlight>
+
+        {/* Bonos que vienen con el plan */}
+        <div className="mx-auto mt-14 max-w-5xl">
+          <p className="lp-eyebrow text-center">Bonos incluidos con tu plan</p>
+          <Spotlight className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {BONUSES.map((b, i) => {
+              const Icon = BONUS_ICONS[i];
+              return (
+                <div key={b.title} className="lp-card lp-rise flex gap-4 p-5 lg:flex-col" style={{ "--i": i } as React.CSSProperties}>
+                  <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-[var(--accent)]">
+                    <Icon />
+                  </span>
+                  <div>
+                    <p className="text-base font-bold leading-snug tracking-tight text-white">{b.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">{b.text}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </Spotlight>
+        </div>
       </section>
 
       {/* Preguntas */}
