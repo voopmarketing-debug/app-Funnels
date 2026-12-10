@@ -115,7 +115,10 @@ export default function OfertaPage() {
         </div>
 
         <div className="lp-robot" aria-hidden="true">
-          <Image src="/landing/hero-robot.jpg" alt="" width={1100} height={1370} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
+          <div className="lp-robot-move">
+            <Image src="/landing/hero-robot.jpg" alt="" width={1100} height={1370} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
+            <span className="lp-robot-glow" />
+          </div>
         </div>
       </section>
 
