@@ -5,7 +5,7 @@
 
 export { AGENDA_CALL_URL } from "@/lib/constants";
 
-export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Empresas de servicios"];
+export const AUDIENCE_LINE = ["Clínicas", "Odontólogos", "Estéticas", "Abogados", "Empresas de servicios", "Agencias"];
 
 export const PAINS = [
   "Estás con un paciente o con un cliente y tus conversaciones se llenan de preguntas por el precio. Cuando por fin contestas, ya agendaron con otro.",
@@ -90,6 +90,7 @@ export const SEGMENTS = [
   { title: "Estéticas y spas", text: "Las clientas escriben de noche, cuando ya cerraste. El asistente contesta precios, manda fotos de los tratamientos y deja la cita agendada." },
   { title: "Abogados", text: "Entran consultas que no son tu caso mezcladas con las que sí. El asistente filtra, toma los datos y agenda la primera cita con quien de verdad te sirve." },
   { title: "Empresas de servicios", text: "Las cotizaciones y las visitas técnicas se quedan en el aire sin respuesta. El asistente toma los datos, responde lo básico y agenda la visita." },
+  { title: "Agencias", text: "Tus clientes quieren respuesta al momento. Les ofreces atención automática por WhatsApp, con su propio CRM y su agenda, y tú manejas todo desde un solo lugar." },
 ];
 
 export const TRUST = [

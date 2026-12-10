@@ -145,7 +145,7 @@ export default function VslPage() {
       {/* Para tu tipo de negocio */}
       <section className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <h2 className="lp-h2 lp-rise mx-auto max-w-3xl text-center">Tu problema de siempre, resuelto en tu tipo de negocio</h2>
-        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SEGMENTS.map((s, i) => (
             <div key={s.title} className="lp-card lp-rise p-6" style={{ "--i": i } as React.CSSProperties}>
               <p className="text-xl font-extrabold tracking-tight text-white">{s.title}</p>
