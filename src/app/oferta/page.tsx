@@ -97,7 +97,7 @@ export default function OfertaPage() {
         </div>
       </header>
 
-      {/* Portada: fondo oscuro, titular grande con la frase resaltada, curvas verdes y el botón. Ocupa la primera pantalla. */}
+      {/* Portada: fondo oscuro, titular grande con la frase resaltada, curvas verdes, botón y el robot. Ocupa la primera pantalla. */}
       <section id="inicio" className="lp-cover">
         <svg className="lp-cover-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
           <path d="M-40 800 C 300 640, 800 960, 1480 700" />
@@ -105,13 +105,17 @@ export default function OfertaPage() {
         </svg>
         <div className="lp-cover-grid" aria-hidden="true" />
 
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-6 py-20 text-center sm:py-28">
-          <h1 className="lp-h1 mx-auto max-w-5xl">
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-4 pt-14 text-center sm:pt-20 lg:py-28 lg:text-left">
+          <h1 className="lp-h1 mx-auto max-w-5xl lg:mx-0 lg:max-w-[56%]">
             Cada conversación sin responder es <span className="lp-hl">una&nbsp;cita o venta que se va</span>
           </h1>
-          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:mt-12 sm:flex-row">
+          <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:mt-11 sm:flex-row lg:justify-start">
             <DemoCta primary where="demo-hero" label="Agendar demostración" className="w-full sm:w-auto" />
           </div>
+        </div>
+
+        <div className="lp-robot" aria-hidden="true">
+          <Image src="/landing/hero-robot.jpg" alt="" width={1100} height={1370} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
         </div>
       </section>
 

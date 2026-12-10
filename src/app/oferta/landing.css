@@ -726,8 +726,8 @@
 .lp-cover {
   position: relative;
   display: flex;
+  flex-direction: column;
   min-height: calc(100svh - 3.6rem);
-  align-items: center;
   justify-content: center;
   overflow: hidden;
   background:
@@ -801,4 +801,37 @@
   color: #0a0a0a;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+}
+
+/* En computador el titular va a la izquierda; en celular, arriba. */
+@media (min-width: 1024px) {
+  .lp-cover .lp-h1 {
+    font-size: clamp(3rem, 4.9vw, 5rem);
+  }
+}
+
+/* El robot: su fondo es negro puro, así que se funde con la portada. Mira hacia el titular. */
+.lp-robot {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  margin-top: 0.5rem;
+  margin-left: auto;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.lp-robot img {
+  transform: scaleX(-1);
+}
+
+@media (min-width: 1024px) {
+  .lp-robot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(46vw, 640px);
+    max-width: none;
+    margin-top: 0;
+  }
 }
