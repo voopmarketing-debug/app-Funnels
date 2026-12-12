@@ -6,4 +6,4 @@ Usar siempre la skill `respuestas-concretas` (`.claude/skills/respuestas-concret
 
 ## Agentes
 
-- `social-media` (`.claude/agents/social-media.md`): usa las skills `growth-social-media` y `respuestas-concretas`.
+- `social-media` (`.claude/agents/social-media.md`): usa las skills `growth-social-media` y `respuestas-concretas`. Brief en `.claude/social-media/brief.md`; entregables en `social/`.
