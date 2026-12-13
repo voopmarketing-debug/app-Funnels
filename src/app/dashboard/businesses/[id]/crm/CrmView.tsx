@@ -34,10 +34,12 @@ export async function CrmView({
 }: {
   id: string;
   section: CrmSection;
-  query: { tab?: string; conv?: string; pipeline?: string };
+  query: { tab?: string; conv?: string; pipeline?: string; archivados?: string };
 }) {
   const { tab: tabParam, conv, pipeline: pipelineParam } = query;
   const tab = section === "conversaciones" ? "chat" : section === "difusiones" ? "broadcasts" : tabParam === "list" ? "list" : "board";
+  // Archived contacts are hidden everywhere except the Lista's "Ver archivados".
+  const archivedView = section === "crm" && tab === "list" && query.archivados === "1";
 
   const session = await auth();
   if (!session?.user?.id) return null;
@@ -69,6 +71,7 @@ export async function CrmView({
       where: {
         businessId: id,
         stage: { pipelineId: selectedPipeline.id },
+        archivedAt: archivedView ? { not: null } : null,
         // The chat list only shows real conversations — contacts added by
         // hand or imported from a CSV have no messages yet and would bury
         // the actual chats (they're in Lista/Tablero, and open in the chat
@@ -91,6 +94,8 @@ export async function CrmView({
         tags: true,
         appointmentAt: true,
         aiPaused: true,
+        messagesPausedAt: true,
+        archivedAt: true,
         needsHumanAt: true,
       },
     }),
@@ -108,8 +113,8 @@ export async function CrmView({
     // scope sendBroadcast itself queries (businessId + stageId, no pipeline
     // filter — "Todo el pipeline" in BroadcastDialog really means every
     // conversation on this business, matching that action's own behavior).
-    prisma.conversation.groupBy({ by: ["stageId"], where: { businessId: id }, _count: { _all: true } }),
-    prisma.conversation.count({ where: { businessId: id } }),
+    prisma.conversation.groupBy({ by: ["stageId"], where: { businessId: id, messagesPausedAt: null }, _count: { _all: true } }),
+    prisma.conversation.count({ where: { businessId: id, archivedAt: null } }),
   ]);
   const stages = selectedPipeline.stages;
   // Every embudo with its stages, so a contact can be moved to any of them.
@@ -177,6 +182,8 @@ export async function CrmView({
     tags: c.tags,
     appointmentAt: c.appointmentAt?.toISOString() ?? null,
     aiPaused: c.aiPaused,
+    messagesPaused: !!c.messagesPausedAt,
+    archived: !!c.archivedAt,
     needsHuman: !!c.needsHumanAt,
   }));
 
@@ -358,6 +365,7 @@ export async function CrmView({
               templates={approvedTemplates}
               stageCounts={stageCountMap}
               totalConversations={totalConversations}
+              archivedView={archivedView}
               leading={
                 <>
                   {allPipelines.length > 1 ? (
@@ -492,6 +500,7 @@ export async function CrmView({
             templates={approvedTemplates}
             stageCounts={stageCountMap}
             totalConversations={totalConversations}
+            archivedView={archivedView}
           />
         )}
         {tab === "broadcasts" && <BroadcastHistory businessId={id} broadcasts={broadcastsView} />}

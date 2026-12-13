@@ -50,9 +50,9 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
   });
 
   let phoneCounter = 0;
-  async function newChat(opts: { writtenAgoMs?: number; aiPaused?: boolean } = {}) {
+  async function newChat(opts: { writtenAgoMs?: number; aiPaused?: boolean; paused?: boolean } = {}) {
     const conversation = await prisma.conversation.create({
-      data: { businessId, customerPhone: `5739999${String(Date.now()).slice(-5)}${phoneCounter++}`, customerName: "Ana Pérez", stageId: stageA, aiPaused: opts.aiPaused ?? false },
+      data: { businessId, customerPhone: `5739999${String(Date.now()).slice(-5)}${phoneCounter++}`, customerName: "Ana Pérez", stageId: stageA, aiPaused: opts.aiPaused ?? false, messagesPausedAt: opts.paused ? new Date() : null },
     });
     created.conversations.push(conversation.id);
     await prisma.message.create({ data: { conversationId: conversation.id, role: "CUSTOMER", content: "cuál es el precio", whatsappMsgId: `in.${conversation.id}`, createdAt: new Date(Date.now() - (opts.writtenAgoMs ?? 1000)) } });
@@ -174,6 +174,23 @@ describe.skipIf(!enabled)("conversation flows, end to end", () => {
     expect(await inbound(chat.id, "quiero un descuento")).toEqual({ handled: false });
     const taken = await newChat({ aiPaused: true });
     expect(await inbound(taken.id, "hola")).toEqual({ handled: false });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("sends nothing to a contact whose messages are paused: no flow starts, and a flow waiting for it stops", async () => {
+    await newFlow("Hola", [{ type: "message", keywords: ["hola"] }], { a: { id: "a", type: "message", text: "no debe salir" } });
+    const paused = await newChat({ paused: true });
+    expect(await inbound(paused.id, "hola")).toEqual({ handled: false });
+    expect((await engine.fireFlowEvent({ businessId, conversationId: paused.id, event: { type: "new_conversation" } })).started).toBe(false);
+    expect(sent).toHaveLength(0);
+
+    // A pause that was waiting to continue ends when the contact's messages get paused.
+    const waiting = await newChat();
+    const automation = await newFlow("Con pausa", [{ type: "message", keywords: ["x"] }], { a: { id: "a", type: "pause", amount: 1, unit: "hours", next: "b" }, b: { id: "b", type: "message", text: "no debe salir" } });
+    const run = await prisma.automationRun.create({ data: { businessId, automationId: automation.id, conversationId: waiting.id, status: "WAITING_TIME", stepId: "a", resumeAt: new Date(Date.now() - 1000) } });
+    await prisma.conversation.update({ where: { id: waiting.id }, data: { messagesPausedAt: new Date() } });
+    await engine.runDueAutomations();
+    expect((await prisma.automationRun.findUniqueOrThrow({ where: { id: run.id } })).status).toBe("STOPPED");
     expect(sent).toHaveLength(0);
   });
 

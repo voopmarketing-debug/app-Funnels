@@ -31,6 +31,8 @@ export function readBroadcastParams(value: unknown): BroadcastParams | null {
 export function recipientsWhere(businessId: string, params: BroadcastParams) {
   return {
     businessId,
+    // Contacts with paused messages (or archived ones) never get a broadcast.
+    messagesPausedAt: null,
     ...(params.conversationIds ? { id: { in: params.conversationIds } } : params.stageId ? { stageId: params.stageId } : params.pipelineId ? { stage: { pipelineId: params.pipelineId } } : {}),
   };
 }

@@ -229,9 +229,9 @@ export async function handleInboundForFlows(args: {
     return { handled: false };
   }
 
-  const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true } });
-  // A person took over this chat: nothing starts on its own.
-  if (!conversation || conversation.aiPaused) return { handled: false };
+  const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true, messagesPausedAt: true } });
+  // A person took over this chat, or its messages are paused: nothing starts on its own.
+  if (!conversation || conversation.aiPaused || conversation.messagesPausedAt) return { handled: false };
 
   // A tap on a menu option from a flow that already ended still follows that option.
   if (args.replyId) {
@@ -250,8 +250,8 @@ export async function handleInboundForFlows(args: {
 export async function fireFlowEvent(args: { businessId: string; conversationId: string; event: FlowEvent }): Promise<{ started: boolean }> {
   const business = await loadBusiness(args.businessId);
   if (!business) return { started: false };
-  const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true } });
-  if (!conversation || conversation.aiPaused) return { started: false };
+  const conversation = await prisma.conversation.findUnique({ where: { id: args.conversationId }, select: { aiPaused: true, messagesPausedAt: true } });
+  if (!conversation || conversation.aiPaused || conversation.messagesPausedAt) return { started: false };
   const automation = await findMatching(business.id, [args.event], args.conversationId);
   if (!automation) return { started: false };
   const last = await lastCustomerText(args.conversationId);
@@ -318,6 +318,12 @@ async function resumePause(run: RunWithAutomation): Promise<void> {
   const checked = checkFlow(run.automation.definition);
   if (!run.stepId || !checked.ok) {
     await prisma.automationRun.update({ where: { id: run.id }, data: { status: "FAILED", lastError: "El flujo ya no es válido.", finishedAt: new Date() } });
+    return;
+  }
+  // The contact's messages were paused while the flow waited: it ends instead of sending later.
+  const target = await prisma.conversation.findUnique({ where: { id: run.conversationId }, select: { messagesPausedAt: true } });
+  if (!target || target.messagesPausedAt) {
+    await prisma.automationRun.updateMany({ where: { id: run.id, status: "WAITING_TIME" }, data: { status: "STOPPED", lastError: "Los mensajes de este contacto están pausados.", finishedAt: new Date() } });
     return;
   }
   if (!(await claim(run))) return;

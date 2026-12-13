@@ -133,7 +133,8 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
     where: {
       businessId_customerPhone: { businessId: business.id, customerPhone: message.from },
     },
-    update: { lastMessageAt: new Date() },
+    // A contact that was archived comes back to the CRM when it writes again (nothing was deleted). Its paused messages stay paused.
+    update: { lastMessageAt: new Date(), archivedAt: null },
     create: {
       businessId: business.id,
       customerPhone: message.from,
@@ -230,7 +231,8 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
           inboundImage = { mediaType: visionMime, data: bytes.toString("base64") };
         }
 
-        if (message.media.type === "audio") {
+        // A contact with paused messages costs nothing: no AI is paid to transcribe its voice notes.
+        if (message.media.type === "audio" && !conversation.messagesPausedAt) {
           inboundWasVoiceNote = true;
           // Meta never sends a caption for voice notes, so without this the
           // AI would see an empty message and have no idea what was said.
@@ -323,6 +325,9 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
   // before saving anything, so with the agent off, new messages never even
   // reached the CRM.)
   if (unreadable) return;
+
+  // "Pausar mensajes" (or archived): the chat is saved and notified, but no flow and no AI reply goes out.
+  if (conversation.messagesPausedAt) return;
 
   // Conversation flows (lib/automations): a flow waiting for this answer, or
   // one whose trigger this message matches, answers instead of the AI. Never

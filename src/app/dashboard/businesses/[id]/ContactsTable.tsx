@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { setConversationsArchived, setConversationsMessagesPaused } from "@/lib/actions";
 import { stageStyle } from "@/lib/crmStages";
 import { contactLabel, formatPhone } from "@/lib/contactDisplay";
 import { ContactAvatar } from "@/components/ContactAvatar";
@@ -29,12 +31,15 @@ export function ContactsTable({
   conversations,
   pipelines,
   currentPipelineId,
+  archivedView = false,
 }: {
   businessId: string;
   stages: CrmStage[];
   conversations: CrmConversation[];
   pipelines: PipelineOption[];
   currentPipelineId: string;
+  /** Showing the archived contacts: the bulk action is "Restaurar" instead of "Archivar". */
+  archivedView?: boolean;
 }) {
   const stageById = new Map(stages.map((s) => [s.id, s]));
   const formatTime = useListTimeFormatter();
@@ -44,6 +49,38 @@ export function ContactsTable({
   const visibleIds = conversations.map((c) => c.id);
   const selected = visibleIds.filter((id) => picked.has(id));
   const allSelected = visibleIds.length > 0 && selected.length === visibleIds.length;
+  const router = useRouter();
+  const [busy, startBusy] = useTransition();
+  const [note, setNote] = useState<string | null>(null);
+  const byId = new Map(conversations.map((c) => [c.id, c]));
+  const selectedPaused = selected.filter((id) => byId.get(id)?.messagesPaused).length;
+  // "Pausar" while some selected contact still gets messages; "Reanudar" when they are all paused already.
+  const resumeMode = selected.length > 0 && selectedPaused === selected.length;
+  const run = (job: () => Promise<{ changed: number }>, text: (n: number) => string) =>
+    startBusy(async () => {
+      try {
+        const { changed } = await job();
+        setNote(text(changed));
+        setPicked(new Set());
+        router.refresh();
+      } catch {
+        setNote("No se pudo. Intenta de nuevo.");
+      }
+    });
+  const pauseOrResume = () =>
+    run(
+      () => setConversationsMessagesPaused(businessId, selected, !resumeMode),
+      (n) => (resumeMode ? `${n} ${n === 1 ? "contacto vuelve" : "contactos vuelven"} a recibir mensajes.` : `${n} ${n === 1 ? "contacto en pausa" : "contactos en pausa"}: no recibirán mensajes automáticos.`),
+    );
+  const archiveOrRestore = () => {
+    if (!archivedView && !window.confirm(`¿Archivar ${selected.length} ${selected.length === 1 ? "contacto" : "contactos"}? Salen de esta vista y dejan de recibir mensajes. No se borra nada y los puedes restaurar.`)) return;
+    run(
+      () => setConversationsArchived(businessId, selected, !archivedView),
+      (n) => (archivedView ? `${n} restaurados. Siguen con los mensajes en pausa hasta que los reanudes.` : `${n} archivados. Puedes verlos y restaurarlos en «Ver archivados».`),
+    );
+  };
+  // Picks every contact of one stage in a single step (the rows on screen only).
+  const pickStage = (stageId: string) => setPicked(new Set(visibleIds.filter((id) => byId.get(id)?.stageId === stageId)));
   const toggle = (id: string) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -54,12 +91,46 @@ export function ContactsTable({
 
   return (
     <div className="space-y-2">
-      <div className="flex min-h-9 items-center justify-end gap-2">
+      <div className="flex min-h-9 flex-wrap items-center justify-end gap-2">
+        {note && selected.length === 0 && (
+          <span role="status" className="mr-auto rounded-full border border-border-strong bg-surface px-3 py-1 text-xs font-semibold text-ink">
+            {note}
+          </span>
+        )}
+        {selected.length === 0 && conversations.length > 0 && (
+          <select
+            aria-label="Seleccionar todos los contactos de una etapa"
+            value=""
+            onChange={(e) => e.target.value && pickStage(e.target.value)}
+            className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-ink-muted"
+          >
+            <option value="">Seleccionar una etapa…</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({conversations.filter((c) => c.stageId === s.id).length})
+              </option>
+            ))}
+          </select>
+        )}
+        <Link
+          href={`?tab=list&pipeline=${currentPipelineId}${archivedView ? "" : "&archivados=1"}`}
+          className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-ink-muted transition hover:text-ink"
+        >
+          {archivedView ? "Volver a los contactos" : "Ver archivados"}
+        </Link>
         {selected.length > 0 && (
           <div className="mr-auto flex items-center gap-2 rounded-full border border-border-strong bg-surface px-3 py-1 text-sm">
             <span className="font-semibold text-ink">
               {selected.length} {selected.length === 1 ? "seleccionado" : "seleccionados"}
             </span>
+            {!archivedView && (
+              <button type="button" onClick={pauseOrResume} disabled={busy} title="Pausar: no reciben IA, difusiones, seguimientos ni recordatorios. No se borra nada." className="rounded-full border border-border-strong px-3 py-1 text-xs font-semibold text-ink transition hover:bg-surface-2 disabled:opacity-60">
+                {resumeMode ? "Reanudar mensajes" : "Pausar mensajes"}
+              </button>
+            )}
+            <button type="button" onClick={archiveOrRestore} disabled={busy} title={archivedView ? "Volver a mostrarlos en el CRM" : "Quitarlos de la vista y pausar sus mensajes. No se borra nada."} className="rounded-full border border-border-strong px-3 py-1 text-xs font-semibold text-ink transition hover:bg-surface-2 disabled:opacity-60">
+              {archivedView ? "Restaurar" : "Archivar"}
+            </button>
             <StagePicker
               pipelines={pipelines}
               onPick={(stageId) => {
@@ -135,6 +206,7 @@ export function ContactsTable({
                           {contactLabel(c.customerName, c.customerPhone)}
                         </span>
                         {c.customerEmail && <span className="block truncate text-xs text-ink-faint">{c.customerEmail}</span>}
+                        {c.messagesPaused && <span className="mt-0.5 inline-block rounded border border-border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Mensajes en pausa</span>}
                       </span>
                     </Link>
                   </td>
@@ -173,7 +245,7 @@ export function ContactsTable({
             {conversations.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-sm text-ink-muted">
-                  No hay contactos con estos filtros.
+                  {archivedView ? "No hay contactos archivados." : "No hay contactos con estos filtros."}
                 </td>
               </tr>
             )}

@@ -1101,6 +1101,56 @@ export async function moveConversationsToStage(businessId: string, conversationI
   return { moved: toMove.length };
 }
 
+/** The contacts the bulk actions below may touch: this business's, and at most this many at once. */
+const BULK_LIMIT = 5000;
+
+/**
+ * "Pausar mensajes" / "Reanudar": nothing is sent to these contacts on its own while paused (no AI reply, broadcast,
+ * flow or reminder, so no WhatsApp or AI cost). Their chats and data stay exactly as they are.
+ */
+export async function setConversationsMessagesPaused(businessId: string, conversationIds: string[], paused: boolean): Promise<{ changed: number }> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+
+  const ids = Array.from(new Set(conversationIds)).slice(0, BULK_LIMIT);
+  if (ids.length === 0) return { changed: 0 };
+  const result = paused
+    ? await prisma.conversation.updateMany({ where: { id: { in: ids }, businessId, messagesPausedAt: null }, data: { messagesPausedAt: new Date() } })
+    : await prisma.conversation.updateMany({ where: { id: { in: ids }, businessId, messagesPausedAt: { not: null } }, data: { messagesPausedAt: null } });
+  if (paused) {
+    // Whatever a flow still had waiting for these contacts (a follow-up in two days) is cancelled too.
+    await prisma.automationRun.updateMany({
+      where: { businessId, conversationId: { in: ids }, status: { in: ["WAITING_TIME", "WAITING_REPLY", "RUNNING"] } },
+      data: { status: "STOPPED", lastError: "Los mensajes de este contacto se pausaron.", finishedAt: new Date() },
+    });
+  }
+  revalidateCrmPages(businessId);
+  return { changed: result.count };
+}
+
+/**
+ * "Archivar" / "Restaurar": an archived contact leaves the CRM views and its messages are paused, but nothing is
+ * deleted (chat, notes, sales and tags stay). Restoring brings it back; its messages stay paused until someone resumes them.
+ */
+export async function setConversationsArchived(businessId: string, conversationIds: string[], archived: boolean): Promise<{ changed: number }> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+
+  const ids = Array.from(new Set(conversationIds)).slice(0, BULK_LIMIT);
+  if (ids.length === 0) return { changed: 0 };
+  if (archived) {
+    await setConversationsMessagesPaused(businessId, ids, true);
+    const result = await prisma.conversation.updateMany({ where: { id: { in: ids }, businessId, archivedAt: null }, data: { archivedAt: new Date() } });
+    revalidateCrmPages(businessId);
+    return { changed: result.count };
+  }
+  const result = await prisma.conversation.updateMany({ where: { id: { in: ids }, businessId, archivedAt: { not: null } }, data: { archivedAt: null } });
+  revalidateCrmPages(businessId);
+  return { changed: result.count };
+}
+
 /** Updates the lead detail panel's freeform fields — each one is optional so a caller can patch just one. */
 export async function updateConversationDetails(
   businessId: string,

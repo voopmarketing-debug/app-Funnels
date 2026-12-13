@@ -29,6 +29,9 @@ export type CrmConversation = {
   appointmentAt?: string | null;
   // Who answers: paused = a person took over; needsHuman = something the AI couldn't read.
   aiPaused?: boolean;
+  // Messages paused ("Pausar mensajes") or the contact archived: nothing is sent to it on its own.
+  messagesPaused?: boolean;
+  archived?: boolean;
   needsHuman?: boolean;
 };
 

@@ -70,7 +70,7 @@ export async function runDayBeforeReminders(now: Date = new Date()): Promise<Day
 
   // Appointments set on a contact's CRM ficha (by the AI, the team or a booking page).
   const conversations = await prisma.conversation.findMany({
-    where: { appointmentAt: { gt: from, lte: to } },
+    where: { appointmentAt: { gt: from, lte: to }, messagesPausedAt: null },
     select: {
       id: true,
       businessId: true,

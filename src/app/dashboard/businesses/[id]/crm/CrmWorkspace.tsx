@@ -65,6 +65,7 @@ export function CrmWorkspace({
   templates,
   stageCounts,
   totalConversations,
+  archivedView = false,
   leading,
   trailing,
 }: {
@@ -77,6 +78,8 @@ export function CrmWorkspace({
   templates: { id: string; name: string; bodyText: string }[];
   stageCounts: Record<string, number>;
   totalConversations: number;
+  /** The Lista is showing the archived contacts (each one can be restored). */
+  archivedView?: boolean;
   /** The toolbar's left side (funnel, AI switch, views) and right side (new lead, actions), rendered by the server page. */
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -368,7 +371,7 @@ export function CrmWorkspace({
           <CrmBoard businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} fill />
         ) : (
           <div className="h-full overflow-auto px-3 pb-3 md:px-4">
-            <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} />
+            <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} archivedView={archivedView} />
           </div>
         )}
       </div>

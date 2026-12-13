@@ -52,6 +52,7 @@ export async function retryPendingReplies(options: { businessIds?: string[]; lim
     where: {
       ...(options.businessIds && { businessId: { in: options.businessIds } }),
       aiPaused: false,
+      messagesPausedAt: null,
       stage: { pipeline: { aiEnabled: true } },
       replyAttempts: { lt: MAX_REPLY_ATTEMPTS },
       lastMessageAt: { gte: new Date(now - WINDOW_MS) },

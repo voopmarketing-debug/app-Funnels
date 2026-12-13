@@ -6,7 +6,7 @@ export default async function CrmPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; conv?: string; pipeline?: string }>;
+  searchParams: Promise<{ tab?: string; conv?: string; pipeline?: string; archivados?: string }>;
 }) {
   const { id } = await params;
   const query = await searchParams;

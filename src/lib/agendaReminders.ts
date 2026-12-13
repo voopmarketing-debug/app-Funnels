@@ -87,7 +87,7 @@ export async function runAppointmentReminders(): Promise<ReminderRunResult> {
  */
 async function runConversationReminders(now: Date, cutoff: Date): Promise<{ checked: number; sent: number }> {
   const due = await prisma.conversation.findMany({
-    where: { appointmentAt: { gt: now, lte: cutoff } },
+    where: { appointmentAt: { gt: now, lte: cutoff }, messagesPausedAt: null },
     select: {
       id: true,
       businessId: true,
