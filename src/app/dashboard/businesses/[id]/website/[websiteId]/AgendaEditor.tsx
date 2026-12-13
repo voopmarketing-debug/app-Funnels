@@ -12,7 +12,7 @@ import { sanitizeHexColor, readableTextColor } from "@/lib/websiteTemplate";
 import { DomainSection } from "./WebsiteEditor";
 import { ClientDate } from "@/components/ClientDate";
 import { askConfirm } from "@/components/ConfirmHost";
-import { ChatIcon } from "./builderIcons";
+import { OpenChatButton } from "./OpenChatButton";
 import { ImagePicker } from "./ImagePicker";
 import { AgendaWeek, mondayOf, type WeekAppointment } from "./AgendaWeek";
 import { draftToParam } from "@/lib/agendaDraft";
@@ -23,11 +23,6 @@ import { FIELD_TYPES, FIELD_TYPE_LABELS, MAX_AGENDA_FIELDS, type AgendaField, ty
 /** `#RRGGBB` + a 2-digit hex alpha (e.g. "26" ≈ 15%) — used to tint the calendar with the clinic's own primary color without a CSS color-mix dependency. */
 function withAlpha(hex: string, alpha: string): string {
   return `${hex}${alpha}`;
-}
-
-function waLink(contact: string): string | null {
-  const digits = contact.replace(/[^0-9]/g, "");
-  return digits.length >= 8 ? `https://wa.me/${digits}` : null;
 }
 
 type Appointment = WeekAppointment;
@@ -232,6 +227,7 @@ export function AgendaEditor({
             accent={accent}
             weekStart={weekStart}
             onWeekChange={changeWeek}
+            businessId={businessId}
           />
         ) : (
                 <div className="grid md:grid-cols-[minmax(0,1fr)_260px]">
@@ -318,7 +314,7 @@ export function AgendaEditor({
             ) : (
               <div className="space-y-2">
                 {activeAppointments.map((a) => {
-                  const wa = waLink(a.contact);
+                  const hasPhone = a.contact.replace(/[^0-9]/g, "").length >= 8;
                   return (
                     <div key={a.id} className="rounded-md border border-border bg-background p-2.5">
                       <div className="flex items-start justify-between gap-2">
@@ -335,16 +331,13 @@ export function AgendaEditor({
                           {a.professional && <p className="truncate text-[13px] text-ink-faint">{a.professional.name}</p>}
                           {a.note && <p className="text-[12px] text-ink-muted">“{a.note}”</p>}
                         </div>
-                        {wa && (
-                          <a
-                            href={wa}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title="Escribir por WhatsApp"
+                        {hasPhone && (
+                          <OpenChatButton
+                            businessId={businessId}
+                            phone={a.contact}
+                            name={a.name}
                             className="flex-none rounded-full border border-border p-1.5 text-ink-muted transition hover:border-accent hover:text-accent"
-                          >
-                            <ChatIcon className="h-4 w-4" />
-                          </a>
+                          />
                         )}
                       </div>
                     </div>
@@ -553,7 +546,7 @@ export function AgendaEditor({
             <h2 className="text-sm font-semibold text-ink">Próximas citas</h2>
             <div className="max-h-64 space-y-2 overflow-y-auto">
               {upcomingAppointments.map((a) => {
-                const wa = waLink(a.contact);
+                const hasPhone = a.contact.replace(/[^0-9]/g, "").length >= 8;
                 return (
                   <div key={a.id} className="flex items-start justify-between gap-2 rounded-md border border-border bg-background p-3">
                     <div className="min-w-0">
@@ -565,16 +558,13 @@ export function AgendaEditor({
                       {a.service && <p className="truncate text-[13px] text-ink">{a.service}</p>}
                       {a.professional && <p className="truncate text-[13px] text-ink-faint">{a.professional.name}</p>}
                     </div>
-                    {wa && (
-                      <a
-                        href={wa}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Escribir por WhatsApp"
+                    {hasPhone && (
+                      <OpenChatButton
+                        businessId={businessId}
+                        phone={a.contact}
+                        name={a.name}
                         className="flex-none rounded-full border border-border p-1.5 text-ink-muted transition hover:border-accent hover:text-accent"
-                      >
-                        <ChatIcon className="h-4 w-4" />
-                      </a>
+                      />
                     )}
                   </div>
                 );

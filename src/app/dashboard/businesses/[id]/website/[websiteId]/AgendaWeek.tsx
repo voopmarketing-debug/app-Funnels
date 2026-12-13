@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatDateInZone, formatTimeInZone } from "@/lib/timezone";
 import { timeStrToMinutes, type Availability } from "@/lib/agendaAvailability";
-import { ChatIcon } from "./builderIcons";
+import { OpenChatButton } from "./OpenChatButton";
 
 export type WeekAppointment = {
   id: string;
@@ -75,11 +75,6 @@ function layoutDay(items: { a: WeekAppointment; start: number; end: number }[]):
   return placed;
 }
 
-function waLink(contact: string): string | null {
-  const digits = contact.replace(/[^0-9]/g, "");
-  return digits.length >= 8 ? `https://wa.me/${digits}` : null;
-}
-
 /**
  * The owner's weekly calendar: days across, hours down, each appointment a card in its professional's
  * color, a line for the current time and a filter by professional.
@@ -93,6 +88,7 @@ export function AgendaWeek({
   accent,
   weekStart,
   onWeekChange,
+  businessId,
 }: {
   appointments: WeekAppointment[];
   professionals: { id: string; name: string }[];
@@ -102,6 +98,7 @@ export function AgendaWeek({
   accent: string;
   weekStart: string;
   onWeekChange: (monday: string) => void;
+  businessId: string;
 }) {
   const [filter, setFilter] = useState<string>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -159,7 +156,7 @@ export function AgendaWeek({
   const total = [...inWeek.values()].reduce((n, l) => n + l.length, 0);
   const nowMin = now && todayStr && days.includes(todayStr) ? timeStrToMinutes(formatTimeInZone(now, timezone)) : null;
   const picked = selected ? appointments.find((a) => a.id === selected) ?? null : null;
-  const pickedWa = picked ? waLink(picked.contact) : null;
+  const pickedHasPhone = picked ? picked.contact.replace(/[^0-9]/g, "").length >= 8 : false;
 
   return (
     <div className="space-y-3 p-4">
@@ -209,10 +206,13 @@ export function AgendaWeek({
             ))}
           </div>
           <div className="flex flex-none items-center gap-2">
-            {pickedWa && (
-              <a href={pickedWa} target="_blank" rel="noopener noreferrer" title="Escribir por WhatsApp" className="rounded-full border border-border p-1.5 text-ink-muted transition hover:border-accent hover:text-accent">
-                <ChatIcon className="h-4 w-4" />
-              </a>
+            {picked && pickedHasPhone && (
+              <OpenChatButton
+                businessId={businessId}
+                phone={picked.contact}
+                name={picked.name}
+                className="rounded-full border border-border p-1.5 text-ink-muted transition hover:border-accent hover:text-accent"
+              />
             )}
             <button type="button" onClick={() => setSelected(null)} className="rounded-md border border-border px-2 py-1 text-xs text-ink-muted hover:text-ink">Cerrar</button>
           </div>
