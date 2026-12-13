@@ -147,15 +147,15 @@ export function TemplateManager({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full text-left text-sm lg:min-w-[46rem]">
             <thead>
-              <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                <th className="px-4 py-3">Nombre</th>
-                <th className="px-4 py-3">Estatus</th>
-                <th className="px-4 py-3">Categoría</th>
-                <th className="px-4 py-3">Idioma</th>
-                <th className="px-4 py-3">Texto</th>
-                <th className="w-12 px-2 py-3"></th>
+              <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-normal text-ink-muted lg:text-xs lg:tracking-wide">
+                <th className="px-2.5 py-3 lg:px-4">Nombre</th>
+                <th className="px-1.5 py-3 lg:px-4">Estatus</th>
+                <th className="px-1.5 py-3 lg:px-4">Categoría</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Idioma</th>
+                <th className="hidden px-4 py-3 lg:table-cell">Texto</th>
+                <th className="w-9 px-1 py-3 lg:w-12 lg:px-2"></th>
               </tr>
             </thead>
             <tbody>
@@ -168,16 +168,16 @@ export function TemplateManager({
                   }}
                   className="cursor-pointer border-b border-border/70 transition last:border-0 hover:bg-surface-2/60"
                 >
-                  <td className="max-w-[16rem] truncate px-4 py-3">
+                  <td className="max-w-[6.25rem] truncate px-2.5 py-3 text-[13px] lg:max-w-[16rem] lg:px-4 lg:text-sm">
                     <span className="fl-mono font-semibold text-accent">{t.name}</span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
+                  <td className="whitespace-nowrap px-1.5 py-3 lg:px-4">
+                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] lg:px-2 lg:text-xs font-semibold ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{CATEGORY_LABEL[t.category] ?? t.category}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{languageLabel(t.language)}</td>
-                  <td className="max-w-[22rem] truncate px-4 py-3 text-ink-muted">{t.bodyText.replace(/\s+/g, " ")}</td>
-                  <td className="px-2 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+                  <td className="whitespace-nowrap px-1.5 py-3 text-[13px] text-ink-muted lg:px-4 lg:text-sm">{CATEGORY_LABEL[t.category] ?? t.category}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-3 text-ink-muted lg:table-cell">{languageLabel(t.language)}</td>
+                  <td className="hidden max-w-[22rem] truncate px-4 py-3 text-ink-muted lg:table-cell">{t.bodyText.replace(/\s+/g, " ")}</td>
+                  <td className="px-1 py-3 text-right lg:px-2" onClick={(e) => e.stopPropagation()}>
                     <RowActions businessId={businessId} template={t} canDelete={canDelete} />
                   </td>
                 </tr>
