@@ -102,15 +102,15 @@ function Check({ done }: { done: boolean }) {
 function StepCard({ step, open, onToggle, title, summary, done, children }: { step: Step; open: boolean; onToggle: (s: Step) => void; title: string; summary: string; done: boolean; children: React.ReactNode }) {
   return (
     <section className={`rounded-xl border bg-surface transition ${open ? "border-accent/60" : "border-border"}`}>
-      <button type="button" onClick={() => onToggle(step)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-4 text-left">
+      <button type="button" onClick={() => onToggle(step)} aria-expanded={open} className="flex w-full items-center gap-2.5 px-3 py-3.5 text-left sm:gap-3 sm:px-4 sm:py-4">
         <Check done={done} />
-        <span className="w-28 flex-none text-sm font-bold text-ink">{title}</span>
+        <span className="w-24 flex-none text-sm font-bold text-ink sm:w-28">{title}</span>
         <span className={`min-w-0 flex-1 truncate text-sm ${done ? "text-ink-muted" : "text-ink-faint"}`}>{open ? "" : summary}</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`flex-none text-ink-faint transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
         </svg>
       </button>
-      {open && <div className="space-y-3 px-4 pb-4 pl-[3.25rem]">{children}</div>}
+      {open && <div className="min-w-0 space-y-3 px-3 pb-4 sm:px-4 sm:pl-[3.25rem]">{children}</div>}
     </section>
   );
 }
@@ -215,15 +215,15 @@ function BroadcastDialogContent({
           <input type="hidden" name="stageId" value={pipeline ? stageId : "all"} />
         </>
       )}
-      <header className="flex flex-none items-center gap-3 border-b border-border bg-surface px-4 py-3 sm:px-6">
-        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-ink">Difusión ({today})</h2>
-        <button type="button" onClick={onClose} className="rounded-md px-3 py-2 text-sm font-medium text-ink-muted transition hover:text-ink">
+      <header className="flex flex-none items-center gap-2 border-b border-border bg-surface px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        <h2 className="min-w-0 flex-1 truncate text-base font-bold text-ink sm:text-lg">Difusión <span className="hidden sm:inline">({today})</span></h2>
+        <button type="button" onClick={onClose} className="hidden rounded-md px-3 py-2 text-sm font-medium text-ink-muted transition hover:text-ink sm:block">
           Cancelar
         </button>
         <button
           type="submit"
           disabled={!canSend}
-          className="rounded-md bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+          className="flex-none whitespace-nowrap rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50 sm:px-5"
         >
           {isPending ? (when === "later" ? "Programando..." : "Enviando...") : when === "later" ? "Programar envío" : "Enviar ahora"}
         </button>
@@ -234,8 +234,8 @@ function BroadcastDialogContent({
         </button>
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-0 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_24rem] lg:overflow-hidden">
-        <div className="space-y-3 p-4 sm:p-6 lg:overflow-y-auto">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-0 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_24rem] lg:content-stretch lg:overflow-hidden">
+        <div className="min-w-0 space-y-3 p-3 sm:p-6 lg:overflow-y-auto">
           <div className="mx-auto w-full max-w-2xl space-y-3">
             <StepCard step="dest" open={open === "dest"} onToggle={setOpen} title="Destinatarios" summary={`${audienceName} · ${recipientCount}`} done={recipientCount > 0}>
               {audience ? (
@@ -244,7 +244,7 @@ function BroadcastDialogContent({
                 </div>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <label className="space-y-1">
+                  <label className="min-w-0 space-y-1">
                     <span className="text-xs text-ink-muted">Embudo</span>
                     <select
                       value={pipelineId}
@@ -262,7 +262,7 @@ function BroadcastDialogContent({
                       ))}
                     </select>
                   </label>
-                  <label className="space-y-1">
+                  <label className="min-w-0 space-y-1">
                     <span className="text-xs text-ink-muted">Etapa</span>
                     <select
                       value={pipeline ? stageId : "all"}
@@ -369,7 +369,7 @@ function BroadcastDialogContent({
           </div>
         </div>
 
-        <aside className="border-t border-border bg-surface-2/40 p-4 sm:p-6 lg:overflow-y-auto lg:border-l lg:border-t-0">
+        <aside className="min-w-0 border-t border-border bg-surface-2/40 p-4 sm:p-6 lg:overflow-y-auto lg:border-l lg:border-t-0">
           <h3 className="text-sm font-bold text-ink">Tu difusión</h3>
           <dl className="mt-2 space-y-0.5 text-sm text-ink-muted">
             <div className="flex justify-between gap-2">
