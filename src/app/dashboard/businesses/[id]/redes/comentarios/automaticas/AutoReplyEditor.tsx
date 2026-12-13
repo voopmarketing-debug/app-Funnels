@@ -63,9 +63,11 @@ const fieldBase =
 const field = `w-full ${fieldBase}`;
 
 function TargetThumb({ t, size }: { t: PostTarget; size: string }) {
-  return t.thumbnail ? (
+  // A picture link that no longer loads (Meta's expire) falls back to the network's letters instead of a broken image.
+  const [failed, setFailed] = useState(false);
+  return t.thumbnail && !failed ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={t.thumbnail} alt="" className={`${size} flex-none rounded-md object-cover`} loading="lazy" />
+    <img src={t.thumbnail} alt="" className={`${size} flex-none rounded-md object-cover`} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
   ) : (
     <span className={`${size} flex flex-none items-center justify-center rounded-md bg-surface-2 text-[10px] text-ink-faint`}>{t.network === "facebook" ? "FB" : "IG"}</span>
   );

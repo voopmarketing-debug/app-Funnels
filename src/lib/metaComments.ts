@@ -364,3 +364,31 @@ export async function recentPostsForRules(params: { pageId: string; igUserId: st
   ];
   return posts.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
+
+/**
+ * Fresh picture links for publications a rule already points to. Meta's image links are signed and
+ * expire after a few days, so the link saved when the rule was created stops loading; the post id never
+ * changes, so the picture is asked for again each time the rules are shown. A post that can't be read
+ * (deleted, no access) is simply left out and the screen falls back to the saved picture or the network's letters.
+ */
+export async function freshPostThumbnails(params: { targets: { id: string; network: CommentNetwork }[]; pageToken: string }): Promise<Map<string, string>> {
+  const unique = Array.from(new Map(params.targets.map((t) => [t.id, t])).values()).slice(0, 24);
+  const found = new Map<string, string>();
+  await Promise.all(
+    unique.map(async (t) => {
+      try {
+        let url: string | null;
+        if (t.network === "facebook") {
+          url = safeMediaUrl((await graph<{ full_picture?: string }>(t.id, { fields: "full_picture" }, params.pageToken)).full_picture);
+        } else {
+          const m = await graph<{ media_type?: string; media_url?: string; thumbnail_url?: string }>(t.id, { fields: "media_type,media_url,thumbnail_url" }, params.pageToken);
+          url = safeMediaUrl(m.media_type === "VIDEO" ? m.thumbnail_url : (m.media_url ?? m.thumbnail_url));
+        }
+        if (url) found.set(t.id, url);
+      } catch {
+        // Not readable right now: keep what is saved.
+      }
+    }),
+  );
+  return found;
+}

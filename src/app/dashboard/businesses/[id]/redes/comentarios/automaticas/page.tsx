@@ -6,6 +6,8 @@ import { after } from "next/server";
 import { nudgeCommentAutoReplies } from "@/lib/commentAutoReply";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { decryptSecret } from "@/lib/crypto";
+import { freshPostThumbnails } from "@/lib/metaComments";
 import { prisma } from "@/lib/prisma";
 import { RedesTabs } from "../../RedesTabs";
 import { shortDateTime } from "../../format";
@@ -28,7 +30,7 @@ export default async function AutoRepliesPage({ params, searchParams }: { params
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
     where: { userId_businessId: { userId: session.user.id, businessId: id } },
-    include: { business: { select: { name: true, socialConnection: { select: { fbPageId: true, igUserId: true, fbPageName: true } } } } },
+    include: { business: { select: { name: true, socialConnection: { select: { fbPageId: true, igUserId: true, fbPageName: true, pageAccessToken: true } } } } },
   });
   if (!membership) notFound();
   // Looking at the rules: also answer any new comment that is waiting.
@@ -42,6 +44,12 @@ export default async function AutoRepliesPage({ params, searchParams }: { params
     prisma.commentAutoReplyLog.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 15 }),
   ]);
   const ruleName = new Map(rules.map((r) => [r.id, r.name]));
+  // The pictures saved with each rule expire (Meta signs its links), so ask for current ones.
+  const savedTargets = rules.flatMap((r) => cleanPostTargets(r.postTargets));
+  const fresh =
+    savedTargets.length > 0 && connection?.pageAccessToken
+      ? await freshPostThumbnails({ targets: savedTargets, pageToken: decryptSecret(connection.pageAccessToken) }).catch(() => new Map<string, string>())
+      : new Map<string, string>();
   const views: RuleView[] = rules.map((r) => ({
     id: r.id,
     name: r.name,
@@ -50,7 +58,7 @@ export default async function AutoRepliesPage({ params, searchParams }: { params
     publicReplies: r.publicReplies,
     privateMessage: r.privateMessage,
     privateButtons: cleanPrivateButtons(r.privateButtons),
-    postTargets: cleanPostTargets(r.postTargets),
+    postTargets: cleanPostTargets(r.postTargets).map((t) => ({ ...t, thumbnail: fresh.get(t.id) ?? t.thumbnail })),
     enabled: r.enabled,
     replyCount: r.replyCount,
     lastTriggeredLabel: r.lastTriggeredAt ? shortDateTime(r.lastTriggeredAt.toISOString()) : null,
