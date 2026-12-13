@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { formatMoney } from "@/lib/currency";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { getConversationSales, registerSale } from "@/lib/saleActions";
@@ -117,7 +118,7 @@ export function SaleDialog({
     <dialog ref={dialogRef} onClose={onClose} className="fl-card-hero w-[calc(100%-2rem)] max-w-md p-0">
       <form onSubmit={submit} className="space-y-4 p-5">
         <div>
-          <h2 className="text-base font-semibold text-ink">💰 Registrar venta</h2>
+          <h2 className="text-base font-semibold text-ink"><IconText text="💰 Registrar venta" /></h2>
           <p className="mt-1 text-xs text-ink-muted">
             {reason ?? "Suma a tus KPIs de ventas: ingresos, ticket promedio y lo que generó tu agente de IA."}
           </p>
@@ -182,9 +183,13 @@ export function SaleDialog({
         </div>
         {selected?.stock != null && (
           <p className={`-mt-2 text-xs ${selected.stock < qty ? "font-medium text-[var(--status-warn)]" : "text-ink-faint"}`}>
-            {selected.stock < qty
-              ? `⚠ En tu inventario quedan ${selected.stock}. Puedes registrarla igual; el inventario quedará en 0.`
-              : `📦 Se descontarán ${qty} de tu inventario (quedan ${selected.stock}).`}
+            <IconText
+              text={
+                selected.stock < qty
+                  ? `⚠ En tu inventario quedan ${selected.stock}. Puedes registrarla igual; el inventario quedará en 0.`
+                  : `📦 Se descontarán ${qty} de tu inventario (quedan ${selected.stock}).`
+              }
+            />
           </p>
         )}
 
@@ -199,7 +204,7 @@ export function SaleDialog({
           />
         </label>
 
-        {error && <p className="text-sm font-medium text-error">⚠ {error}</p>}
+        {error && <p className="text-sm font-medium text-error"><IconText text={`⚠ ${error}`} /></p>}
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-md px-3 py-2 text-sm text-ink-muted hover:text-ink">
@@ -224,7 +229,7 @@ export function SaleButton({ businessId, conversationId, className }: { business
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={className}>
-        💰 Venta
+        <IconText text="💰 Venta" />
       </button>
       <SaleDialog businessId={businessId} conversationId={conversationId} open={open} onClose={() => setOpen(false)} />
     </>

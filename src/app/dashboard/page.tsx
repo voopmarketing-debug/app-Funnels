@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -88,7 +89,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
           <p className="text-sm text-ink-muted">{formatDay(now)}</p>
           <h1 className="text-2xl font-bold text-ink md:text-3xl">
             {greeting(now)}
-            {firstName ? `, ${firstName}` : ""} 👋
+            {firstName ? `, ${firstName}` : ""} <IconText text="👋" />
           </h1>
         </div>
         {memberships.length > 1 && current && (
@@ -246,7 +247,7 @@ async function BusinessOverview({ businessId, role, now }: { businessId: string;
         <section className="fl-card space-y-4 p-4 md:p-5 lg:col-span-2">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-ink">{progress === 100 ? "¡Tu agente está listo! 🎉" : "Primeros pasos"}</h2>
+              <h2 className="text-base font-semibold text-ink"><IconText text={`${progress === 100 ? "¡Tu agente está listo! 🎉" : "Primeros pasos"}`} /></h2>
               <p className="text-xs text-ink-muted">
                 {progress === 100 ? "Completaste toda la configuración." : `${doneCount} de ${steps.length} completados — termina para vender más.`}
               </p>
@@ -529,7 +530,7 @@ function HelpCard({ icon, title, body, cta, href }: { icon: string; title: strin
   return (
     <div className="fl-card flex gap-4 p-4">
       <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-accent/15 text-lg" aria-hidden="true">
-        {icon}
+        <IconText text={icon} />
       </span>
       <div className="space-y-1">
         <h3 className="text-sm font-semibold text-ink">{title}</h3>

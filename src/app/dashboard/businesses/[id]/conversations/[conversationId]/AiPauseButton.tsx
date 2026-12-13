@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { dismissNeedsHuman, toggleConversationAiPaused } from "@/lib/actions";
@@ -45,7 +46,7 @@ export function AiPauseButton({
         title="La IA responde sola en este chat"
         className="fl-seg-item whitespace-nowrap px-3 py-1.5 text-[13px]"
       >
-        <span aria-hidden="true">🤖</span> {compact ? "IA" : "Responde la IA"}
+        <span aria-hidden="true"><IconText text="🤖" /></span> {compact ? "IA" : "Responde la IA"}
       </button>
       <button
         type="button"
@@ -55,7 +56,7 @@ export function AiPauseButton({
         title="La IA no responde en este chat: lo atiende una persona"
         className="fl-seg-item whitespace-nowrap px-3 py-1.5 text-[13px]"
       >
-        <span aria-hidden="true">🙋</span> {compact ? "Tú" : "Respondo yo"}
+        <span aria-hidden="true"><IconText text="🙋" /></span> {compact ? "Tú" : "Respondo yo"}
       </button>
     </div>
   );
@@ -88,7 +89,7 @@ export function HumanAttentionBanner({
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#fab219]/40 bg-[#fab219]/10 px-3 py-2.5 md:px-4">
         <p className="min-w-[12rem] flex-1 text-sm text-ink">
-          <span className="font-semibold">🙋 Este chat te necesita.</span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
+          <span className="font-semibold"><IconText text="🙋 Este chat te necesita." /></span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
           de «ver una vez»), así que no respondió. Míralo en el celular.
         </p>
         <div className="flex flex-none gap-2">
@@ -122,12 +123,12 @@ export function HumanAttentionBanner({
       onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, false))}
       className="flex-none rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent disabled:opacity-60"
     >
-      🤖 Que responda la IA
+      <IconText text="🤖 Que responda la IA" />
     </button>
   );
   const note = (
     <>
-      <span className="font-semibold text-ink">🙋 Tú atiendes este chat.</span> La IA no responde a este contacto hasta que la vuelvas a activar.
+      <span className="font-semibold text-ink"><IconText text="🙋 Tú atiendes este chat." /></span> La IA no responde a este contacto hasta que la vuelvas a activar.
     </>
   );
 
@@ -136,7 +137,7 @@ export function HumanAttentionBanner({
       {/* Phone: one folded line that opens with a tap, so the chat keeps its room. */}
       <details className="group border-b border-border bg-surface-2/70 px-3 py-2 md:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
-          <span>🙋 Tú atiendes este chat</span>
+          <span><IconText text="🙋 Tú atiendes este chat" /></span>
           <span aria-hidden="true" className="text-ink-muted transition group-open:rotate-180">▾</span>
         </summary>
         <div className="mt-2 space-y-2">

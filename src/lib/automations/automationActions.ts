@@ -370,7 +370,7 @@ export async function fillFlowWithBusinessData(businessId: string, rawFlow: unkn
   const allowed = await guard(businessId, { active: true });
   if (!allowed.ok) return allowed;
   const checked = checkFlow(rawFlow);
-  if (!checked.ok) return { ok: false, error: "Completa los pasos marcados con ⚠ y vuelve a intentarlo." };
+  if (!checked.ok) return { ok: false, error: "Completa los pasos marcados con el triángulo de aviso y vuelve a intentarlo." };
   if (!hasHoles(checked.flow)) return { ok: false, error: "Este flujo ya no tiene textos «(escribe aquí …)» por llenar." };
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { planTier: true } });
   if (!(await isAgencyAdmin(allowed.userId)) && (await assistantBudgetState(businessId, business.planTier)).exceeded) return { ok: false, error: ASSISTANT_BUDGET_MESSAGE };

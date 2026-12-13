@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { startTransition, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { upload } from "@vercel/blob/client";
 import { sendManualMessage, sendTemplateMessage } from "@/lib/actions";
@@ -505,9 +506,9 @@ export function ManualMessageForm({
         </div>
       )}
       {localError ? (
-        <p className="mt-1.5 px-1 text-xs font-medium text-error">⚠ {localError}</p>
+        <p className="mt-1.5 px-1 text-xs font-medium text-error"><IconText text={`⚠ ${localError}`} /></p>
       ) : state.error ? (
-        <p className="mt-1.5 px-1 text-xs font-medium text-error">⚠ No se pudo enviar: {state.error}</p>
+        <p className="mt-1.5 px-1 text-xs font-medium text-error"><IconText text={`⚠ No se pudo enviar: ${state.error}`} /></p>
       ) : isUploading ? null : pendingFileName ? (
         <p className="fl-mono mt-1.5 px-1 text-[12px] text-ink-faint">Adjunto: {pendingFileName}</p>
       ) : null}

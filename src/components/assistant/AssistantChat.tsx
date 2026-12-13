@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -266,7 +267,7 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
       {action.status === "pending" || action.status === "applying" ? (
         <div className="space-y-2">
           {action.result && <p className="text-xs text-error">{action.result}</p>}
-          {confirming && preview.danger && <p className="text-xs font-semibold text-[var(--status-warn)]">⚠️ {preview.danger} ¿Seguro?</p>}
+          {confirming && preview.danger && <p className="text-xs font-semibold text-[var(--status-warn)]"><IconText text={`⚠️ ${preview.danger} ¿Seguro?`} /></p>}
           <div className="flex gap-2">
             <button
               type="button"
@@ -330,14 +331,14 @@ function Item({ item }: { item: ChatItem }) {
         <Markdown text={item.text} />
       </div>
     );
-  if (item.type === "step") return <p className="text-xs text-ink-faint">🔎 {item.label}</p>;
+  if (item.type === "step") return <p className="text-xs text-ink-faint"><IconText text={`🔎 ${item.label}`} /></p>;
   return <ActionCard action={item.action} />;
 }
 
 type Ctx = { isAgency: boolean; businesses: { id: string; name: string }[] };
 
 function ScopeIcon({ agency }: { agency: boolean }) {
-  return <span aria-hidden="true">{agency ? "🏢" : "🤖"}</span>;
+  return <span aria-hidden="true"><IconText text={`${agency ? "🏢" : "🤖"}`} /></span>;
 }
 
 export function AssistantChat() {

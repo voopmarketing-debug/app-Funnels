@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { createMessageTemplate } from "@/lib/actions";
 import { MAX_BUTTON_TEXT, MAX_PHONE_BUTTONS, MAX_QUICK_REPLY_BUTTONS, MAX_URL_BUTTONS, normalizeButtons, type TemplateButton } from "@/lib/templateButtons";
@@ -90,7 +91,7 @@ export function TemplateMessagePreview({ headerImageUrl, bodyText, buttons, stic
             <div className="border-t border-white/15">
               {cta.map((b, i) => (
                 <div key={i} className={`px-2 py-2 text-center text-[13px] font-medium ${i > 0 ? "border-t border-white/15" : ""}`} style={{ color: "#53bdeb" }}>
-                  {b.type === "PHONE_NUMBER" ? "📞" : "🔗"} {b.text}
+                  <IconText text={b.type === "PHONE_NUMBER" ? "📞" : "🔗"} /> {b.text}
                 </div>
               ))}
             </div>
@@ -444,7 +445,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
               </div>
             ) : (
               <label htmlFor="headerImage" className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-border px-4 py-5 text-sm text-ink-muted transition hover:border-accent hover:text-ink">
-                📷 Elegir una imagen
+                <IconText text="📷 Elegir una imagen" />
               </label>
             )}
             <input
@@ -477,7 +478,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
                   <li key={b.key} className="space-y-2 rounded-xl border border-border p-3">
                     <div className="flex items-center gap-2">
                       <span className="flex h-7 w-7 flex-none items-center justify-center rounded-md bg-accent/15 text-sm text-accent" aria-hidden="true">
-                        {kind.icon}
+                        <IconText text={kind.icon} />
                       </span>
                       <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
                         Botón {i + 1}: {kind.title}
@@ -531,7 +532,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
                     title={full ? `Ya usaste los ${k.max} permitidos.` : k.help}
                     className="rounded-lg border border-border-strong px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-border-strong disabled:hover:text-ink"
                   >
-                    <span aria-hidden="true">{k.icon}</span> + {k.add} <span className="ml-1 text-xs font-medium text-ink-faint">{used}/{k.max}</span>
+                    <span aria-hidden="true"><IconText text={k.icon} /></span> + {k.add} <span className="ml-1 text-xs font-medium text-ink-faint">{used}/{k.max}</span>
                   </button>
                 );
               })}

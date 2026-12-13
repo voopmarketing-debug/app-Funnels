@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -249,9 +250,13 @@ export default async function BusinessPage({
             purchase.status === "ACTIVE" ? "border-accent/50 bg-accent/10 text-ink" : "border-border bg-surface text-ink-muted"
           }`}
         >
-          {purchase.status === "ACTIVE"
-            ? `✅ ¡Listo! Tu paquete ${findPack(purchase.packKey)?.title ?? ""} ya está activo y sumado a tu plan.`
-            : "⏳ Estamos confirmando tu pago con Mercado Pago. En cuanto se apruebe, el paquete se activa solo y te avisamos en la campana (recarga en un minuto)."}
+          <IconText
+            text={
+              purchase.status === "ACTIVE"
+                ? `✅ ¡Listo! Tu paquete ${findPack(purchase.packKey)?.title ?? ""} ya está activo y sumado a tu plan.`
+                : "⏳ Estamos confirmando tu pago con Mercado Pago. En cuanto se apruebe, el paquete se activa solo y te avisamos en la campana (recarga en un minuto)."
+            }
+          />
         </div>
       )}
 

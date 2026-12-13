@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
@@ -121,7 +122,7 @@ export function ProductManager({ businessId, products, maxProducts }: { business
               onClick={() => setFilter(key)}
               className="fl-seg-item text-sm"
             >
-              {label} <span className="fl-mono text-xs tabular-nums opacity-70">{count}</span>
+              <IconText text={label} /> <span className="fl-mono text-xs tabular-nums opacity-70">{count}</span>
             </button>
           ))}
         </div>
@@ -129,7 +130,7 @@ export function ProductManager({ businessId, products, maxProducts }: { business
 
       {products.length === 0 ? (
         <div className="fl-card flex flex-col items-center gap-3 p-10 text-center">
-          <p className="text-4xl">🛍️</p>
+          <p className="text-4xl"><IconText text="🛍️" /></p>
           <p className="text-base font-semibold">Todavía no tienes nada en tu catálogo</p>
           <p className="max-w-md text-sm text-ink-muted">
             Agrega lo que vendes —productos o servicios— con foto y precio. Tu agente de IA los ofrece por WhatsApp y la IA puede crearte una
@@ -152,7 +153,7 @@ export function ProductManager({ businessId, products, maxProducts }: { business
                 )}
                 <span className="absolute bottom-2 left-2 flex gap-1">
                   <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-semibold text-ink shadow-sm">
-                    {p.kind === "SERVICE" ? "🗓️ Servicio" : "🛍️ Producto"}
+                    <IconText text={p.kind === "SERVICE" ? "🗓️ Servicio" : "🛍️ Producto"} />
                   </span>
                 </span>
                 {p.badge && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-background">{p.badge}</span>}
@@ -439,7 +440,7 @@ function ProductForm({
                   }`}
                 >
                   <span className="text-2xl leading-none" aria-hidden="true">
-                    {KIND_COPY[k].icon}
+                    <IconText text={KIND_COPY[k].icon} />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-ink">{KIND_COPY[k].title}</span>
@@ -468,7 +469,7 @@ function ProductForm({
               ) : (
                 <>
                   <span className="text-xl" aria-hidden="true">
-                    📷
+                    <IconText text="📷" />
                   </span>
                   Agregar foto
                 </>
@@ -595,9 +596,11 @@ function ProductForm({
             </div>
           </div>
           <p className={`text-[11px] ${discountTooHigh ? "text-[var(--status-warn)]" : "text-ink-faint"}`}>
-            {discountTooHigh
-              ? "⚠ El precio antes debe ser mayor que el precio de venta para mostrarse tachado."
-              : "Escribe solo el número, sin centavos: los puntos de miles se ponen solos. Déjalo vacío si el precio es a convenir."}
+            {discountTooHigh ? (
+              <IconText text="⚠ El precio antes debe ser mayor que el precio de venta para mostrarse tachado." />
+            ) : (
+              "Escribe solo el número, sin centavos: los puntos de miles se ponen solos. Déjalo vacío si el precio es a convenir."
+            )}
           </p>
         </section>
 
@@ -605,7 +608,7 @@ function ProductForm({
           <section className="space-y-3 rounded-xl border border-border p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" checked={trackStock} onChange={(e) => setTrackStock(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
-              📦 Controlar inventario de este producto
+              <IconText text="📦 Controlar inventario de este producto" />
             </label>
             {trackStock ? (
               <>
@@ -630,7 +633,7 @@ function ProductForm({
       </div>
 
       <div className="space-y-2 border-t border-border px-5 py-4">
-        {error && <p className="text-sm text-error">⚠ {error}</p>}
+        {error && <p className="text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onCancel} className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium">
             Cancelar

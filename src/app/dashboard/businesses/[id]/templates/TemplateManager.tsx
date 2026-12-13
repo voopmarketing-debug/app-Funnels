@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { deleteMessageTemplate, refreshTemplateStatus, resubmitMessageTemplate } from "@/lib/actions";
 import { lintTemplate } from "@/lib/templateLint";
@@ -364,7 +365,7 @@ function ResubmitForm({ businessId, template, onDone }: { businessId: string; te
           ))}
           {lint.warnings.map((m, i) => (
             <li key={`w${i}`} className="text-ink-muted">
-              ⚠ {m}
+              <IconText text={`⚠ ${m}`} />
             </li>
           ))}
         </ul>

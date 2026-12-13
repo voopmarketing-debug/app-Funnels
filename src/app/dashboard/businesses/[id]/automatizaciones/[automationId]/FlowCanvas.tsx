@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Flow, Step, StepType } from "@/lib/automations/flow";
 import { buildTree, stepTitle, TERMINAL_TYPES, type TreeNode } from "@/lib/automations/flowEdit";
@@ -169,7 +170,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
             {isStart && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Primer paso</span>}
           </span>
           <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-ink-muted [overflow-wrap:anywhere]">{summary(step)}</span>
-          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#b97d00]">⚠ {problems[0]}</span>}
+          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#b97d00]"><IconText text={`⚠ ${problems[0]}`} /></span>}
         </button>
         <button type="button" onClick={() => h.onToggle(step.id)} aria-label={open ? "Cerrar" : "Editar este paso"} className="flex-none rounded-lg p-1.5 text-ink-muted transition hover:bg-surface-2 hover:text-ink">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className={`transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
@@ -182,7 +183,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
           {problems.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-xs text-ink">
               {problems.map((p, i) => (
-                <li key={i}>⚠ {p}</li>
+                <li key={i}><IconText text={`⚠ ${p}`} /></li>
               ))}
             </ul>
           )}

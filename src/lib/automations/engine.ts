@@ -408,7 +408,7 @@ export async function startTestRun(args: { businessId: string; automationId: str
   });
 
   const launched = await launch(automation, business, conversation.id, "Hola");
-  if (!launched) return { ok: false, error: "El flujo está incompleto: revisa los pasos marcados con ⚠." };
+  if (!launched) return { ok: false, error: "El flujo está incompleto: revisa los pasos marcados con el triángulo de aviso." };
   if (launched.outcome.status === "FAILED") {
     const error = launched.outcome.error;
     if (error.includes("24 horas") || error === WINDOW_CLOSED_ERROR) {

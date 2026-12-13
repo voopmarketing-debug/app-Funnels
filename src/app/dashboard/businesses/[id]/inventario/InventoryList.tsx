@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -193,7 +194,7 @@ function StockRow({ businessId, row }: { businessId: string; row: InventoryRow }
           No controlar
         </button>
       </div>
-      {error && <p className="text-sm text-error">⚠ {error}</p>}
+      {error && <p className="text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
     </li>
   );
 }
@@ -254,10 +255,10 @@ function UntrackedRow({ businessId, row }: { businessId: string; row: InventoryR
           onClick={() => setOpen(true)}
           className="h-9 rounded-md border border-border-strong px-3 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
         >
-          📦 Controlar inventario
+          <IconText text="📦 Controlar inventario" />
         </button>
       )}
-      {error && <p className="w-full text-sm text-error">⚠ {error}</p>}
+      {error && <p className="w-full text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
     </li>
   );
 }
@@ -270,7 +271,7 @@ export function InventoryList({ businessId, rows }: { businessId: string; rows: 
     return (
       <div className="fl-card flex flex-col items-center gap-3 p-10 text-center">
         <p className="text-4xl" aria-hidden="true">
-          📦
+          <IconText text="📦" />
         </p>
         <p className="text-base font-semibold">Primero agrega tus productos</p>
         <p className="max-w-md text-sm text-ink-muted">El inventario se lleva por producto de tu catálogo.</p>

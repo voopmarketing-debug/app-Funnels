@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -86,7 +87,7 @@ function MessageBubble({ m }: { m: InboxMessage }) {
             <audio key={i} src={a.url} controls className="max-w-full" />
           ) : (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="block text-accent underline">
-              📎 {a.name ?? "Archivo adjunto"}
+              <IconText text={`📎 ${a.name ?? "Archivo adjunto"}`} />
             </a>
           ),
         )}

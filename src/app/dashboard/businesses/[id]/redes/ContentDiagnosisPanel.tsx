@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { generateContentDiagnosis } from "@/lib/socialActions";
 import type { AdIdea, AdsDiagnosis, ContentDiagnosis, ContentIdea } from "@/lib/contentDiagnosis";
@@ -111,7 +112,7 @@ function AdsDiagnosisView({ a, generatedAt }: { a: AdsDiagnosis; generatedAt: st
           </div>
         )}
         <div className="flex gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
-          <span className="mt-0.5 text-lg" aria-hidden="true">💰</span>
+          <span className="mt-0.5 text-lg" aria-hidden="true"><IconText text="💰" /></span>
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Dónde poner tu dinero</p>
             <p className="mt-0.5 text-[15px] leading-relaxed text-ink">{a.presupuesto}</p>
@@ -250,7 +251,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
               ["💡", "Ideas listas para copiar"],
             ].map(([icon, text]) => (
               <span key={text} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2/60 px-3 py-1 text-xs font-semibold text-ink">
-                <span aria-hidden="true">{icon}</span>
+                <span aria-hidden="true"><IconText text={icon} /></span>
                 {text}
               </span>
             ))}
@@ -266,7 +267,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
               ] as const
             ).map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className="fl-seg-item px-4">
-                {label}
+                <IconText text={label} />
               </button>
             ))}
           </div>
@@ -300,7 +301,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
                 </div>
               )}
               <div className="flex gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
-                <span className="mt-0.5 text-lg" aria-hidden="true">🕒</span>
+                <span className="mt-0.5 text-lg" aria-hidden="true"><IconText text="🕒" /></span>
                 <div className="min-w-0">
                   <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Cuándo publicar</p>
                   <p className="mt-0.5 text-[15px] leading-relaxed text-ink">{d.cuandoPublicar}</p>

@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -77,7 +78,7 @@ export default async function AnunciosPage({
           <div className="flex flex-wrap items-center gap-3">
             <DateRangePicker value={range} today={today} label="Fechas de anuncios" />
             {connection?.adAccountName && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-ink">📣 {connection.adAccountName}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-ink"><IconText text={`📣 ${connection.adAccountName}`} /></span>
             )}
           </div>
         )}

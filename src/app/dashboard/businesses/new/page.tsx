@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { INDUSTRY_OPTIONS } from "@/lib/agentOptions";
@@ -15,7 +16,7 @@ export default async function NewBusinessPage() {
       <div className="mx-auto max-w-md">
         <div className="fl-card-hero space-y-4 p-6 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 text-2xl">
-            🔒
+            <IconText text="🔒" />
           </div>
           <div className="space-y-1">
             <h1 className="text-lg font-bold">Llegaste al límite de tu plan</h1>

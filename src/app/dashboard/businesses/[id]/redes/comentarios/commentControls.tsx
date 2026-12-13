@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { actOnSocialComment, setSocialCommentDone } from "@/lib/socialActions";
@@ -66,7 +67,7 @@ export function CommentActions({
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
         <button type="button" disabled={pending} onClick={() => setMode(mode === "reply" ? null : "reply")} className={`${chip} ${mode === "reply" ? on : idle}`}>
-          💬 Responder
+          <IconText text="💬 Responder" />
         </button>
         <button
           type="button"
@@ -75,7 +76,7 @@ export function CommentActions({
           onClick={() => setMode(mode === "private" ? null : "private")}
           className={`${chip} ${mode === "private" ? on : idle}`}
         >
-          ✉️ Mensaje privado
+          <IconText text="✉️ Mensaje privado" />
         </button>
         <button
           type="button"
@@ -84,7 +85,7 @@ export function CommentActions({
           onClick={() => run(() => actOnSocialComment(businessId, comment, { kind: "hide", hidden: !hidden }))}
           className={`${chip} ${idle}`}
         >
-          {hidden ? "👁 Mostrar" : "🙈 Ocultar"}
+          <IconText text={hidden ? "👁 Mostrar" : "🙈 Ocultar"} />
         </button>
         <button
           type="button"

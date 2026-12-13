@@ -1,12 +1,14 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { stageStyle } from "@/lib/crmStages";
 import { contactLabel } from "@/lib/contactDisplay";
 import { ContactAvatar } from "@/components/ContactAvatar";
 import type { CrmStage, CrmConversation } from "../CrmBoard";
-import { previewText, useListTimeFormatter } from "./crmDisplay";
+import { previewIcon, previewText, useListTimeFormatter } from "./crmDisplay";
+import { Icon } from "@/components/Icon";
 
 type Filter = "all" | "unread" | "pending" | "human";
 
@@ -88,7 +90,7 @@ export function ConversationList({
                 aria-pressed={active}
                 className="fl-chip flex flex-none items-center gap-1 whitespace-nowrap rounded-full px-3 py-2 text-xs font-medium sm:py-1"
               >
-                {f.label}
+                <IconText text={f.label} />
                 {f.id !== "all" && counts[f.id] > 0 && (
                   <span className={`fl-mono text-[12px] ${active ? "text-accent" : "text-ink-faint"}`}>{counts[f.id]}</span>
                 )}
@@ -132,6 +134,7 @@ export function ConversationList({
                 </div>
                 <div className="mt-0.5 flex items-center gap-2">
                   <p className={`line-clamp-1 min-w-0 flex-1 break-all text-xs ${isUnread ? "text-ink" : "text-ink-muted"}`}>
+                    {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
                     {preview || "Sin mensajes"}
                   </p>
                   {isUnread && (
@@ -153,14 +156,14 @@ export function ConversationList({
                         title="Llegó algo que la IA no puede leer: revísalo tú"
                         className="ml-auto flex-none rounded-full bg-[#fab219]/20 px-1.5 py-px text-[11px] font-semibold text-[var(--status-warn)]"
                       >
-                        🙋 Revisar
+                        <IconText text="🙋 Revisar" />
                       </span>
                     ) : c.aiPaused ? (
                       <span
                         title="La IA está pausada en este chat: lo atiende una persona"
                         className="ml-auto flex-none rounded-full border border-border px-1.5 py-px text-[11px] font-semibold text-ink-muted"
                       >
-                        🙋 Humano
+                        <IconText text="🙋 Humano" />
                       </span>
                     ) : null}
                   </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { cancelMySubscription } from "@/lib/subscriptionActions";
 
@@ -41,7 +42,7 @@ export function SubscriptionCard({
     <section className="fl-card space-y-3 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="font-semibold text-ink">💳 Mi suscripción</h2>
+          <h2 className="font-semibold text-ink"><IconText text="💳 Mi suscripción" /></h2>
           <p className="text-xs text-ink-muted">Plan {planLabel} · cobro mensual con Mercado Pago</p>
         </div>
         <span
@@ -100,7 +101,7 @@ export function SubscriptionCard({
             Cancelar suscripción
           </button>
         ))}
-      {error && <p className="text-sm text-error">⚠ {error}</p>}
+      {error && <p className="text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
     </section>
   );
 }

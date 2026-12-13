@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useEffect } from "react";
 
 // After we publish an update, a page that was already open still points to the
@@ -32,7 +33,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6">
       <div className="fl-card-hero w-full max-w-md space-y-4 p-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/15 text-2xl">{stale ? "🔄" : "⚠️"}</div>
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error/15 text-2xl"><IconText text={`${stale ? "🔄" : "⚠️"}`} /></div>
         <div className="space-y-1">
           <h1 className="text-lg font-bold">{stale ? "Actualizamos la plataforma" : "Algo salió mal"}</h1>
           <p className="text-sm text-ink-muted">

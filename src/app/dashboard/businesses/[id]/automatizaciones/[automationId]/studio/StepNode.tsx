@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import type { Step } from "@/lib/automations/flow";
 import { actionSummary, slotsOf } from "@/lib/automations/flowEdit";
@@ -101,7 +102,7 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
         )}
         {issues.length > 0 && (
           <span title={issues.join("\n")} className="flex-none rounded-full bg-[#fab219]/20 px-1.5 text-xs font-bold text-[#b97800]" aria-label="Este paso necesita que lo completes">
-            ⚠
+            <IconText text="⚠" />
           </span>
         )}
       </div>

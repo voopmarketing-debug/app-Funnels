@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText, hasIconEmoji } from "@/components/Icon";
 import { PopoverX } from "@/components/PopoverX";
 import { PushToggleRow } from "./PushNotifications";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -90,7 +91,7 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
                 >
                   <span className="flex items-start gap-3">
                     <span aria-hidden="true" className={`flex h-10 w-10 flex-none items-center justify-center rounded-full text-xl ${v.badge}`}>
-                      {v.icon}
+                      <IconText text={hasIconEmoji(v.icon) ? v.icon : "🔔"} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">

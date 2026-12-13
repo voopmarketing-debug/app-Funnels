@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import "@xyflow/react/dist/style.css";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
@@ -326,7 +327,7 @@ function Canvas({ flow, triggerSummaries, issues, selectedId, readOnly, data, ca
           {!readOnly && (
             <>
               <button type="button" className={tool} onClick={arrange} title="Ordena las tarjetas de izquierda a derecha">
-                ✨<span className="ml-1 hidden sm:inline">Ordenar</span>
+                <IconText text="✨" /><span className="ml-1 hidden sm:inline">Ordenar</span>
               </button>
               <button
                 type="button"

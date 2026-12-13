@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth, signOut } from "@/auth";
@@ -104,8 +105,8 @@ export default async function ActivarPage({ searchParams }: { searchParams: Prom
         <TrialForm supportLink={SUPPORT_WHATSAPP_LINK} />
 
         <ul className="space-y-1.5 text-xs text-ink-muted">
-          <li>🔒 Pago seguro con Mercado Pago. Nosotros nunca vemos tu tarjeta.</li>
-          <li>✅ Al terminar vuelves aquí y entras directo a tu panel con el correo y la contraseña que creaste.</li>
+          <li><IconText text="🔒 Pago seguro con Mercado Pago. Nosotros nunca vemos tu tarjeta." /></li>
+          <li><IconText text="✅ Al terminar vuelves aquí y entras directo a tu panel con el correo y la contraseña que creaste." /></li>
           <li>
             ¿Necesitas el plan Pro?{" "}
             <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">

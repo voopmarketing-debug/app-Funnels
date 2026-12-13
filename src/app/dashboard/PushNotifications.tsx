@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -116,7 +117,7 @@ export function PushToggleRow() {
     <div className="space-y-1.5 border-t border-border px-3 py-2.5 text-xs">
       {state === "on" && (
         <div className="flex items-center justify-between gap-2">
-          <span className="text-ink">🔔 Avisos en este dispositivo: activados</span>
+          <span className="text-ink"><IconText text="🔔 Avisos en este dispositivo: activados" /></span>
           <span className="flex gap-2">
             <button type="button" onClick={test} className="font-semibold text-accent hover:underline">
               Probar
@@ -134,11 +135,11 @@ export function PushToggleRow() {
           disabled={busy}
           className="w-full rounded-md bg-accent px-3 py-1.5 font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
         >
-          {busy ? "Activando…" : "🔔 Avisarme cuando me escriban"}
+          {busy ? "Activando…" : <IconText text="🔔 Avisarme cuando me escriban" />}
         </button>
       )}
       {state === "denied" && (
-        <p className="text-ink-muted">Bloqueaste los avisos en este navegador. Actívalos en el candado 🔒 junto a la dirección de la página.</p>
+        <p className="text-ink-muted"><IconText text="Bloqueaste los avisos en este navegador. Actívalos en el candado 🔒 junto a la dirección de la página." /></p>
       )}
       {state === "ios-install" && (
         <p className="text-ink-muted">
@@ -181,8 +182,8 @@ export function PushBanner() {
     <>
     <div className="mb-3 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm sm:mb-4 sm:gap-3 sm:px-4 sm:py-3">
       <p className="min-w-0 flex-1 text-ink">
-        <strong className="sm:hidden">{state === "ios-install" ? "🔔 Activa los avisos en tu iPhone" : "🔔 Avisos de chats nuevos"}</strong>
-        <strong className="hidden sm:inline">🔔 Entérate al instante cuando un cliente te escriba.</strong>{" "}
+        <strong className="sm:hidden"><IconText text={`${state === "ios-install" ? "🔔 Activa los avisos en tu iPhone" : "🔔 Avisos de chats nuevos"}`} /></strong>
+        <strong className="hidden sm:inline"><IconText text="🔔 Entérate al instante cuando un cliente te escriba." /></strong>{" "}
         <span className="hidden text-ink-muted sm:inline">
           {state === "ios-install"
             ? "En iPhone: toca Compartir → Agregar a inicio, abre la app desde ahí y activa los avisos."
@@ -214,10 +215,10 @@ export function PushBanner() {
     {help && (
       <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" onClick={() => setHelp(false)}>
         <div role="dialog" aria-modal="true" aria-label="Cómo activar los avisos en iPhone" onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-t-2xl border border-border bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-ink shadow-2xl sm:rounded-2xl">
-          <h2 className="text-base font-bold">🔔 Activa los avisos en tu iPhone</h2>
+          <h2 className="text-base font-bold"><IconText text="🔔 Activa los avisos en tu iPhone" /></h2>
           <p className="text-sm text-ink-muted">En iPhone los avisos solo funcionan con la app en tu pantalla de inicio. Son 3 pasos:</p>
           <ol className="space-y-3 text-sm">
-            <li className="flex gap-3"><span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent font-bold text-accent-ink">1</span><span>En <strong>Safari</strong>, toca el botón <strong>Compartir</strong> <span aria-hidden="true">(el cuadrado con la flecha ⬆, abajo o arriba a la derecha)</span>.</span></li>
+            <li className="flex gap-3"><span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent font-bold text-accent-ink">1</span><span>En <strong>Safari</strong>, toca el botón <strong>Compartir</strong> <span aria-hidden="true"><IconText text="(el cuadrado con la flecha ⬆, abajo o arriba a la derecha)" /></span>.</span></li>
             <li className="flex gap-3"><span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent font-bold text-accent-ink">2</span><span>Baja y toca <strong>«Agregar a pantalla de inicio»</strong> y luego <strong>«Agregar»</strong>.</span></li>
             <li className="flex gap-3"><span className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-accent font-bold text-accent-ink">3</span><span>Abre <strong>Funnels Labs desde el icono nuevo</strong> y toca <strong>«Activar»</strong> en este aviso.</span></li>
           </ol>
@@ -235,7 +236,7 @@ export function PushSettingsCard() {
   return (
     <section className="fl-card space-y-3 p-5 sm:p-6">
       <div>
-        <h2 className="font-semibold text-ink">🔔 Avisos de mensajes</h2>
+        <h2 className="font-semibold text-ink"><IconText text="🔔 Avisos de mensajes" /></h2>
         <p className="text-xs text-ink-muted">
           Te avisamos en este dispositivo cada vez que un cliente te escribe, aunque tengas el panel cerrado.
         </p>
@@ -248,7 +249,7 @@ export function PushSettingsCard() {
         </p>
       )}
       {state === "denied" && (
-        <p className="text-sm text-ink-muted">Bloqueaste los avisos en este navegador. Actívalos desde el candado 🔒 junto a la dirección de la página y recarga.</p>
+        <p className="text-sm text-ink-muted"><IconText text="Bloqueaste los avisos en este navegador. Actívalos desde el candado 🔒 junto a la dirección de la página y recarga." /></p>
       )}
       {state === "off" && (
         <button

@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import type { ReactNode } from "react";
 
 // The picture on top of each template card: a pastel panel with a chat bubble
@@ -72,8 +73,8 @@ export function TemplateArt({ art, networks }: { art: Art; networks: Network[] }
         )}
       </div>
       {art.sticker && (
-        <span className="absolute right-3 top-3 text-4xl leading-none drop-shadow-sm" style={{ transform: "rotate(8deg)" }}>
-          {art.sticker}
+        <span className="absolute right-3 top-3 text-4xl leading-none drop-shadow-sm" style={{ transform: "rotate(8deg)", color: art.ink }} aria-hidden="true">
+          <IconText text={art.sticker} />
         </span>
       )}
       {art.reply && (

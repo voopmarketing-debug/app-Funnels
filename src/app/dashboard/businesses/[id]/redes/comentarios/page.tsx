@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -270,7 +271,7 @@ export default async function ComentariosPage({
         className="fl-card flex items-center gap-3 p-4 transition hover:border-accent/50"
       >
         <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white" aria-hidden="true">
-          ⚡
+          <IconText text="⚡" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-ink">Respuestas automáticas por palabra clave</span>
@@ -303,7 +304,7 @@ export default async function ComentariosPage({
               ] as const
             ).map(([key, label]) => (
               <Link key={key} href={href({ tipo: key })} role="tab" aria-selected={typeFilter === key} className="fl-seg-item px-3 text-sm">
-                {label}
+                <IconText text={label} />
               </Link>
             ))}
           </div>
@@ -359,8 +360,8 @@ export default async function ComentariosPage({
                       {c.authorKnown ? c.authorName : "Nombre no disponible"}
                     </p>
                     <span className="text-xs text-ink-faint">{ago(c.createdAt, now)}</span>
-                    {c.likeCount > 0 && <span className="text-xs text-ink-faint">♥ {c.likeCount}</span>}
-                    {c.hidden && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">🙈 Oculto</span>}
+                    {c.likeCount > 0 && <span className="text-xs text-ink-faint"><IconText text={`♥ ${c.likeCount}`} /></span>}
+                    {c.hidden && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted"><IconText text="🙈 Oculto" /></span>}
                     {c.answered ? (
                       <span className="rounded-full bg-[#0ca30c]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--status-good)]">✓ Respondido</span>
                     ) : c.done ? (
@@ -406,7 +407,7 @@ export default async function ComentariosPage({
                   <img src={post.image} alt="" className="h-14 w-14 flex-none rounded-lg object-cover" loading="lazy" />
                 ) : (
                   <span className="flex h-14 w-14 flex-none items-center justify-center rounded-lg bg-surface text-xl" aria-hidden="true">
-                    📝
+                    <IconText text="📝" />
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
@@ -445,7 +446,7 @@ export default async function ComentariosPage({
         {visible.length === 0 && (
           <li className="fl-card px-4 py-12 text-center">
             <p className="text-3xl" aria-hidden="true">
-              {filter === "pendientes" && rows.length > 0 ? "🎉" : "💬"}
+              <IconText text={filter === "pendientes" && rows.length > 0 ? "🎉" : "💬"} />
             </p>
             <p className="mt-2 font-semibold text-ink">
               {rows.length === 0

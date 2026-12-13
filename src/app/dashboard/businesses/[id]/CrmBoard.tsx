@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +8,8 @@ import { createContact } from "@/lib/actions";
 import { stageStyle } from "@/lib/crmStages";
 import { contactLabel } from "@/lib/contactDisplay";
 import { ContactAvatar } from "@/components/ContactAvatar";
-import { previewText, useListTimeFormatter } from "./crm/crmDisplay";
+import { previewIcon, previewText, useListTimeFormatter } from "./crm/crmDisplay";
+import { Icon } from "@/components/Icon";
 import type { PipelineOption } from "@/lib/crmPipelines";
 import { StagePicker } from "./StagePicker";
 import { useStageMove } from "./useStageMove";
@@ -164,9 +166,14 @@ export function CrmBoard({
                                 {c.unreadCount > 9 ? "9+" : c.unreadCount}
                               </span>
                             )}
-                            {c.appointmentAt && <span title="Tiene cita agendada">📅</span>}
+                            {c.appointmentAt && <span title="Tiene cita agendada"><IconText text="📅" /></span>}
                           </p>
-                          {preview && <p className="mt-1 line-clamp-2 break-words text-xs text-ink-muted">{preview}</p>}
+                          {preview && (
+                            <p className="mt-1 line-clamp-2 break-words text-xs text-ink-muted">
+                              {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
+                              {preview}
+                            </p>
+                          )}
                           {tags.length > 0 && (
                             <div className="mt-2 flex flex-wrap gap-1">
                               {tags.slice(0, 2).map((t) => (

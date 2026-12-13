@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useRef, useState } from "react";
 import { checkFlow, type Flow, type Trigger } from "@/lib/automations/flow";
 import { resumeAfterPause, resumeAfterReply, startFlow, type FlowIo, type RunOutcome, type Vars } from "@/lib/automations/interpreter";
@@ -124,7 +125,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
     const io: FlowIo = {
       lead: () => l,
       now: () => new Date(clock.current),
-      sendText: async (t, opts) => push("bot", opts.asTemplate ? `📨 Plantilla: ${t}` : t),
+      sendText: async (t, opts) => push("bot", opts.asTemplate ? `Plantilla: ${t}` : t),
       sendButtons: async (t, buttons) => push("bot", t, { kind: "buttons", options: buttons.map((b) => ({ id: b.id, title: b.title })) }),
       sendList: async (t, menuText, rows) => push("bot", t, { kind: "list", menuText, options: rows.map((r) => ({ id: r.id, title: r.title, description: r.description })) }),
       react: async (emoji) => push("system", `Reacciona con ${emoji}`),
@@ -228,7 +229,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
       </div>
 
       {!valid.ok ? (
-        <p className="m-4 rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 p-3 text-sm text-ink">Completa los pasos marcados con ⚠ para poder probarlo. {valid.errors[0]}</p>
+        <p className="m-4 rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 p-3 text-sm text-ink"><IconText text={`Completa los pasos marcados con ⚠ para poder probarlo. ${valid.errors[0]}`} /></p>
       ) : !started ? (
         <div className="space-y-3 overflow-y-auto p-4">
           <p className="text-xs text-ink-muted">Se hace con un contacto inventado. No se envía nada por WhatsApp.</p>
@@ -301,7 +302,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
                           onClick={() => setMenu({ title: m.text, options: (m.choices as Choices).options })}
                           className="rounded-xl border border-border bg-surface px-3 py-2 text-center text-sm font-semibold text-accent transition hover:border-accent disabled:cursor-default disabled:opacity-60 disabled:hover:border-border"
                         >
-                          ☰ {m.choices.menuText || "Ver opciones"}
+                          <IconText text={`☰ ${m.choices.menuText || "Ver opciones"}`} />
                         </button>
                       )}
                     </div>

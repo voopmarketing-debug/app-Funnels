@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useEffect, useState, useTransition } from "react";
 import { deleteSale, getConversationSales } from "@/lib/saleActions";
 import type { SaleRow } from "@/lib/sales";
@@ -83,7 +84,7 @@ export function LeadSalesSection({ businessId, conversationId }: { businessId: s
         onClick={() => setOpen(true)}
         className="mt-2 w-full rounded-md border border-dashed border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
       >
-        💰 Registrar venta
+        <IconText text="💰 Registrar venta" />
       </button>
 
       <SaleDialog

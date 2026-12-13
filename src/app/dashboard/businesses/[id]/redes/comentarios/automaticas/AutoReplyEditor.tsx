@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -182,7 +183,7 @@ export function RuleForm({
     <div className="space-y-4">
       {!rule && (
         <button type="button" onClick={useExample} className="text-sm font-semibold text-accent hover:underline">
-          ✨ Llenar con un ejemplo
+          <IconText text="✨ Llenar con un ejemplo" />
         </button>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -515,12 +516,12 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset }: 
                 <div className="grid gap-2 md:grid-cols-2">
                   <div className="rounded-xl border border-border bg-surface-2/50 p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                      💬 Responde en público{r.publicReplies.length > 1 ? ` · ${r.publicReplies.length} versiones` : ""}
+                      <IconText text={`💬 Responde en público${r.publicReplies.length > 1 ? ` · ${r.publicReplies.length} versiones` : ""}`} />
                     </p>
                     <p className="mt-1 text-sm text-ink">{r.publicReplies[0] ?? <span className="text-ink-muted">No responde en público</span>}</p>
                   </div>
                   <div className="rounded-xl border border-border bg-surface-2/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">✉️ Mensaje privado</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint"><IconText text="✉️ Mensaje privado" /></p>
                     <p className="mt-1 text-sm text-ink">{r.privateMessage ?? <span className="text-ink-muted">No envía mensaje privado</span>}</p>
                     {r.privateMessage && r.privateButtons.length > 0 && (
                       <p className="mt-1.5 flex flex-wrap gap-1.5">

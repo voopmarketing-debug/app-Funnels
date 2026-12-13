@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -100,7 +101,7 @@ export function IntegrationCard({
           <p className="line-clamp-2 text-xs text-ink-muted">{description}</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
             <span className={`flex items-center gap-1.5 text-xs font-medium ${status.tone === "done" ? "text-accent" : status.tone === "warn" ? "text-error" : "text-ink-faint"}`}>
-              {status.tone === "done" ? "✓" : status.tone === "warn" ? "⚠" : "○"} {status.label}
+              {status.tone === "done" ? "✓" : status.tone === "warn" ? <IconText text="⚠" /> : "○"} {status.label}
             </span>
             {action}
           </div>
@@ -115,7 +116,7 @@ export function IntegrationCard({
           </div>
           {required && !done && <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-black">Obligatorio</span>}
           <span className={`pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur ${statusColor}`}>
-            {status.tone === "done" ? "✓" : status.tone === "warn" ? "⚠" : "○"} {status.label}
+            {status.tone === "done" ? "✓" : status.tone === "warn" ? <IconText text="⚠" /> : "○"} {status.label}
           </span>
           {href ? (
             <Link href={href} className={tileClass}>

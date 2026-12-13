@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importContacts, type ImportContactsResult } from "@/lib/actions";
@@ -208,7 +209,7 @@ function ImportForm({
 
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong bg-background px-3 py-4 text-sm text-ink-muted transition hover:border-accent hover:text-ink">
         <input type="file" accept=".csv,text/csv,.txt" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-        {fileName ? `📄 ${fileName}` : "Elegir archivo CSV"}
+        {fileName ? <IconText text={`📄 ${fileName}`} /> : "Elegir archivo CSV"}
       </label>
 
       {rows.length > 0 && (

@@ -33,7 +33,7 @@ export function PipelineSwitcher({
     >
       {pipelines.map((p) => (
         <option key={p.id} value={p.id}>
-          {title ? p.name : `🔀 ${p.name}`}
+          {p.name}
         </option>
       ))}
     </select>

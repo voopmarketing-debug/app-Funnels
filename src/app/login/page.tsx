@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { signIn } from "next-auth/react";
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -112,7 +113,7 @@ function LoginForm() {
 
         {backFromMercadoPago && (
           <p className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-sm text-ink">
-            <strong>✅ Tu tarjeta quedó registrada.</strong> Inicia sesión con el correo y la contraseña que creaste para entrar a tu
+            <strong><IconText text="✅ Tu tarjeta quedó registrada." /></strong> Inicia sesión con el correo y la contraseña que creaste para entrar a tu
             panel.
           </p>
         )}

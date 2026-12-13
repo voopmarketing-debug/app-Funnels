@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -319,7 +320,7 @@ export default async function RedesPage({
               </span>
             )}
             {connection.adAccountName && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-ink">📣 {connection.adAccountName}</span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-ink"><IconText text={`📣 ${connection.adAccountName}`} /></span>
             )}
             {canManage && (
               <span className="flex items-center gap-3 pl-1 text-ink-muted">

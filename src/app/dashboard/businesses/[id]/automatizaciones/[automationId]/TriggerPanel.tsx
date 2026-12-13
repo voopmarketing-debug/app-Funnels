@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState } from "react";
 import type { Trigger } from "@/lib/automations/flow";
 import { defaultTrigger, TRIGGER_LABELS } from "@/lib/automations/flowEdit";
@@ -162,7 +163,7 @@ export function TriggerPanel({ triggers, data, onChange, compact = false }: { tr
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">Con que pase uno, el flujo empieza.</p>
       </div>
-      {triggerNote(triggers) && <p className="rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted">ℹ {triggerNote(triggers)}</p>}
+      {triggerNote(triggers) && <p className="rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted"><IconText text={`ℹ ${triggerNote(triggers)}`} /></p>}
       {triggers.length === 0 && <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-xs text-ink">Sin disparador, el flujo nunca empieza. Agrega uno.</p>}
       <ul className={compact ? "grid grid-cols-1 gap-3" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}>
         {triggers.map((t, i) => (

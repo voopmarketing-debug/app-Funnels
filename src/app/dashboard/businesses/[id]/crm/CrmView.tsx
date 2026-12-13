@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -324,7 +325,7 @@ export async function CrmView({
       title: "CRM",
       blurb: (
         <>
-          <span aria-hidden="true">🤖 </span>Tu agente de IA mueve a cada cliente de etapa solo, según cómo va la conversación: cuando muestra interés,
+          <span aria-hidden="true"><IconText text="🤖 " /></span>Tu agente de IA mueve a cada cliente de etapa solo, según cómo va la conversación: cuando muestra interés,
           agenda o confirma su compra. Tú puedes moverlo a mano cuando quieras; el agente nunca lo regresa.
         </>
       ),
@@ -391,7 +392,7 @@ export async function CrmView({
                     templates={approvedTemplates}
                     stageCounts={stageCountMap}
                     totalConversations={totalConversations}
-                    triggerLabel="✉"
+                    triggerLabel={<IconText text="✉️" />}
                     triggerTitle="Nueva difusión"
                     triggerClassName="h-8 w-8 rounded-md border border-border-strong text-sm text-ink transition hover:border-accent hover:text-accent"
                   />
@@ -400,7 +401,7 @@ export async function CrmView({
                     title="Automatizaciones"
                     className="whitespace-nowrap rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
                   >
-                    ⚡<span className="max-md:hidden"> Automatiza</span>
+                    <IconText text="⚡" /><span className="max-md:hidden"> Automatiza</span>
                   </Link>
                   <ContactFormDialog
                     mode="create"

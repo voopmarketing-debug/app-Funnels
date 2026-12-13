@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -456,7 +457,7 @@ export function CreationStudio({
         )}
         {productCount === 0 && (
           <Link href={`/dashboard/businesses/${businessId}/productos`} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:border-accent">
-            🛍️ ¿Vendes productos? Cárgalos primero
+            <IconText text="🛍️ ¿Vendes productos? Cárgalos primero" />
           </Link>
         )}
       </div>
@@ -603,7 +604,7 @@ export function CreationStudio({
                       const needsProducts = k === "tienda" || k === "producto" ? productCount === 0 : k === "showroom" || k === "historia" ? (showcaseCount ?? productCount) === 0 : false;
                       return (
                         <option key={k} value={k} disabled={needsProducts}>
-                          {PAGE_TYPE_PITCH[k].icon} {PAGE_TYPE_SHORT[k]}
+                          {PAGE_TYPE_SHORT[k]}
                           {needsProducts ? " (primero sube fotos en Productos)" : ""}
                         </option>
                       );
@@ -626,7 +627,7 @@ export function CreationStudio({
                           }}
                           className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold transition disabled:opacity-40 ${active ? "border-accent bg-accent/15 text-ink" : "border-border text-ink-muted hover:border-accent hover:text-ink"}`}
                         >
-                          <span aria-hidden="true">{PAGE_TYPE_PITCH[k].icon} </span>
+                          <span aria-hidden="true"><IconText text={`${PAGE_TYPE_PITCH[k].icon} `} /></span>
                           {PAGE_TYPE_SHORT[k]}
                         </button>
                       );
@@ -761,7 +762,7 @@ export function CreationStudio({
             )}
             {quickReplies.length > 0 && !thinking && (
               <div className="space-y-1.5">
-                <p className="px-1 text-[12px] font-semibold text-ink-muted">👇 Toca una opción o escribe lo tuyo</p>
+                <p className="px-1 text-[12px] font-semibold text-ink-muted"><IconText text="👇 Toca una opción o escribe lo tuyo" /></p>
                 <div className="flex flex-wrap gap-2">
                   {quickReplies.map((q) => (
                     <button key={q} type="button" onClick={() => send(q)} className="rounded-xl border-2 border-accent/50 bg-accent/10 px-3.5 py-2 text-left text-sm font-semibold text-ink transition hover:border-accent hover:bg-accent/20 active:scale-[0.98]">

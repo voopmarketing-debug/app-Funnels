@@ -1,3 +1,4 @@
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { ManualMessageForm } from "./conversations/[conversationId]/ManualMessageForm";
 import type { PipelineOption } from "@/lib/crmPipelines";
@@ -73,7 +74,7 @@ type ThreadMessage = {
 function quotePreview(m: ThreadMessage): string {
   const text = m.content.startsWith("[") && m.mediaUrl ? "" : m.content.trim();
   if (text) return text.length > 140 ? `${text.slice(0, 140)}…` : text;
-  return { image: "📷 Foto", audio: "🎤 Audio", video: "🎥 Video", document: "📄 Documento" }[m.mediaType ?? ""] ?? "Mensaje";
+  return { image: "Foto", audio: "Audio", video: "Video", document: "Documento" }[m.mediaType ?? ""] ?? "Mensaje";
 }
 
 // The stored notice is "[ERROR INTERNO - IA|WHATSAPP] <raw error>" — this
@@ -102,7 +103,7 @@ function errorReason(content: string): string | null {
 // receipts — so "did the customer actually get it?" is visible at a glance,
 // and an undelivered reply shows why instead of silently looking sent.
 function DeliveryTicks({ status }: { status?: string | null }) {
-  if (status === "failed") return <span className="font-bold text-error" title="No entregado">⚠</span>;
+  if (status === "failed") return <span className="font-bold text-error" title="No entregado"><IconText text="⚠" /></span>;
   if (status === "read") return <span className="font-bold text-sky-500" title="Leído">✓✓</span>;
   if (status === "delivered") return <span title="Entregado">✓✓</span>;
   if (status === "sent") return <span title="Enviado">✓</span>;
@@ -302,7 +303,7 @@ export function ConversationThread({
                   )}
                   {message.content.startsWith("[No se puede leer:") ? (
                     <p className="flex gap-1.5 text-sm italic text-ink-muted">
-                      <span aria-hidden="true" className="not-italic">🔒</span>
+                      <span aria-hidden="true" className="not-italic"><IconText text="🔒" /></span>
                       {message.content.slice("[No se puede leer:".length).replace(/\]$/, "").trim()}
                     </p>
                   ) : (!hasMedia || !isPlaceholderCaption) && message.content && (
@@ -356,7 +357,7 @@ function MediaPreview({ url, type, filename }: { url: string; type: string | nul
       rel="noopener noreferrer"
       className="mb-1.5 flex items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-2.5 py-2 text-xs underline"
     >
-      📄 {filename ?? "Documento"}
+      <IconText text={`📄 ${filename ?? "Documento"}`} />
     </a>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteAnnouncement,
@@ -147,7 +148,7 @@ function AnnouncementList({
                   // eslint-disable-next-line @next/next/no-img-element -- Vercel Blob URL
                   <img src={a.imageUrl} alt="" className="h-12 w-16 flex-none rounded-md object-cover" />
                 ) : (
-                  <div className="flex h-12 w-16 flex-none items-center justify-center rounded-md bg-surface-2 text-lg">📣</div>
+                  <div className="flex h-12 w-16 flex-none items-center justify-center rounded-md bg-surface-2 text-lg"><IconText text="📣" /></div>
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-ink">{a.title}</p>
@@ -183,7 +184,7 @@ function AnnouncementList({
                     className="rounded-md px-2 py-1 text-xs text-ink-faint transition hover:text-error"
                     aria-label="Eliminar"
                   >
-                    🗑
+                    <IconText text="🗑" />
                   </button>
                 </div>
               </li>

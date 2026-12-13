@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { useRef } from "react";
 import type { PlanTier } from "@prisma/client";
@@ -47,7 +48,7 @@ export function NewBusinessButton({
       <dialog ref={dialogRef} className="fl-card-hero w-full max-w-sm p-0">
         <div className="space-y-4 p-6 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 text-2xl">
-            🔒
+            <IconText text="🔒" />
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-ink">Llegaste al límite de tu plan</h2>

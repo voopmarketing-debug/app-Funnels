@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { CrmConversation } from "../CrmBoard";
+import type { IconName } from "@/components/Icon";
 
 const noopSubscribe = () => () => {};
 
@@ -29,16 +30,29 @@ export function useListTimeFormatter() {
   };
 }
 
-/** "IA: Claro, te cuento…" / "📷 Foto" — the one-line preview of a chat's last message. */
+/** The icon that goes before a preview made of a label (a photo, a voice note, a notice) instead of the customer's own words. */
+export function previewIcon(c: CrmConversation): IconName | null {
+  const last = c.lastMessage;
+  if (!last) return null;
+  if (last.content.startsWith("[ERROR INTERNO")) return "warn";
+  if (last.content.startsWith("[No se puede leer")) return "lock";
+  const isPlaceholder = /^\[.*\]$/.test(last.content.trim());
+  if (last.mediaType && (isPlaceholder || !last.content.trim())) {
+    return ({ image: "camera", audio: "mic", video: "video", document: "file" } as Record<string, IconName>)[last.mediaType] ?? "paperclip";
+  }
+  return null;
+}
+
+/** "IA: Claro, te cuento…" / "Foto" — the one-line preview of a chat's last message. */
 export function previewText(c: CrmConversation): string {
   const last = c.lastMessage;
   if (!last) return "";
-  if (last.content.startsWith("[ERROR INTERNO")) return "⚠ La IA no pudo responder";
-  if (last.content.startsWith("[No se puede leer")) return "🔒 Mensaje que la IA no puede leer";
+  if (last.content.startsWith("[ERROR INTERNO")) return "La IA no pudo responder";
+  if (last.content.startsWith("[No se puede leer")) return "Mensaje que la IA no puede leer";
   const isPlaceholder = /^\[.*\]$/.test(last.content.trim());
   let body = last.content;
   if (last.mediaType && (isPlaceholder || !body.trim())) {
-    body = { image: "📷 Foto", audio: "🎤 Nota de voz", video: "🎥 Video", document: "📄 Documento" }[last.mediaType] ?? "📎 Archivo";
+    body = { image: "Foto", audio: "Nota de voz", video: "Video", document: "Documento" }[last.mediaType] ?? "Archivo";
   }
   const prefix = last.from === "ai" ? "IA: " : last.from === "human" ? "Tú: " : "";
   return prefix + body.replace(/\s+/g, " ").trim();

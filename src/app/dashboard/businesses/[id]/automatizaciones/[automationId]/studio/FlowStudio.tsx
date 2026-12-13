@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { askConfirm } from "@/components/ConfirmHost";
@@ -325,7 +326,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                   </div>
                 </>
               ) : (
-                <p className="min-w-0 flex-1 text-sm font-bold text-ink">⚡ Disparadores</p>
+                <p className="min-w-0 flex-1 text-sm font-bold text-ink"><IconText text="⚡ Disparadores" /></p>
               )}
               <button type="button" onClick={() => setSelectedId(null)} aria-label="Cerrar el panel" className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-2 hover:text-ink">
                 ✕
@@ -339,12 +340,12 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                     {(issues[selectedStep.id] ?? []).length > 0 && (
                       <ul className="space-y-1 rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 p-3 text-xs text-ink">
                         {(issues[selectedStep.id] ?? []).map((issue, i) => (
-                          <li key={i}>⚠ {issue}</li>
+                          <li key={i}><IconText text={`⚠ ${issue}`} /></li>
                         ))}
                       </ul>
                     )}
                     {selectedStep.type === "message" && !selectedStep.asTemplate && triggerNote(triggers) && (
-                      <p className="rounded-xl border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted">ℹ {triggerNote(triggers)}</p>
+                      <p className="rounded-xl border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted"><IconText text={`ℹ ${triggerNote(triggers)}`} /></p>
                     )}
                     <StepForm key={selectedStep.id} step={selectedStep} flow={flow} data={data} onChange={onStepChange} />
                     {canEdit && (

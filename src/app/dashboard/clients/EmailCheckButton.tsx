@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { sendTestEmail, type EmailCheckResult } from "@/lib/emailCheck";
 
@@ -14,7 +15,7 @@ export function EmailCheckButton() {
         onClick={() => start(async () => setResult(await sendTestEmail()))}
         className="rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-ink transition hover:border-accent disabled:opacity-60"
       >
-        {pending ? "Probando…" : "✉️ Probar correos"}
+        {pending ? "Probando…" : <IconText text="✉️ Probar correos" />}
       </button>
       {result && (
         <p role="status" className={`max-w-xs text-right text-xs ${result.ok ? "text-[var(--status-good)]" : "text-error"}`}>

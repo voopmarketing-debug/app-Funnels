@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import { useActionState, useState, useTransition } from "react";
 import { FacebookConnect } from "./FacebookConnect";
 import { WHATSAPP_GREEN, WhatsAppGlyph } from "./WhatsAppGuide";
@@ -210,7 +211,7 @@ export function WabaCredentialsForm({
             <div className="space-y-2">
               {expiry && (
                 <p className={`rounded-lg px-3 py-2 text-[13px] font-medium ${expiry.good ? "bg-accent/10 text-ink" : "border border-error/40 bg-error/10 text-error"}`}>
-                  {expiry.good ? "✓ " : "⚠ "}
+                  {expiry.good ? "✓ " : <IconText text="⚠ " />}
                   {expiry.text}
                 </p>
               )}

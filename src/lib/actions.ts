@@ -2295,7 +2295,7 @@ async function alertAgencyOfReset(email: string, outcome: "sent" | "failed" | "u
   const appHost = process.env.APP_HOST ?? "agente.funnelslabs.app";
   const status = {
     sent: "Le enviamos el enlace para crear una nueva contraseña.",
-    failed: "⚠️ El correo con el enlace NO se pudo enviar. Ayúdale a entrar desde Clientes → Restablecer contraseña.",
+    failed: "El correo con el enlace NO se pudo enviar. Ayúdale a entrar desde Clientes → Restablecer contraseña.",
     unknown: "Ese correo NO está registrado en la plataforma (puede ser un error al escribirlo o que se registró con otro correo).",
   }[outcome];
   const safe = email.replace(/[<>&"]/g, "");

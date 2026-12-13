@@ -1,5 +1,6 @@
 "use client";
 
+import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { SubscriptionDatesEditor } from "./SubscriptionDatesEditor";
@@ -221,14 +222,14 @@ export function ClientsList({ rows, nowIso, supportHost }: { rows: ClientRow[]; 
                 <div className="space-y-4 border-t border-border px-4 py-4">
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <a href={`mailto:${r.email}`} className="text-ink hover:text-accent hover:underline">
-                      ✉️ {r.email}
+                      <IconText text={`✉️ ${r.email}`} />
                     </a>
                     {r.phone && (
                       <a href={waLink(r.phone)} target="_blank" rel="noopener noreferrer" className="text-ink hover:text-accent hover:underline">
-                        💬 WhatsApp {r.phone}
+                        <IconText text={`💬 WhatsApp ${r.phone}`} />
                       </a>
                     )}
-                    {r.location && <span className="text-ink-muted">📍 {r.location}</span>}
+                    {r.location && <span className="text-ink-muted"><IconText text={`📍 ${r.location}`} /></span>}
                   </div>
 
                   <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
