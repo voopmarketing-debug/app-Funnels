@@ -284,6 +284,10 @@ async function applyAction(action: Action, c: { businessId: string; conversation
     }
     case "pause_ai":
       await prisma.conversation.update({ where: { id: conversationId }, data: { aiPaused: true } });
+      // The team turned the AI back on by hand and a flow switched it off again: say so, so it never looks like it forgot.
+      await prisma.notification
+        .create({ data: { businessId, conversationId, type: "AUTOMATION", message: `✋ ${contactLabel(lead.name, lead.phone)}: un flujo pasó este chat a una persona y la IA quedó en pausa.` } })
+        .catch((err) => console.warn("[flows] pause notice skipped:", err instanceof Error ? err.message : err));
       return;
     case "resume_ai":
       await prisma.conversation.update({ where: { id: conversationId }, data: { aiPaused: false } });

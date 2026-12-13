@@ -1,7 +1,7 @@
 "use client";
 
 import { IconText } from "@/components/Icon";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { dismissNeedsHuman, toggleConversationAiPaused } from "@/lib/actions";
 
@@ -23,11 +23,19 @@ export function AiPauseButton({
   const [isPending, startTransition] = useTransition();
   const [paused, setPaused] = useOptimistic(aiPaused);
 
+  const [failed, setFailed] = useState(false);
+
   function choose(nextPaused: boolean) {
     if (nextPaused === paused) return;
+    setFailed(false);
     startTransition(async () => {
       setPaused(nextPaused);
-      await toggleConversationAiPaused(businessId, conversationId, nextPaused);
+      try {
+        await toggleConversationAiPaused(businessId, conversationId, nextPaused);
+      } catch {
+        // No signal on the phone: it was NOT saved, so say so instead of silently going back.
+        setFailed(true);
+      }
       router.refresh();
     });
   }
@@ -58,6 +66,11 @@ export function AiPauseButton({
       >
         <span aria-hidden="true"><IconText text="🙋" /></span> {compact ? "Tú" : "Respondo yo"}
       </button>
+      {failed && (
+        <p role="alert" className="col-span-2 mt-1 text-xs font-medium text-error">
+          No se pudo guardar el cambio. Revisa tu conexión y vuelve a intentarlo.
+        </p>
+      )}
     </div>
   );
 }
