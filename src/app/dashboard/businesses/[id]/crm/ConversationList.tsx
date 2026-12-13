@@ -110,6 +110,8 @@ export function ConversationList({
           const style = stage ? stageStyle(stage.position) : null;
           const isActive = c.id === selectedConversationId;
           const isUnread = c.unreadCount > 0;
+          // The customer wrote last and nobody has answered: the row stands out (darker ground and an amber bar) from the answered ones.
+          const awaiting = c.lastMessage?.from === "customer";
           const preview = previewText(c);
 
           return (
@@ -118,14 +120,15 @@ export function ConversationList({
               href={`?conv=${c.id}`}
               aria-current={isActive ? "true" : undefined}
               className={`relative flex gap-3 border-b border-border/70 px-3 py-2.5 transition ${
-                isActive ? "bg-accent/10" : "hover:bg-surface-2"
+                isActive ? "bg-accent/10" : awaiting ? "bg-ink/[0.07] hover:bg-ink/[0.1]" : "hover:bg-surface-2"
               }`}
             >
               {isActive && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent" />}
+              {awaiting && !isActive && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[var(--status-warn)]" />}
               <ContactAvatar name={c.customerName} phone={c.customerPhone} size="lg" className="mt-0.5" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  <p className={`min-w-0 flex-1 truncate text-sm ${isUnread ? "font-bold text-ink" : "font-semibold text-ink"}`}>
+                  <p className={`min-w-0 flex-1 truncate text-sm ${isUnread || awaiting ? "font-bold text-ink" : "font-semibold text-ink-muted"}`}>
                     {contactLabel(c.customerName, c.customerPhone)}
                   </p>
                   <span className={`flex-none text-[13px] ${isUnread ? "font-semibold text-accent" : "text-ink-faint"}`}>
@@ -133,7 +136,7 @@ export function ConversationList({
                   </span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-2">
-                  <p className={`line-clamp-1 min-w-0 flex-1 break-all text-xs ${isUnread ? "text-ink" : "text-ink-muted"}`}>
+                  <p className={`line-clamp-1 min-w-0 flex-1 break-all text-xs ${isUnread || awaiting ? "text-ink" : "text-ink-muted"}`}>
                     {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
                     {preview || "Sin mensajes"}
                   </p>
