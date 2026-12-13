@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-const POLL_INTERVAL_MS = 4000;
+const POLL_INTERVAL_MS = 3000;
 
 /**
  * Invisible — just keeps the CRM (chat list, open thread, board) in sync
@@ -44,9 +44,17 @@ export function CrmLivePoller({ businessId }: { businessId: string }) {
     }
 
     const interval = setInterval(poll, POLL_INTERVAL_MS);
+    // Back on the tab (or the phone unlocked): catch up right away instead of waiting for the next tick.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       cancelled = true;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [businessId, router]);
 

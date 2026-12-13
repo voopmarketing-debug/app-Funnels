@@ -28,8 +28,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ busines
     _max: { lastMessageAt: true },
     _count: { _all: true },
   });
-  return NextResponse.json(
-    { signature: `${result._count._all}:${result._max.lastMessageAt?.getTime() ?? 0}` },
-    { headers: { "Cache-Control": "no-store" } },
-  );
+  // What the AI, a flow or a teammate answers does not move a conversation's lastMessageAt (only what the customer
+  // writes does), so the chat would stay behind WhatsApp until the customer wrote again. Messages themselves count
+  // too: new ones, and the delivery ticks (sent, delivered, read). Only the recent ones, so the poll stays cheap.
+  const since = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  const messages = await prisma.message.aggregate({
+    where: { createdAt: { gte: since }, conversation: { businessId, lastMessageAt: { gte: since } } },
+    _max: { createdAt: true, deliveryStatusAt: true },
+    _count: { _all: true },
+  });
+  const signature = [
+    result._count._all,
+    result._max.lastMessageAt?.getTime() ?? 0,
+    messages._count._all,
+    messages._max.createdAt?.getTime() ?? 0,
+    messages._max.deliveryStatusAt?.getTime() ?? 0,
+  ].join(":");
+  return NextResponse.json({ signature }, { headers: { "Cache-Control": "no-store" } });
 }

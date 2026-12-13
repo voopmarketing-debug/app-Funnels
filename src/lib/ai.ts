@@ -18,13 +18,13 @@ const TONE_INSTRUCTIONS: Record<string, string> = {
 };
 
 const LENGTH_INSTRUCTIONS: Record<string, string> = {
-  breve: "Responde en máximo 2-3 frases cortas, como en un chat de WhatsApp real.",
-  media: "Responde en un párrafo corto (4-6 frases), claro y sin relleno.",
+  breve: "Responde en máximo 2 frases cortas (unas 30 palabras), como en un chat de WhatsApp real. Un solo dato o idea por mensaje.",
+  media: "Responde en un párrafo corto (3-4 frases), claro y sin relleno.",
   detallada: "Puedes explayarte cuando el tema lo requiera, pero mantén párrafos cortos y fáciles de leer en el celular.",
 };
 
 const MAX_TOKENS_BY_LENGTH: Record<string, number> = {
-  breve: 400,
+  breve: 320,
   media: 700,
   detallada: 1024,
 };
@@ -240,6 +240,9 @@ function buildSystemPrompt(
     "Con los nombres, cero errores: usa solo el nombre que el cliente escribió en la conversación o el que aparece como NOMBRE DEL CLIENTE en el contexto. Si no estás seguro de cómo se llama, no uses ningún nombre; jamás lo adivines ni lo cambies.",
     toneInstruction,
     lengthInstruction,
+    // Replies were warm but long, and every extra word is paid for in AI
+    // credits. Concrete does not mean cold: keep one human touch, cut the rest.
+    "Sé concreto: contesta exactamente lo que preguntó y para. Nada de resumir lo que el cliente ya dijo, de repetir lo que ya explicaste, de introducciones («claro, con mucho gusto te cuento…») ni de despedidas largas. Calidez en media frase, no en tres.",
     "Sin formato markdown (sin **negritas** ni listas con guiones) — escribe como en un chat normal.",
     // A consultative closer, not a form: first connect and understand, then
     // propose. These rules apply to every business's agent.
