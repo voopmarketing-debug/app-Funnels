@@ -62,8 +62,8 @@ export function WebsitePagesList({
     <div className="space-y-5">
       {pages.length > 0 && (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-            <div className="relative w-full max-w-md flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-3 max-md:gap-x-2 max-md:gap-y-2.5">
+            <div className="relative order-1 min-w-0 flex-1 md:order-none md:w-full md:max-w-md">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
@@ -80,7 +80,7 @@ export function WebsitePagesList({
                 className="h-11 w-full rounded-full border border-border bg-surface pr-4 pl-11 text-sm text-ink outline-none transition focus:border-border-strong"
               />
             </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar sitios">
+            <div className="order-3 grid w-full grid-cols-4 gap-1.5 md:order-none md:flex md:w-auto md:flex-wrap md:gap-2" role="group" aria-label="Filtrar sitios">
               {(
                 [
                   ["all", "Todos"],
@@ -94,35 +94,39 @@ export function WebsitePagesList({
                   type="button"
                   aria-pressed={filter === key}
                   onClick={() => setFilter(key)}
-                  className={`h-11 rounded-full border px-4 text-sm font-medium transition ${filter === key ? "border-transparent bg-ink text-background" : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2"}`}
+                  className={`h-9 min-w-0 truncate rounded-full border px-1 text-[13px] font-medium transition md:h-11 md:px-4 md:text-sm ${filter === key ? "border-transparent bg-ink text-background" : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2"}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <div className="ml-auto flex flex-wrap gap-2">
+            <div className="order-2 flex flex-none gap-2 md:order-none md:ml-auto md:flex-wrap">
               <button type="button" onClick={onNewPage} className="h-11 rounded-full bg-accent px-5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover max-md:hidden">
                 + Nueva página
               </button>
-              <button type="button" onClick={openNewPageDialog} className="h-11 rounded-full border border-border bg-surface px-5 text-sm font-semibold text-ink transition hover:border-border-strong hover:bg-surface-2">
+              <button type="button" onClick={openNewPageDialog} className="h-11 rounded-full border border-border bg-surface px-5 text-sm font-semibold text-ink transition hover:border-border-strong hover:bg-surface-2 max-md:border-transparent max-md:bg-accent max-md:px-4 max-md:text-accent-ink max-md:shadow-md max-md:hover:bg-accent-hover">
                 + Agenda
               </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-4 gap-1.5 md:flex md:flex-wrap md:gap-2">
             {(
               [
-                [<EyeIcon key="v" />, "Visitas", stats.totalViews],
-                [<CursorIcon key="w" />, "Clics a WhatsApp", stats.totalClicksWhatsapp],
-                [<CursorIcon key="a" />, "Clics a agenda o link", stats.totalClicksAgenda],
-                [<FormIcon key="r" />, "Registros", stats.totalLeads],
+                [<EyeIcon key="v" />, "Visitas", "Visitas", stats.totalViews],
+                [<CursorIcon key="w" />, "Clics a WhatsApp", "WhatsApp", stats.totalClicksWhatsapp],
+                [<CursorIcon key="a" />, "Clics a agenda o link", "Agenda", stats.totalClicksAgenda],
+                [<FormIcon key="r" />, "Registros", "Registros", stats.totalLeads],
               ] as const
-            ).map(([icon, label, value]) => (
-              <span key={label} className="flex items-center gap-2.5 rounded-full border border-border bg-surface py-1.5 pr-4 pl-2 text-[13px] text-ink-muted">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface-2 text-ink">{icon}</span>
-                {label}
-                <strong className="text-sm text-ink">{value}</strong>
+            ).map(([icon, label, short, value]) => (
+              <span
+                key={label}
+                className="flex min-w-0 flex-col items-center gap-0.5 rounded-xl border border-border bg-surface px-1 py-2 text-[11px] text-ink-muted md:flex-row md:gap-2.5 md:rounded-full md:py-1.5 md:pr-4 md:pl-2 md:text-[13px]"
+              >
+                <span className="hidden h-7 w-7 items-center justify-center rounded-full bg-surface-2 text-ink md:flex">{icon}</span>
+                <strong className="order-first text-base leading-none text-ink md:order-last md:text-sm">{value}</strong>
+                <span className="max-w-full truncate md:hidden">{short}</span>
+                <span className="hidden md:inline">{label}</span>
               </span>
             ))}
           </div>
