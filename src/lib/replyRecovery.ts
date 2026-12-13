@@ -217,6 +217,27 @@ export async function maybeRetryPendingReplies(businessIds: string[]): Promise<v
 }
 
 /**
+ * The team handed a chat back to the AI ("Responde la IA"). If the customer wrote while a person had it and nobody
+ * answered, the AI answers that message now instead of waiting for the customer's next one. Does nothing when the AI
+ * could not answer anyway (agent or funnel switched off, messages paused, archived).
+ */
+export async function answerPendingAfterResume(conversationId: string): Promise<void> {
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+    select: {
+      aiPaused: true,
+      messagesPausedAt: true,
+      archivedAt: true,
+      business: { select: { agent: { select: { enabled: true } } } },
+      stage: { select: { pipeline: { select: { aiEnabled: true } } } },
+    },
+  });
+  if (!conversation || conversation.aiPaused || conversation.messagesPausedAt || conversation.archivedAt) return;
+  if (!conversation.business.agent?.enabled || !conversation.stage.pipeline.aiEnabled) return;
+  await retryConversationNow(conversationId);
+}
+
+/**
  * "Reintentar respuesta" in the chat: the business asked to try again now
  * (e.g. right after topping up the Anthropic balance), so the attempt budget
  * and cooldown are reset and the same recovery runs immediately.

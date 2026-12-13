@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { retryConversationNow } from "@/lib/replyRecovery";
+import { answerPendingAfterResume, retryConversationNow } from "@/lib/replyRecovery";
 import { fireFlowEventInBackground } from "@/lib/automations/engine";
 import bcrypt from "bcryptjs";
 import { auth, signIn, signOut } from "@/auth";
@@ -1760,6 +1760,19 @@ export async function toggleConversationAiPaused(
     // Deciding who answers this chat also settles the "needs a person" flag.
     data: { aiPaused, needsHumanAt: null },
   });
+
+  // Handing the chat back to the AI: if the customer wrote while a person had it, the AI answers that message now.
+  if (!aiPaused) {
+    const answer = () =>
+      answerPendingAfterResume(conversationId).catch((err) => {
+        console.error("[ai-resume] pending reply failed:", err instanceof Error ? err.message : err);
+      });
+    try {
+      after(answer);
+    } catch {
+      void answer();
+    }
+  }
 
   revalidatePath(`/dashboard/businesses/${businessId}`);
   revalidatePath(`/dashboard/businesses/${businessId}/conversations/${conversationId}`);
