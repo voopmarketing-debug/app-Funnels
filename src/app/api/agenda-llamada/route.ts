@@ -4,7 +4,7 @@ import { sendPushToBusiness } from "@/lib/push";
 import { clientIpFrom, overLimit } from "@/lib/abuseGuard";
 import { AGENDA_QUESTIONS, answerLabel, colombiaSlot, isQualifiedLead } from "@/lib/agencyAgenda";
 import { bookedStageAfter } from "@/lib/autoStage";
-import { agencyBusinessId, corsHeaders } from "@/lib/agencyAgendaServer";
+import { agencyBusinessId, corsHeaders, withLatestBooking } from "@/lib/agencyAgendaServer";
 
 // Bookings from Funnels Labs' own page (agenda.funnelslabs.app/agenda) into
 // the agency's CRM: the contact, the appointment and the answers to the
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
 
   const existing = await prisma.conversation.findUnique({
     where: { businessId_customerPhone: { businessId, customerPhone: phone } },
-    select: { id: true, stageId: true, notes: true, tags: true },
+    select: { id: true, stageId: true, notes: true, tags: true, appointmentAt: true },
   });
   // New leads start in the funnel's "Agendado"-type stage when it has one;
   // existing ones only ever move forward.
@@ -91,7 +91,7 @@ export async function POST(req: Request) {
         data: {
           customerName: body.nombre,
           ...(body.correo && { customerEmail: body.correo.toLowerCase() }),
-          notes: existing.notes ? `${existing.notes}\n\n${summary}` : summary,
+          notes: withLatestBooking(existing.notes, summary),
           tags: Array.from(new Set([...existing.tags.filter((t) => t !== "Por calificar" || !qualified), ...tags])),
           ...(booked && { stageId: booked.id }),
           ...appointment,
@@ -112,20 +112,29 @@ export async function POST(req: Request) {
         select: { id: true },
       });
 
-  const when = appointmentAt
-    ? new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(appointmentAt)
-    : "sin fecha";
+  const formatWhen = (d: Date) =>
+    new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(d);
+  const when = appointmentAt ? formatWhen(appointmentAt) : "sin fecha";
+  // The same person booking again with another date is a change the team has to
+  // act on (move it in their calendar), so the alert says it, with both dates.
+  const previous = existing?.appointmentAt && appointmentAt && existing.appointmentAt.getTime() > Date.now() && existing.appointmentAt.getTime() !== appointmentAt.getTime()
+    ? existing.appointmentAt
+    : null;
   await prisma.notification.create({
     data: {
       businessId,
       conversationId: conversation.id,
       type: "APPOINTMENT_SCHEDULED",
-      message: `📅 ${body.nombre} agendó una demostración para el ${when}${qualified ? "" : " (por calificar)"}`,
+      message: previous
+        ? `📅 ${body.nombre} cambió su demostración: del ${formatWhen(previous)} al ${when}`
+        : `📅 ${body.nombre} agendó una demostración para el ${when}${qualified ? "" : " (por calificar)"}`,
     },
   });
   await sendPushToBusiness(businessId, {
-    title: `📅 Nueva demostración agendada · ${body.nombre}`,
-    body: `${when} · ${answerLabel("negocio", body.respuestas.negocio)}`,
+    title: previous ? `📅 Cambió su demostración · ${body.nombre}` : `📅 Nueva demostración agendada · ${body.nombre}`,
+    body: previous
+      ? `Antes: ${formatWhen(previous)} · Ahora: ${when}`
+      : `${when} · ${answerLabel("negocio", body.respuestas.negocio)}`,
     url: `/dashboard/businesses/${businessId}/conversations/${conversation.id}`,
     tag: `agenda-${conversation.id}`,
   }).catch((err) => console.error("[push] agenda push failed", err));

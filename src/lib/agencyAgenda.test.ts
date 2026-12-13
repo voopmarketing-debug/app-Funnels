@@ -35,3 +35,30 @@ describe("renderAgencyAgendaPage", () => {
     expect(script).not.toMatch(/<\/script/i);
   });
 });
+
+import { withLatestBooking } from "@/lib/agencyAgendaServer";
+
+describe("withLatestBooking", () => {
+  const first = "📅 Agendó por agenda.funnelslabs.app para el 2026-10-13 a las 13:00 (hora Colombia).\n• Negocio: Clínica";
+  const second = "📅 Agendó por agenda.funnelslabs.app para el 2026-10-15 a las 15:00 (hora Colombia).\n• Negocio: Clínica";
+
+  it("starts the notes with the summary when there were none", () => {
+    expect(withLatestBooking(null, first)).toBe(first);
+  });
+
+  it("replaces the earlier booking instead of repeating it", () => {
+    const notes = withLatestBooking(withLatestBooking(null, first), second);
+    expect(notes).toBe(second);
+    expect(notes.match(/Agendó por/g)).toHaveLength(1);
+  });
+
+  it("keeps what the team wrote", () => {
+    const notes = withLatestBooking(`Prefiere que le escriban en la tarde\n\n${first}`, second);
+    expect(notes).toBe(`Prefiere que le escriban en la tarde\n\n${second}`);
+  });
+
+  it("cleans up copies that already piled up", () => {
+    const notes = withLatestBooking(`${first}\n\n${first}\n\n${first}`, second);
+    expect(notes).toBe(second);
+  });
+});

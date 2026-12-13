@@ -45,3 +45,16 @@ export async function hasUpcomingDemo(businessId: string, correo: string, phoneD
   });
   return found !== null;
 }
+
+// The booking summary starts with this line. Booking again must UPDATE the
+// summary in the lead's notes, never pile a second copy under the first.
+const BOOKING_MARK = "📅 Agendó por agenda.funnelslabs.app";
+
+/** Notes with the newest booking summary in place of any earlier one; whatever the team wrote is kept. */
+export function withLatestBooking(notes: string | null, summary: string): string {
+  const others = (notes ?? "")
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter((block) => block && !block.startsWith(BOOKING_MARK));
+  return [...others, summary].join("\n\n");
+}
