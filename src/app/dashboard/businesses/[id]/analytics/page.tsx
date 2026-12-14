@@ -162,7 +162,7 @@ export default async function AnalyticsPage({
             <h1 className="text-2xl font-bold">KPIs</h1>
             <p className="mt-1 text-sm text-ink-muted">{period}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="analytics" />
             <RangePills value={rangeKey} />
           </div>

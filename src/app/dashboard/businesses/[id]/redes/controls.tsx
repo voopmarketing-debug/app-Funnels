@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { disconnectSocial, refreshSocialData, selectSocialAccounts } from "@/lib/socialActions";
-import { LineChart, type ChartSeries } from "./LineChart";
+import { DailyBarChart, type ChartSeries } from "./LineChart";
 import { askConfirm } from "@/components/ConfirmHost";
 
 export function RefreshButton({ businessId, updatedLabel }: { businessId: string; updatedLabel: string }) {
@@ -135,5 +135,5 @@ const NETWORK_META = {
 
 export function NetworkChart({ days, series, label, emptyText }: { days: string[]; series: (NetworkSeries & { label?: string })[]; label: string; emptyText?: string }) {
   const chart: ChartSeries[] = series.map((s) => ({ key: s.key, label: s.label ?? NETWORK_META[s.key].label, color: NETWORK_META[s.key].color, values: s.values }));
-  return <LineChart days={days} series={chart} label={label} emptyText={emptyText} format={(n) => Math.round(n).toLocaleString("es-CO")} />;
+  return <DailyBarChart days={days} series={chart} label={label} emptyText={emptyText} format={(n) => Math.round(n).toLocaleString("es-CO")} />;
 }
