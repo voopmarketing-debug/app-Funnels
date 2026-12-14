@@ -173,7 +173,7 @@ export default async function AnalyticsPage({
         icon={<ChatIcon />}
         label="Clientes nuevos"
         value={n0(analytics.newConversations)}
-        badge={<span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">{n0(analytics.totalConversations)} en total</span>}
+        badge={<span className="rounded-md bg-white/95 px-1.5 py-0.5 text-xs font-bold tabular-nums text-slate-700">{n0(analytics.totalConversations)} en total</span>}
         stats={[
           { label: "Mensajes", value: n0(messageTotal) },
           { label: "Activos en 24 h", value: n0(analytics.activeLast24h) },

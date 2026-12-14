@@ -44,18 +44,18 @@ export function Change({ now, before, className = "", invert = false }: { now: n
 
 export function FollowersBanner({ total, gained, base, networks }: { total: number | null; gained: number | null; base: number | null; networks: { label: string; value: number | null }[] }) {
   return (
-    <section className="flex flex-col gap-4 rounded-3xl px-4 py-5 text-white shadow-lg sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5 md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
-      <div className="flex min-w-0 items-center gap-4">
-        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95" style={{ color: "var(--series-ig)" }} aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <section className="flex flex-col gap-3 rounded-2xl px-3.5 py-3.5 text-white shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:px-5 sm:py-4 md:px-6" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-5 [&_svg]:w-5 sm:h-11 sm:w-11" style={{ color: "var(--series-ig)" }} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <circle cx="9" cy="8.5" r="3.2" />
             <path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.5 2.7 1.9 3 4.4" />
           </svg>
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white/85">Seguidores</p>
+          <p className="text-xs font-medium text-white/85 sm:text-sm">Seguidores</p>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-4xl font-bold tabular-nums leading-none md:text-5xl">{fmt(total)}</span>
+            <span className="text-3xl font-bold tabular-nums leading-none md:text-4xl">{fmt(total)}</span>
             {gained != null && (
               <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums" style={{ color: gained >= 0 ? "#157a15" : "#b42828" }}>
                 {gained >= 0 ? "+" : ""}
@@ -67,11 +67,11 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
         </div>
       </div>
       {networks.length > 1 && (
-        <div className="grid gap-2 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-8 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(networks.length, 3)}, minmax(0, 1fr))` }}>
+        <div className="grid gap-1.5 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(networks.length, 3)}, minmax(0, 1fr))` }}>
           {networks.map((n) => (
-            <div key={n.label} className="min-w-0 rounded-2xl bg-white/12 px-1.5 py-2.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
+            <div key={n.label} className="min-w-0 rounded-xl bg-white/12 px-1.5 py-1.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
               <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{n.label}</p>
-              <p className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{fmt(n.value)}</p>
+              <p className="text-lg font-bold tabular-nums leading-tight sm:text-xl">{fmt(n.value)}</p>
             </div>
           ))}
         </div>
@@ -84,25 +84,25 @@ export function FollowersBanner({ total, gained, base, networks }: { total: numb
 export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNode; label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
   return (
     // On a phone the big number sits on top and the figures go in one even row below it; from `sm` they sit beside it.
-    <section className="flex flex-col gap-4 rounded-3xl px-4 py-5 text-white shadow-lg sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-8 sm:px-5 md:px-8" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
-      <div className="flex min-w-0 items-center gap-4">
-        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-7 [&_svg]:w-7" style={{ color: "var(--series-ig)" }} aria-hidden="true">
+    <section className="flex flex-col gap-3 rounded-2xl px-3.5 py-3.5 text-white shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:px-5 sm:py-4 md:px-6" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-5 [&_svg]:w-5 sm:h-11 sm:w-11" style={{ color: "var(--series-ig)" }} aria-hidden="true">
           {icon}
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-white/85">{label}</p>
+          <p className="text-xs font-medium text-white/85 sm:text-sm">{label}</p>
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-4xl font-bold tabular-nums leading-none md:text-5xl">{value}</span>
+            <span className="text-3xl font-bold tabular-nums leading-none md:text-4xl">{value}</span>
             {badge}
           </p>
         </div>
       </div>
       {stats && stats.length > 0 && (
-        <div className="grid gap-2 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-8 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(stats.length, 3)}, minmax(0, 1fr))` }}>
+        <div className="grid gap-1.5 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(stats.length, 3)}, minmax(0, 1fr))` }}>
           {stats.map((m) => (
-            <div key={m.label} className="min-w-0 rounded-2xl bg-white/12 px-1.5 py-2.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
+            <div key={m.label} className="min-w-0 rounded-xl bg-white/12 px-1.5 py-1.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
               <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{m.label}</p>
-              <p className="text-xl font-bold tabular-nums leading-tight sm:text-2xl">{m.value}</p>
+              <p className="text-lg font-bold tabular-nums leading-tight sm:text-xl">{m.value}</p>
               {m.sub && <p className="text-xs text-white/85">{m.sub}</p>}
             </div>
           ))}
