@@ -1,7 +1,7 @@
 "use client";
 
 import { IconText } from "@/components/Icon";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importContacts, type ImportContactsResult } from "@/lib/actions";
 import {
@@ -9,8 +9,17 @@ import {
   IMPORT_TEMPLATE_HEADERS,
   MAX_IMPORT_ROWS,
   rowsFromCsv,
+  rowsFromPicker,
+  rowsFromVcf,
   type ImportContactRow,
+  type PickedContact,
 } from "@/lib/contactImport";
+
+type ContactsPicker = { select: (props: string[], opts?: { multiple?: boolean }) => Promise<PickedContact[]> };
+
+// Android's browser can ask for permission and open the phone's own contact list; iPhone's Safari cannot (the .vcf file covers it).
+const hasContactPicker = () => "contacts" in navigator && "ContactsManager" in window;
+const noSubscribe = () => () => {};
 
 // Sent in chunks: a server action's request body is capped at 1MB, which a
 // few thousand rows with notes could exceed.
@@ -80,6 +89,7 @@ function ImportForm({
   const [stageId, setStageId] = useState(stages[0]?.id ?? "");
   const [countryCode, setCountryCode] = useState("57");
   const [result, setResult] = useState<ImportContactsResult | null>(null);
+  const canPick = useSyncExternalStore(noSubscribe, hasContactPicker, () => false);
 
   async function onFile(file: File | undefined) {
     setError(null);
@@ -87,13 +97,32 @@ function ImportForm({
     setResult(null);
     if (!file) return;
     setFileName(file.name);
-    if (!/\.(csv|txt)$/i.test(file.name)) {
-      setError('Sube un archivo .csv. En Excel: Archivo → Guardar como → "CSV UTF-8". En Google Sheets: Archivo → Descargar → CSV.');
+    const isVcf = /\.vcf$/i.test(file.name);
+    if (!isVcf && !/\.(csv|txt)$/i.test(file.name)) {
+      setError('Sube el archivo de contactos de tu celular (.vcf) o un .csv. En Excel: Archivo → Guardar como → "CSV UTF-8". En Google Sheets: Archivo → Descargar → CSV.');
       return;
     }
-    const parsed = rowsFromCsv(decodeCsv(await file.arrayBuffer()));
+    const text = decodeCsv(await file.arrayBuffer());
+    const parsed = isVcf ? rowsFromVcf(text) : rowsFromCsv(text);
     if (parsed.error) setError(parsed.error);
     else setRows(parsed.rows);
+  }
+
+  async function pickFromPhone() {
+    setError(null);
+    setRows([]);
+    setResult(null);
+    try {
+      const picked = await (navigator as unknown as { contacts: ContactsPicker }).contacts.select(["name", "tel", "email"], { multiple: true });
+      if (picked.length === 0) return;
+      const parsed = rowsFromPicker(picked);
+      setFileName("Contactos que elegiste en tu celular");
+      if (parsed.error) setError(parsed.error);
+      else setRows(parsed.rows);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      setError("No pudimos abrir tus contactos. Sube el archivo .vcf de tu celular.");
+    }
   }
 
   function runImport() {
@@ -171,45 +200,76 @@ function ImportForm({
       <div>
         <h2 className="text-base font-semibold text-ink">Importar contactos</h2>
         <p className="mt-1 text-xs text-ink-muted">
-          Sube un archivo CSV con estas columnas (solo el teléfono es obligatorio, hasta {MAX_IMPORT_ROWS.toLocaleString("es-CO")} contactos):
+          Trae los contactos de tu celular o de una hoja de cálculo. Solo el teléfono es obligatorio; hasta {MAX_IMPORT_ROWS.toLocaleString("es-CO")} contactos por vez.
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border">
-        <table className="w-full text-left text-[13px]">
-          <thead className="bg-surface-2 text-ink-muted">
-            <tr>
-              {IMPORT_TEMPLATE_HEADERS.map((h) => (
-                <th key={h} className="fl-mono whitespace-nowrap px-2 py-1.5 font-semibold">
-                  {h}
-                  {h === "telefono" && " *"}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="text-ink-faint">
-              {IMPORT_TEMPLATE_EXAMPLE.map((v, i) => (
-                <td key={i} className="whitespace-nowrap px-2 py-1.5">
-                  {v}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <ul className="space-y-0.5 text-[13px] text-ink-faint">
-        <li>• Teléfono con indicativo del país (ej. +57…). Sin indicativo se usa el de abajo.</li>
-        <li>• Varias etiquetas en la misma celda, separadas por punto y coma (;).</li>
-        <li>• Un teléfono que ya está en el CRM no se duplica: se completan sus datos vacíos.</li>
-      </ul>
-      <button type="button" onClick={downloadTemplate} className="text-xs font-semibold text-accent hover:underline">
-        ↓ Descargar plantilla de ejemplo
-      </button>
+      {canPick && (
+        <button
+          type="button"
+          onClick={pickFromPhone}
+          className="w-full rounded-md bg-accent px-3 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
+        >
+          Elegir de mis contactos del celular
+        </button>
+      )}
+
+      <details className="rounded-md border border-border px-3 py-2 text-[13px] text-ink-muted">
+        <summary className="cursor-pointer font-semibold text-ink">¿Cómo saco los contactos de mi celular?</summary>
+        <ul className="mt-2 space-y-1.5">
+          <li>
+            <span className="font-semibold text-ink">iPhone:</span> desde un computador entra a <span className="fl-mono">icloud.com/contacts</span>, selecciona todos los contactos, toca la rueda de ajustes y elige «Exportar vCard». Sube ese archivo aquí.
+          </li>
+          <li>
+            <span className="font-semibold text-ink">Android:</span> abre Contactos → menú ⋮ → Ajustes → Exportar → guarda el archivo .vcf. Súbelo aquí. En Chrome también puedes tocar «Elegir de mis contactos».
+          </li>
+          <li>
+            <span className="font-semibold text-ink">Google Contactos:</span> contacts.google.com → Exportar → vCard o CSV.
+          </li>
+        </ul>
+        <p className="mt-2 text-ink-faint">Los contactos quedan con la etiqueta «Importado del celular». Los chats viejos de WhatsApp no se pasan, solo los contactos.</p>
+      </details>
+
+      <details className="rounded-md border border-border px-3 py-2 text-[13px] text-ink-muted">
+        <summary className="cursor-pointer font-semibold text-ink">Desde Excel o Google Sheets (CSV)</summary>
+        <div className="mt-2 space-y-2">
+          <div className="overflow-x-auto rounded-md border border-border">
+            <table className="w-full text-left text-[13px]">
+              <thead className="bg-surface-2 text-ink-muted">
+                <tr>
+                  {IMPORT_TEMPLATE_HEADERS.map((h) => (
+                    <th key={h} className="fl-mono whitespace-nowrap px-2 py-1.5 font-semibold">
+                      {h}
+                      {h === "telefono" && " *"}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="text-ink-faint">
+                  {IMPORT_TEMPLATE_EXAMPLE.map((v, i) => (
+                    <td key={i} className="whitespace-nowrap px-2 py-1.5">
+                      {v}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="space-y-0.5 text-ink-faint">
+            <li>• Teléfono con indicativo del país (ej. +57…). Sin indicativo se usa el de abajo.</li>
+            <li>• Varias etiquetas en la misma celda, separadas por punto y coma (;).</li>
+            <li>• Un teléfono que ya está en el CRM no se duplica: se completan sus datos vacíos.</li>
+          </ul>
+          <button type="button" onClick={downloadTemplate} className="text-xs font-semibold text-accent hover:underline">
+            ↓ Descargar plantilla de ejemplo
+          </button>
+        </div>
+      </details>
 
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong bg-background px-3 py-4 text-sm text-ink-muted transition hover:border-accent hover:text-ink">
-        <input type="file" accept=".csv,text/csv,.txt" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-        {fileName ? <IconText text={`📄 ${fileName}`} /> : "Elegir archivo CSV"}
+        <input type="file" accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/directory,text/csv" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
+        {fileName ? <IconText text={`📄 ${fileName}`} /> : "Elegir archivo (.vcf del celular o .csv)"}
       </label>
 
       {rows.length > 0 && (
