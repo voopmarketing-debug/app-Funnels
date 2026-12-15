@@ -153,14 +153,14 @@ export default async function AnalyticsPage({
   const views = analytics.websiteViews;
   return (
     <div className="min-w-0 space-y-5 md:space-y-6">
-      <header className="space-y-4">
+      <header className="space-y-3 md:space-y-4">
         <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
           ← {business.name}
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="flex items-baseline gap-2 sm:block">
             <h1 className="text-2xl font-bold">KPIs</h1>
-            <p className="mt-1 text-sm text-ink-muted">{period}</p>
+            <p className="text-sm text-ink-muted sm:mt-1">{period}</p>
           </div>
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="analytics" />

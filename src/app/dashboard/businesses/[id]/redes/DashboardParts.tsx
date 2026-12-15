@@ -116,15 +116,18 @@ export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNo
 
 export function KpiTile({ label, value, tone, icon, now, before, hint, invert, footer }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean; footer?: ReactNode }) {
   return (
-    <div className="fl-card flex min-w-0 flex-col items-center gap-1 px-3 py-4 text-center" title={hint}>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
+    // On a phone the tile is a compact row (icon beside the figures) so the four of them fit on the first screen; from `sm` it is the tall centred tile.
+    <div className="fl-card flex min-w-0 items-center gap-2.5 px-2.5 py-3 text-left sm:flex-col sm:gap-1 sm:px-3 sm:py-4 sm:text-center" title={hint}>
+      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-white sm:h-11 sm:w-11 [&_svg]:h-4 [&_svg]:w-4 sm:[&_svg]:h-5 sm:[&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
         {icon}
       </span>
-      <p className="mt-1 max-w-full truncate text-[10.5px] font-bold uppercase tracking-wide text-ink sm:text-[11px]" title={label}>{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-ink">{value}</p>
-      <p className="min-h-4 text-xs">
-        {footer ?? <Change now={now} before={before} invert={invert} />}
-      </p>
+      <div className="flex min-w-0 flex-1 flex-col items-start sm:w-full sm:flex-none sm:items-center">
+        <p className="max-w-full truncate text-[9px] font-bold uppercase tracking-normal text-ink sm:mt-1 sm:text-[11px] sm:tracking-wide" title={label}>{label}</p>
+        <p className="text-xl font-bold leading-tight tabular-nums text-ink sm:text-2xl">{value}</p>
+        <p className="min-h-4 text-xs">
+          {footer ?? <Change now={now} before={before} invert={invert} />}
+        </p>
+      </div>
     </div>
   );
 }
