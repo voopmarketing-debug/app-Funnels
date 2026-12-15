@@ -107,39 +107,44 @@ export function BroadcastReport({ businessId, rows, ctaUrl, clickCount }: { busi
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar contacto o teléfono…"
           aria-label="Buscar contacto o teléfono"
-          className="h-9 w-full max-w-xs rounded-full border border-border bg-background px-3.5 text-sm text-ink outline-none focus:border-border-strong"
+          className="h-9 w-0 min-w-0 flex-1 rounded-full border border-border bg-background px-3.5 text-sm text-ink outline-none focus:border-border-strong sm:max-w-xs sm:flex-none sm:w-full"
         />
-        <span className="text-xs text-ink-muted">
+        <span className="flex-none whitespace-nowrap text-xs text-ink-muted">
           {shown.length} {shown.length === 1 ? "contacto" : "contactos"}
         </span>
       </div>
 
+      {/* On a phone the table is three columns that fit the screen (contact with its phone underneath, stage, status with "Respondió"); from `md` it shows all five. */}
       <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full min-w-[40rem] text-left text-sm">
+        <table className="w-full table-fixed text-left text-sm md:min-w-[40rem] md:table-auto">
           <thead>
-            <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
-              <th className="px-4 py-2.5">Contacto</th>
-              <th className="px-4 py-2.5">Teléfono</th>
-              <th className="px-4 py-2.5">Etapa</th>
-              <th className="px-4 py-2.5">Respondió</th>
-              <th className="px-4 py-2.5">Estatus</th>
+            <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wide text-ink-muted md:text-xs">
+              <th className="w-[40%] px-2 py-2.5 md:w-auto md:px-4">Contacto</th>
+              <th className="hidden px-4 py-2.5 md:table-cell">Teléfono</th>
+              <th className="w-[27%] px-2 py-2.5 md:w-auto md:px-4">Etapa</th>
+              <th className="hidden px-4 py-2.5 md:table-cell">Respondió</th>
+              <th className="w-[33%] px-2 py-2.5 md:w-auto md:px-4">Estatus</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => (
               <tr key={r.conversationId} className="border-b border-border/70 last:border-0 hover:bg-surface-2/60">
-                <td className="max-w-[16rem] px-4 py-2.5">
+                <td className="px-2 py-2.5 md:max-w-[16rem] md:px-4">
                   <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`} className="block truncate font-semibold text-accent hover:underline">
                     {r.name}
                   </Link>
+                  <span className="fl-mono block truncate text-[11px] text-ink-muted md:hidden">{r.phone}</span>
                 </td>
-                <td className="fl-mono whitespace-nowrap px-4 py-2.5 text-xs text-ink-muted">{r.phone}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-ink-muted">{r.stageName}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-ink-muted">{r.replied ? "Sí" : "—"}</td>
-                <td className="whitespace-nowrap px-4 py-2.5">
-                  <span title={r.error ?? undefined} className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_TONE[r.status]}`}>
+                <td className="fl-mono hidden whitespace-nowrap px-4 py-2.5 text-xs text-ink-muted md:table-cell">{r.phone}</td>
+                <td className="px-2 py-2.5 text-[11px] text-ink-muted md:whitespace-nowrap md:px-4 md:text-sm">
+                  <span className="block truncate">{r.stageName}</span>
+                </td>
+                <td className="hidden whitespace-nowrap px-4 py-2.5 text-ink-muted md:table-cell">{r.replied ? "Sí" : "—"}</td>
+                <td className="whitespace-nowrap px-2 py-2.5 md:px-4">
+                  <span title={r.error ?? undefined} className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold md:px-2 md:text-xs ${STATUS_TONE[r.status]}`}>
                     {STATUS_LABEL[r.status]}
                   </span>
+                  {r.replied && <span className="mt-1 block text-[11px] text-ink-muted md:hidden">Respondió</span>}
                 </td>
               </tr>
             ))}
