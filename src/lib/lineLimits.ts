@@ -2,6 +2,7 @@ import type { PlanTier } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { LINE_LIMITS } from "@/lib/plans";
 import { getAccountAddonCapacity } from "@/lib/addons";
+import { isAgencyAdmin } from "@/lib/authz";
 
 const TIER_RANK: Record<PlanTier, number> = { STARTER: 0, PRO: 1, SCALE: 2 };
 
@@ -30,6 +31,10 @@ export async function getAccountLineStatus(userId: string): Promise<AccountLineS
     (best, m) => (TIER_RANK[m.business.planTier] > TIER_RANK[best] ? m.business.planTier : best),
     "STARTER",
   );
+
+  // The agency itself has no plan cap: it creates test agents and demos for
+  // prospects from its own account. Only clients are held to their plan.
+  if (await isAgencyAdmin(userId)) return { count, limit: null, planTier, atLimit: false };
 
   // Extra lines bought as packs (lib/addons.ts) stack on the plan's own.
   const baseLimit = LINE_LIMITS[planTier];

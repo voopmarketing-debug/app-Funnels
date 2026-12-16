@@ -45,40 +45,39 @@ export function NewBusinessButton({
         + Nuevo agente de IA
       </button>
 
-      <dialog ref={dialogRef} className="fl-card-hero w-full max-w-sm p-0">
-        <div className="space-y-4 p-6 text-center">
+      <dialog ref={dialogRef} className="fl-card-hero w-[min(92vw,50rem)] max-w-none p-0">
+        <div className="space-y-5 p-6 text-center sm:p-8">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent/15 text-2xl">
             <IconText text="🔒" />
           </div>
           <div className="space-y-1">
             <h2 className="text-lg font-bold text-ink">Llegaste al límite de tu plan</h2>
             <p className="text-sm text-ink-muted">
-              Tu plan <span className="font-semibold text-ink">{PLAN_LABELS[planTier]}</span> permite hasta {limit}{" "}
-              {limit === 1 ? "línea" : "líneas"} de WhatsApp, y ya tienes {count}. Agrega una línea más y crea tu nuevo
-              agente al instante.
+              Tu plan <span className="font-semibold text-ink">{PLAN_LABELS[planTier]}</span> permite {limit}{" "}
+              {limit === 1 ? "línea" : "líneas"} de WhatsApp y ya tienes {count}. Agrega una más y crea tu agente.
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-nowrap sm:justify-center">
             {billingBusinessId && (
               <AddonStore
                 businessId={billingBusinessId}
                 kind="LINE"
                 label="Agregar una línea"
-                className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
+                className="whitespace-nowrap rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
               />
             )}
             <a
               href={SUPPORT_WHATSAPP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
+              className="whitespace-nowrap rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
             >
               Hablar con soporte
             </a>
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
+              className="whitespace-nowrap rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
             >
               Cerrar
             </button>

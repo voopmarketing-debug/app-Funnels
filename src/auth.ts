@@ -37,7 +37,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         password: { label: "Password", type: "password" },
       },
       authorize: async (credentials, request) => {
-        const email = credentials?.email as string | undefined;
+        // Phones capitalise the first letter and keyboards add a trailing space;
+        // accounts are stored lowercase, so "Juan@gmail.com " must find "juan@gmail.com".
+        const email = (credentials?.email as string | undefined)?.trim().toLowerCase();
         const password = credentials?.password as string | undefined;
         if (!email || !password) return null;
 
@@ -53,7 +55,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           return null;
         }
 
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
         if (!user) {
           await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
           console.warn("authentication_failed", { email: maskEmail(email), reason: "no_user" });

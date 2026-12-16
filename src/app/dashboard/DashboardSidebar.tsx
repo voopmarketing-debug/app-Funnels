@@ -440,6 +440,18 @@ export function DashboardSidebar({
   const [pendingPath, setPendingPath] = useState<string | null>(null);
   const pathname = pendingPath ?? realPathname;
 
+  // Conversaciones, CRM, KPIs… follow the business that is open, not always the
+  // first one (for the agency that is its own): opening a client's agent and
+  // tapping Conversaciones must stay on that client. Pages outside a business
+  // (Clientes, Mi perfil) keep the last one that was open.
+  const openBusinessId = realPathname.match(/^\/dashboard\/businesses\/([^/]+)/)?.[1];
+  const [lastBusinessId, setLastBusinessId] = useState<string | null>(null);
+  const seenBusinessId = openBusinessId && openBusinessId !== "new" ? openBusinessId : null;
+  if (seenBusinessId && seenBusinessId !== lastBusinessId) setLastBusinessId(seenBusinessId);
+  const navBusinessId = seenBusinessId ?? lastBusinessId ?? primaryBusinessId;
+  // The unread badge is counted for the first business only.
+  const navUnread = navBusinessId === primaryBusinessId ? unreadChats : 0;
+
   // Route changed: close the drawer and drop the optimistic highlight
   // (adjusted during render, React's pattern for state derived from props).
   const [lastPathname, setLastPathname] = useState(realPathname);
@@ -505,7 +517,7 @@ export function DashboardSidebar({
                 <CloseIcon />
               </button>
             </div>
-            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={primaryBusinessId} pathname={pathname} unreadChats={unreadChats} onSignOut={onSignOut} />
+            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
           </aside>
         </div>
       )}
@@ -517,7 +529,7 @@ export function DashboardSidebar({
           <FunnelsLogoBadge />
           <span className="text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
         </Link>
-        <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={primaryBusinessId} pathname={pathname} unreadChats={unreadChats} onSignOut={onSignOut} />
+        <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
       </aside>
     </>
   );
