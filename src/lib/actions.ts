@@ -60,7 +60,7 @@ import {
 } from "@/lib/websiteGeneratorV2";
 import { getCatalogProducts, getShowcaseProducts } from "@/lib/websiteRender";
 import { STYLE_THEME } from "@/lib/websiteStylePreview";
-import { isValidEmail, normalizePhone } from "@/lib/phone";
+import { isValidEmail, normalizePhone, validateColombianMobile } from "@/lib/phone";
 import { WhatsAppApiError, describeWhatsAppErrorKind } from "@/lib/whatsappErrors";
 import { exchangeSignupCode, isValidPin, registerPhoneNumber } from "@/lib/whatsappSignup";
 import { checkExamples, checkTemplateVariables } from "@/lib/templateVariables";
@@ -1296,7 +1296,7 @@ export async function importContacts(
   rows: ImportContactRow[],
   // rowOffset: the dialog sends big files in chunks (server actions cap the
   // request body at 1MB), so row numbers in `skipped` stay file-relative.
-  options: { stageId?: string | null; countryCode?: string; rowOffset?: number },
+  options: { stageId?: string | null; rowOffset?: number },
 ): Promise<ImportContactsResult> {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Not authenticated");
@@ -1309,11 +1309,13 @@ export async function importContacts(
 
   rows.forEach((row, i) => {
     const rowNumber = (options.rowOffset ?? 0) + i + 2; // +1 for the header row, +1 for 1-based numbering
-    const phone = normalizePhone(row.phone ?? "", options.countryCode);
-    if (!phone) {
-      skipped.push({ row: rowNumber, reason: row.phone?.trim() ? `Teléfono inválido: ${row.phone.trim().slice(0, 30)}` : "Sin teléfono" });
+    // Only Colombian mobiles, and the +57 has to come in the file (see validateColombianMobile).
+    const checked = validateColombianMobile(row.phone ?? "");
+    if (!checked.ok) {
+      skipped.push({ row: rowNumber, reason: row.phone?.trim() ? `${checked.reason}: ${row.phone.trim().slice(0, 30)}` : checked.reason });
       return;
     }
+    const phone = checked.phone;
     let email = row.email?.trim().toLowerCase().slice(0, 200) || null;
     if (email && !isValidEmail(email)) {
       skipped.push({ row: rowNumber, reason: `Correo inválido (se importó sin correo): ${email.slice(0, 40)}` });

@@ -28,3 +28,26 @@ export function normalizePhone(raw: string, defaultCountryCode: string = DEFAULT
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
+
+export type ColombianPhoneResult = { ok: true; phone: string } | { ok: false; reason: string };
+
+/**
+ * For the contact import: only Colombian mobiles (WhatsApp) with their country code in the file —
+ * "+57 300 123 4567", "573001234567" or "0057 300…". A number without the +57, a landline or another
+ * country's number is refused with the reason, so nobody is written to by mistake.
+ */
+export function validateColombianMobile(raw: string): ColombianPhoneResult {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return { ok: false, reason: "Sin teléfono" };
+  let digits = trimmed.replace(/[^0-9]/g, "");
+  if (digits.length < 7) return { ok: false, reason: "Teléfono incompleto" };
+  const hasPrefix = trimmed.startsWith("+") || digits.startsWith("00");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (!digits.startsWith("57")) {
+    return { ok: false, reason: hasPrefix ? "No es de Colombia (+57)" : "Falta el indicativo +57" };
+  }
+  // 57 + 10 digits, and a Colombian mobile starts with 3.
+  if (digits.length !== 12) return { ok: false, reason: "Número colombiano incompleto o con dígitos de más" };
+  if (digits[2] !== "3") return { ok: false, reason: "No es un celular (WhatsApp)" };
+  return { ok: true, phone: digits };
+}

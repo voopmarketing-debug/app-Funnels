@@ -4,6 +4,7 @@ import { IconText } from "@/components/Icon";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importContacts, type ImportContactsResult } from "@/lib/actions";
+import { validateColombianMobile } from "@/lib/phone";
 import {
   IMPORT_TEMPLATE_EXAMPLE,
   IMPORT_TEMPLATE_HEADERS,
@@ -87,9 +88,19 @@ function ImportForm({
   const [rows, setRows] = useState<ImportContactRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [stageId, setStageId] = useState(stages[0]?.id ?? "");
-  const [countryCode, setCountryCode] = useState("57");
   const [result, setResult] = useState<ImportContactsResult | null>(null);
   const canPick = useSyncExternalStore(noSubscribe, hasContactPicker, () => false);
+  // Only Colombian mobiles that bring their +57 in the file are imported; this previews how many, and why the rest are left out.
+  const check = (() => {
+    let valid = 0;
+    const reasons = new Map<string, number>();
+    for (const r of rows) {
+      const c = validateColombianMobile(r.phone ?? "");
+      if (c.ok) valid++;
+      else reasons.set(c.reason, (reasons.get(c.reason) ?? 0) + 1);
+    }
+    return { valid, invalid: rows.length - valid, reasons: Array.from(reasons.entries()).sort((a, b) => b[1] - a[1]) };
+  })();
 
   async function onFile(file: File | undefined) {
     setError(null);
@@ -133,7 +144,6 @@ function ImportForm({
         for (let i = 0; i < rows.length; i += IMPORT_CHUNK_SIZE) {
           const res = await importContacts(businessId, rows.slice(i, i + IMPORT_CHUNK_SIZE), {
             stageId: stageId || null,
-            countryCode,
             rowOffset: i,
           });
           total.created += res.created;
@@ -202,6 +212,9 @@ function ImportForm({
         <p className="mt-1 text-xs text-ink-muted">
           Trae los contactos de tu celular o de una hoja de cálculo. Solo el teléfono es obligatorio; hasta {MAX_IMPORT_ROWS.toLocaleString("es-CO")} contactos por vez.
         </p>
+        <p className="mt-2 rounded-md border border-accent/40 bg-accent/10 px-3 py-2 text-xs font-medium text-ink">
+          Solo se importan celulares de Colombia, y cada número debe traer su indicativo en el archivo: <span className="fl-mono">+57 300 123 4567</span>. Los que no lo traen se omiten.
+        </p>
       </div>
 
       {canPick && (
@@ -227,7 +240,7 @@ function ImportForm({
             <span className="font-semibold text-ink">Google Contactos:</span> contacts.google.com → Exportar → vCard o CSV.
           </li>
         </ul>
-        <p className="mt-2 text-ink-faint">Los contactos quedan con la etiqueta «Importado del celular». Los chats viejos de WhatsApp no se pasan, solo los contactos.</p>
+        <p className="mt-2 text-ink-faint">Los contactos quedan con la etiqueta «Importado del celular». Los chats viejos de WhatsApp no se pasan, solo los contactos. Revisa que tus contactos tengan guardado el +57: los que no lo tienen se omiten.</p>
       </details>
 
       <details className="rounded-md border border-border px-3 py-2 text-[13px] text-ink-muted">
@@ -257,7 +270,7 @@ function ImportForm({
             </table>
           </div>
           <ul className="space-y-0.5 text-ink-faint">
-            <li>• Teléfono con indicativo del país (ej. +57…). Sin indicativo se usa el de abajo.</li>
+            <li>• Teléfono con el indicativo +57 incluido (ej. +57 300 123 4567). Sin él, el contacto se omite.</li>
             <li>• Varias etiquetas en la misma celda, separadas por punto y coma (;).</li>
             <li>• Un teléfono que ya está en el CRM no se duplica: se completan sus datos vacíos.</li>
           </ul>
@@ -273,37 +286,41 @@ function ImportForm({
       </label>
 
       {rows.length > 0 && (
-        <p className="text-xs text-accent">
-          ✓ {rows.length.toLocaleString("es-CO")} contacto{rows.length === 1 ? "" : "s"} listo{rows.length === 1 ? "" : "s"} para importar
-        </p>
+        <div className="space-y-1 text-xs">
+          {check.valid > 0 && (
+            <p className="text-accent">
+              ✓ {check.valid.toLocaleString("es-CO")} contacto{check.valid === 1 ? "" : "s"} listo{check.valid === 1 ? "" : "s"} para importar
+            </p>
+          )}
+          {check.invalid > 0 && (
+            <div className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-error">
+              <p className="font-semibold">
+                {check.invalid.toLocaleString("es-CO")} contacto{check.invalid === 1 ? "" : "s"} se omitir{check.invalid === 1 ? "á" : "án"}:
+              </p>
+              <ul className="mt-0.5 space-y-0.5">
+                {check.reasons.map(([reason, n]) => (
+                  <li key={reason}>
+                    • {reason}: {n.toLocaleString("es-CO")}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
 
-      <div className="grid grid-cols-[1fr_auto] gap-3">
-        {stages.length > 0 && (
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-ink-muted">Etapa para los nuevos</span>
-            <select value={stageId} onChange={(e) => setStageId(e.target.value)} className={inputClass}>
-              {stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="block w-24 space-y-1">
-          <span className="text-xs font-medium text-ink-muted">Indicativo</span>
-          <div className="flex items-center gap-1">
-            <span className="text-sm text-ink-muted">+</span>
-            <input
-              value={countryCode}
-              onChange={(e) => setCountryCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
-              inputMode="numeric"
-              className={inputClass}
-            />
-          </div>
+      {stages.length > 0 && (
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-ink-muted">Etapa para los nuevos</span>
+          <select value={stageId} onChange={(e) => setStageId(e.target.value)} className={inputClass}>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </label>
-      </div>
+      )}
 
       {error && <p className="text-xs font-medium text-error">{error}</p>}
 
@@ -318,7 +335,7 @@ function ImportForm({
         <button
           type="button"
           onClick={runImport}
-          disabled={isPending || rows.length === 0 || !countryCode}
+          disabled={isPending || check.valid === 0}
           className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
         >
           {isPending ? "Importando..." : "Importar"}
