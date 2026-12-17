@@ -15,6 +15,7 @@ import { invalidateInboxCache } from "@/lib/inboxCache";
 import { THREAD_ACTIONS, threadPatch, type ThreadAction } from "@/lib/threadState";
 import { isCommentId, privateReplyToComment, recentPostsForRules, replyToComment, setCommentHidden, type CommentNetwork, type RulePost } from "@/lib/metaComments";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
+import { ensureCommentsWebhook } from "@/lib/metaSetup";
 import { MAX_RULES, parseKeywords, subscribePageToComments, sweepCommentAutoReplies } from "@/lib/commentAutoReply";
 import { clearSocialCache, getAdsSection, getSocialDashboard } from "@/lib/socialDashboard";
 import { RANGE_PRESETS, todayInColombia } from "@/lib/socialRanges";
@@ -320,6 +321,7 @@ export async function saveCommentAutoReply(
   // Ask Meta to notify new comments right away (the 10-minute sweep covers the rest).
   const connection = await prisma.socialConnection.findUnique({ where: { businessId }, select: { fbPageId: true, pageAccessToken: true } });
   let warning: string | undefined;
+  await ensureCommentsWebhook();
   if (connection?.fbPageId && connection.pageAccessToken) {
     const sub = await subscribePageToComments(connection.fbPageId, decryptSecret(connection.pageAccessToken));
     if (!sub.ok) warning = `La regla quedó guardada y responderá en máximo 10 minutos. Para que sea al instante: ${sub.error}`;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { maybeRetryPendingReplies } from "@/lib/replyRecovery";
 import { maybeRunAppointmentReminders } from "@/lib/agendaReminders";
 import { maybeRunDueAutomations } from "@/lib/automations/engine";
+import { maybeSweepAllComments } from "@/lib/commentAutoReply";
 import {
   countInboundMessages,
   parseInboundMessages,
@@ -119,6 +120,8 @@ export async function POST(req: NextRequest) {
         await maybeRetryPendingReplies(businesses.map((b) => b.id));
         await maybeRunAppointmentReminders();
         await maybeRunDueAutomations();
+        // Same pulse for the comment auto-replies of every business (instant webhook first, this as the backstop).
+        await maybeSweepAllComments();
       } catch (err) {
         console.error("Reply recovery (webhook) failed:", err);
       }

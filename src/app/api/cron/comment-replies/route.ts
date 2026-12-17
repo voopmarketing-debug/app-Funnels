@@ -1,3 +1,4 @@
+import { ensureCommentsWebhook } from "@/lib/metaSetup";
 import { sweepCommentAutoReplies } from "@/lib/commentAutoReply";
 import { safeEqual } from "@/lib/crypto";
 
@@ -11,5 +12,6 @@ export async function GET(request: Request): Promise<Response> {
   if (!authorization || !safeEqual(authorization, `Bearer ${secret}`)) {
     return new Response("Unauthorized", { status: 401 });
   }
+  await ensureCommentsWebhook();
   return Response.json(await sweepCommentAutoReplies());
 }

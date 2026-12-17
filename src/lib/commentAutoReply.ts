@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
 import { friendlyMetaError, MetaApiError } from "@/lib/metaSocial";
 import { adComments, facebookComments, instagramComments, mergeComments, privateReplyToComment, replyToComment, type CommentNetwork } from "@/lib/metaComments";
+import { ensureCommentsWebhook } from "@/lib/metaSetup";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
 
 // ManyChat-style keyword answers for Facebook / Instagram comments. A new
@@ -201,6 +202,11 @@ export async function sweepCommentAutoReplies(options: { businessIds?: string[];
     const key = `comment-sweep:${c.businessId}`;
     if (!options.force && (await isRateLimited(key, 1, options.everyMs ?? SWEEP_EVERY_MS))) continue;
     await recordRateLimitEvent(key);
+    // Every connected Page is re-subscribed once a day, so clients who saved their rule before this existed also get instant answers.
+    if (!(await isRateLimited(`comment-sub:${c.businessId}`, 1, 24 * 60 * 60 * 1000))) {
+      await recordRateLimitEvent(`comment-sub:${c.businessId}`);
+      await subscribePageToComments(c.fbPageId!, decryptSecret(c.pageAccessToken!));
+    }
     try {
       answered += await sweepBusiness({
         businessId: c.businessId,
@@ -344,4 +350,17 @@ export async function nudgeCommentAutoReplies(businessIds: string[], everyMs = 3
   if (due.length === 0) return;
   for (const id of due) lastNudge.set(id, now);
   await sweepCommentAutoReplies({ businessIds: due, everyMs });
+}
+
+let lastAll = 0;
+
+/**
+ * A pulse for every business at once, driven by traffic that already arrives all day (WhatsApp webhooks, open panels):
+ * at most once every 2 minutes per server, and each business is still throttled in the database.
+ */
+export async function maybeSweepAllComments(): Promise<void> {
+  if (Date.now() - lastAll < 2 * 60 * 1000) return;
+  lastAll = Date.now();
+  await ensureCommentsWebhook();
+  await sweepCommentAutoReplies({ everyMs: 2 * 60 * 1000 });
 }

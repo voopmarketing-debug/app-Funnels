@@ -156,6 +156,31 @@ export async function subscribeCommentsWebhook(): Promise<{ ok: boolean; message
   return { ok, messages };
 }
 
+let lastEnsure = 0;
+
+/**
+ * Keeps the comments webhook switched on without anyone pressing anything: it is one setting for the whole app, so
+ * once it is on, every client who connects Facebook / Instagram gets instant answers. Checks at most every 30 minutes
+ * per server and only writes when something is missing.
+ */
+export async function ensureCommentsWebhook(): Promise<void> {
+  if (Date.now() - lastEnsure < 30 * 60 * 1000) return;
+  lastEnsure = Date.now();
+  const appId = process.env.META_APP_ID?.trim();
+  const secret = process.env.META_APP_SECRET?.trim();
+  if (!appId || !secret) return;
+  try {
+    const res = await fetch(`${GRAPH}/${appId}/subscriptions?access_token=${encodeURIComponent(`${appId}|${secret}`)}`, { cache: "no-store" });
+    const body = (await res.json().catch(() => null)) as { data?: Subscription[] } | null;
+    if (!res.ok || !body) return;
+    if (commentsCheck(body.data ?? []).status === "ok") return;
+    const result = await subscribeCommentsWebhook();
+    console.info("[comments webhook] auto-activation", JSON.stringify(result));
+  } catch (err) {
+    console.error("[comments webhook] auto-activation failed", err);
+  }
+}
+
 /** What only Meta's own website can confirm: done by hand, in this order. */
 export const MANUAL_STEPS: { id: string; title: string; how: string; link?: { href: string; label: string } }[] = [
   {
