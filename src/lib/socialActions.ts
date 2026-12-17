@@ -5,6 +5,7 @@ import { cleanPrivateButtons, type PrivateButton } from "@/lib/commentButtons";
 import { cleanPostTargets, type PostTarget } from "@/lib/commentPosts";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
 import { requireActiveAccount, requireBusinessMembership, requireBusinessOwnerOrAdmin } from "@/lib/authz";
@@ -354,6 +355,31 @@ export async function deleteCommentAutoReply(businessId: string, ruleId: string)
   await requireBusinessOwnerOrAdmin(await userId(), businessId);
   await prisma.commentAutoReply.deleteMany({ where: { id: ruleId, businessId } });
   revalidatePath(autoRepliesPath(businessId));
+}
+
+/** A copy of a rule, switched off: it is made to be edited (another publication, other words) before it starts answering. */
+export async function duplicateCommentAutoReply(businessId: string, ruleId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireBusinessOwnerOrAdmin(await userId(), businessId);
+  const source = await prisma.commentAutoReply.findFirst({ where: { id: ruleId, businessId } });
+  if (!source) return { ok: false, error: "Esta regla ya no existe. Recarga la página." };
+  if ((await prisma.commentAutoReply.count({ where: { businessId } })) >= MAX_RULES) {
+    return { ok: false, error: `Puedes tener hasta ${MAX_RULES} reglas. Borra alguna que ya no uses.` };
+  }
+  await prisma.commentAutoReply.create({
+    data: {
+      businessId,
+      name: `${source.name} (copia)`.slice(0, 60),
+      keywords: source.keywords,
+      networks: source.networks,
+      publicReplies: source.publicReplies,
+      privateMessage: source.privateMessage,
+      privateButtons: source.privateButtons ?? Prisma.JsonNull,
+      postTargets: source.postTargets ?? Prisma.JsonNull,
+      enabled: false,
+    },
+  });
+  revalidatePath(autoRepliesPath(businessId));
+  return { ok: true };
 }
 
 /** "Revisar ahora": answers matching comments without waiting for the next sweep. */

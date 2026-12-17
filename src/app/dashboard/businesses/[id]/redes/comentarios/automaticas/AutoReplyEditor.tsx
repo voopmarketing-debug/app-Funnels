@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   deleteCommentAutoReply,
+  duplicateCommentAutoReply,
   listRulePosts,
   runCommentAutoRepliesNow,
   saveCommentAutoReply,
@@ -544,6 +545,20 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset }: 
                     <div className="flex gap-1">
                       <button type="button" onClick={() => setEditing(r.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink">
                         Editar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pending}
+                        onClick={() =>
+                          start(async () => {
+                            const res = await duplicateCommentAutoReply(businessId, r.id);
+                            if (!res.ok) await askConfirm({ message: res.error, confirmLabel: "Entendido" });
+                            router.refresh();
+                          })
+                        }
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-60"
+                      >
+                        Duplicar
                       </button>
                       <button
                         type="button"
