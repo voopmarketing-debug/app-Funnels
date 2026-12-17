@@ -17,6 +17,7 @@ import { VariableMenu } from "@/components/VariableMenu";
 import { COMMENT_VARIABLES } from "@/lib/commentVariables";
 import { MAX_BUTTON_TITLE, MAX_PRIVATE_BUTTONS, type PrivateButton } from "@/lib/commentButtons";
 import { MAX_POST_TARGETS, type PostTarget } from "@/lib/commentPosts";
+import { MAX_KEYWORDS, parseKeywords } from "@/lib/commentKeywords";
 import type { RulePost } from "@/lib/metaComments";
 
 const VARIABLE_ITEMS = COMMENT_VARIABLES.map((v) => ({ key: v.token, label: v.label, help: v.help }));
@@ -123,7 +124,9 @@ export function RuleForm({
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState(rule?.name ?? preset?.name ?? "");
-  const [keywords, setKeywords] = useState(rule?.keywords.join(", ") ?? preset?.keywords ?? "");
+  // The words are bubbles: each one is confirmed with Enter, so what is saved is what is seen.
+  const [keywords, setKeywords] = useState<string[]>(rule?.keywords ?? parseKeywords(preset?.keywords ?? ""));
+  const [draft, setDraft] = useState("");
   const [networks, setNetworks] = useState<string[]>(rule?.networks ?? (preset ? (hasIg ? preset.networks : ["facebook"]) : hasIg ? ["facebook", "instagram"] : ["facebook"]));
   const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : preset?.publicReplies.length ? preset.publicReplies : [""]);
   const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? preset?.privateMessage ?? "");
@@ -138,7 +141,8 @@ export function RuleForm({
 
   function useExample() {
     setName(EXAMPLE.name);
-    setKeywords(EXAMPLE.keywords);
+    setKeywords(parseKeywords(EXAMPLE.keywords));
+    setDraft("");
     setNetworks(hasIg ? EXAMPLE.networks : ["facebook"]);
     setReplies(EXAMPLE.publicReplies);
     setPrivateMessage(EXAMPLE.privateMessage);
@@ -158,6 +162,12 @@ export function RuleForm({
     if (next === "some" && !posts && !loadingPosts) void loadPosts();
   }
 
+  function addKeywords(text: string) {
+    const added = parseKeywords(text);
+    if (added.length === 0) return;
+    setKeywords((prev) => [...prev, ...added.filter((k) => !prev.includes(k))].slice(0, MAX_KEYWORDS));
+  }
+
   function togglePost(p: RulePost) {
     setTargets((prev) =>
       prev.some((t) => t.id === p.id) ? prev.filter((t) => t.id !== p.id) : prev.length >= MAX_POST_TARGETS ? prev : [...prev, { id: p.id, network: p.network, text: p.text.slice(0, 140), thumbnail: p.thumbnail }],
@@ -170,8 +180,12 @@ export function RuleForm({
       setError("Elige al menos una publicación, o deja «Todas las publicaciones».");
       return;
     }
+    // A word typed but not yet confirmed with Enter still counts.
+    const finalKeywords = [...keywords, ...parseKeywords(draft).filter((k) => !keywords.includes(k))].slice(0, MAX_KEYWORDS);
+    setKeywords(finalKeywords);
+    setDraft("");
     start(async () => {
-      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords, networks, publicReplies: replies, privateMessage, privateButtons: buttons, postTargets: scope === "some" ? targets : [] });
+      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords: finalKeywords.join(", "), networks, publicReplies: replies, privateMessage, privateButtons: buttons, postTargets: scope === "some" ? targets : [] });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -194,8 +208,54 @@ export function RuleForm({
           <label htmlFor="rule-keywords" className="block text-sm font-semibold text-ink">
             Palabras clave
           </label>
-          <input id="rule-keywords" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="info, precio, quiero" className={field} />
-          <p className="text-xs text-ink-muted">Sepáralas con comas. No importan mayúsculas ni tildes: «Cuánto» y «cuanto» cuentan igual.</p>
+          <div className={`${field} flex min-h-[2.75rem] flex-wrap items-center gap-1.5 !py-1.5 focus-within:border-accent`}>
+            {keywords.map((k) => (
+              <span key={k} className="inline-flex max-w-full items-center gap-1 rounded-full border border-accent/50 bg-accent/10 py-0.5 pl-3 pr-1 text-sm text-ink">
+                <span className="truncate">{k}</span>
+                <button
+                  type="button"
+                  aria-label={`Quitar la palabra ${k}`}
+                  onClick={() => setKeywords(keywords.filter((x) => x !== k))}
+                  className="flex h-5 w-5 flex-none items-center justify-center rounded-full text-ink-muted transition hover:bg-surface-2 hover:text-ink"
+                >
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </span>
+            ))}
+            <input
+              id="rule-keywords"
+              value={draft}
+              onChange={(e) => {
+                const v = e.target.value;
+                // Pasting "info, precio, quiero" (or typing a comma) closes the words at once.
+                if (/[,;\n]/.test(v)) {
+                  addKeywords(v);
+                  setDraft("");
+                } else setDraft(v);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addKeywords(draft);
+                  setDraft("");
+                } else if (e.key === "Backspace" && draft === "" && keywords.length > 0) {
+                  setKeywords(keywords.slice(0, -1));
+                }
+              }}
+              onBlur={() => {
+                addKeywords(draft);
+                setDraft("");
+              }}
+              disabled={keywords.length >= MAX_KEYWORDS}
+              placeholder={keywords.length === 0 ? "Escribe una palabra y pulsa Enter" : "Otra palabra…"}
+              className="min-w-[8rem] flex-1 bg-transparent py-1 text-ink outline-none placeholder:text-ink-faint focus-visible:!shadow-none"
+            />
+          </div>
+          <p className="text-xs text-ink-muted">
+            Escribe una palabra y pulsa <strong>Enter</strong>: queda en una burbuja. Si escribes varias juntas, cuentan como una sola frase. No importan mayúsculas ni tildes.
+          </p>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="rule-name" className="block text-sm font-semibold text-ink">

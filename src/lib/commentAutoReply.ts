@@ -1,5 +1,6 @@
 import { cleanPrivateButtons } from "@/lib/commentButtons";
 import { cleanPostTargets, ruleCoversPost } from "@/lib/commentPosts";
+import { normalizeText, parseKeywords } from "@/lib/commentKeywords";
 import { Prisma, type CommentAutoReply } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
@@ -20,25 +21,7 @@ const MAX_AUTO_REPLIES_PER_HOUR = 60;
 const SWEEP_LOOKBACK_MS = 48 * 60 * 60 * 1000;
 const SWEEP_EVERY_MS = 4 * 60 * 1000;
 
-/** Lower-case, no accents, single spaces: "¡Quiero INFO!" → "¡quiero info!". */
-export function normalizeText(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/** "Info, precio\nCUÁNTO vale" → ["info", "precio", "cuanto vale"]. */
-export function parseKeywords(input: string): string[] {
-  const out: string[] = [];
-  for (const raw of input.split(/[,\n;]/)) {
-    const k = normalizeText(raw).replace(/^#/, "").slice(0, 60);
-    if (k && !out.includes(k)) out.push(k);
-  }
-  return out.slice(0, 20);
-}
+export { normalizeText, parseKeywords };
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
