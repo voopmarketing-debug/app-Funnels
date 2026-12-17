@@ -12,12 +12,13 @@ import { CrmTabs } from "./CrmTabs";
 import { PipelineSwitcher } from "./PipelineSwitcher";
 import { ConversationSplitView } from "./ConversationSplitView";
 import { BroadcastDialog } from "./BroadcastDialog";
+import { readBroadcastParams } from "@/lib/broadcastRunner";
 import { ChannelSwitch } from "../conversaciones/ChannelSwitch";
 import { getContactUsage } from "@/lib/crmLimits";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { ImportContactsDialog } from "./ImportContactsDialog";
 import { ContactFormDialog } from "../ContactFormDialog";
-import { BroadcastHistory } from "./BroadcastHistory";
+import { BroadcastHistory, type BroadcastRow } from "./BroadcastHistory";
 import { AgentSwitcher } from "../AgentSwitcher";
 import { CrmLivePoller } from "./CrmLivePoller";
 import { FitHeight } from "./FitHeight";
@@ -190,24 +191,7 @@ export async function CrmView({
 
   // Only queried when the Difusiones tab is actually open — every other tab
   // doesn't need this, so it stays out of the main Promise.all above.
-  let broadcastsView: {
-    id: string;
-    message: string;
-    stageName: string | null;
-    totalRecipients: number;
-    sentCount: number;
-    failedCount: number;
-    delivered: number;
-    read: number;
-    failedAfterSend: number;
-    ctaUrl: string | null;
-    clickCount: number;
-    createdAt: Date;
-    completedAt: Date | null;
-    creatorName: string | null;
-    status: string;
-    scheduledAt: Date | null;
-  }[] = [];
+  let broadcastsView: BroadcastRow[] = [];
   if (tab === "broadcasts") {
     const stageNameById = new Map(allPipelines.flatMap((p) => p.stages).map((s) => [s.id, s.name]));
     const broadcasts = await prisma.broadcast.findMany({
@@ -229,6 +213,7 @@ export async function CrmView({
         createdByUserId: true,
         status: true,
         scheduledAt: true,
+        scheduleParams: true,
       },
     });
     const creators = await prisma.user.findMany({
@@ -272,6 +257,10 @@ export async function CrmView({
       creatorName: creatorById.get(b.createdByUserId) ?? null,
       status: b.status,
       scheduledAt: b.scheduledAt,
+      repeat: (() => {
+        const params = readBroadcastParams(b.scheduleParams);
+        return params ? { ...params, audienceLabel: b.audienceLabel } : null;
+      })(),
     }));
   }
 
@@ -504,7 +493,20 @@ export async function CrmView({
             archivedView={archivedView}
           />
         )}
-        {tab === "broadcasts" && <BroadcastHistory businessId={id} broadcasts={broadcastsView} />}
+        {tab === "broadcasts" && (
+          <BroadcastHistory
+            businessId={id}
+            broadcasts={broadcastsView}
+            dialog={{
+              businessName: business.name,
+              pipelines: pipelineOptions,
+              defaultPipelineId: selectedPipeline.id,
+              templates: approvedTemplates,
+              stageCounts: stageCountMap,
+              totalConversations,
+            }}
+          />
+        )}
         {tab === "chat" && (
           <ConversationSplitView
             businessId={id}

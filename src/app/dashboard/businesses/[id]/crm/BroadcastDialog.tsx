@@ -16,6 +16,9 @@ type BroadcastTemplate = { id: string; name: string; bodyText: string };
 // stage picker with exactly those contacts.
 export type BroadcastAudience = { ids: string[]; label: string };
 
+/** Values a duplicated broadcast starts with (each is checked against what still exists). */
+export type BroadcastInitial = { templateId?: string; pipelineId?: string; stageId?: string };
+
 export function BroadcastDialog({
   businessId,
   businessName,
@@ -25,6 +28,7 @@ export function BroadcastDialog({
   stageCounts,
   totalConversations,
   audience = null,
+  initial,
   triggerLabel = "Nueva difusión",
   triggerClassName = "rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent",
   triggerTitle,
@@ -38,6 +42,7 @@ export function BroadcastDialog({
   stageCounts: Record<string, number>;
   totalConversations: number;
   audience?: BroadcastAudience | null;
+  initial?: BroadcastInitial;
   triggerLabel?: React.ReactNode;
   triggerClassName?: string;
   /** Accessible name when the label is only an icon. */
@@ -73,6 +78,7 @@ export function BroadcastDialog({
           stageCounts={stageCounts}
           totalConversations={totalConversations}
           audience={audience}
+          initial={initial}
           onClose={() => dialogRef.current?.close()}
         />
       </dialog>
@@ -124,6 +130,7 @@ function BroadcastDialogContent({
   stageCounts,
   totalConversations,
   audience,
+  initial,
   onClose,
 }: {
   businessId: string;
@@ -134,12 +141,19 @@ function BroadcastDialogContent({
   stageCounts: Record<string, number>;
   totalConversations: number;
   audience: BroadcastAudience | null;
+  initial?: BroadcastInitial;
   onClose: () => void;
 }) {
   const [open, setOpen] = useState<Step>("dest");
-  const [templateId, setTemplateId] = useState<string>("");
-  const [pipelineId, setPipelineId] = useState(defaultPipelineId && pipelines.some((p) => p.id === defaultPipelineId) ? defaultPipelineId : "all");
-  const [stageId, setStageId] = useState("all");
+  const [templateId, setTemplateId] = useState<string>(initial?.templateId && templates.some((t) => t.id === initial.templateId) ? initial.templateId : "");
+  const [pipelineId, setPipelineId] = useState(() => {
+    if (initial?.pipelineId && pipelines.some((p) => p.id === initial.pipelineId)) return initial.pipelineId;
+    return defaultPipelineId && pipelines.some((p) => p.id === defaultPipelineId) ? defaultPipelineId : "all";
+  });
+  const [stageId, setStageId] = useState(() => {
+    const stillThere = pipelines.find((p) => p.id === initial?.pipelineId)?.stages.some((st) => st.id === initial?.stageId);
+    return initial?.stageId && stillThere ? initial.stageId : "all";
+  });
   const [when, setWhen] = useState<"now" | "later">("now");
   const [minLocal] = useState(() => toLocalInput(Date.now() + 5 * 60_000));
   const [scheduledLocal, setScheduledLocal] = useState("");

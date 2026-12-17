@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { CancelScheduledButton } from "./CancelScheduledButton";
+import { BroadcastDialog } from "./BroadcastDialog";
+import type { PipelineOption } from "@/lib/crmPipelines";
 
 export type BroadcastRow = {
   id: string;
@@ -18,7 +20,37 @@ export type BroadcastRow = {
   creatorName: string | null;
   status: string;
   scheduledAt: Date | null;
+  /** Who and what it went to, to repeat it from "Duplicar". */
+  repeat: { templateId: string; pipelineId: string | null; stageId: string | null; conversationIds: string[] | null; audienceLabel: string | null } | null;
 };
+
+/** What the "Nueva difusión" dialog needs, so every row can open it already filled in. */
+export type BroadcastDialogData = {
+  businessName: string;
+  pipelines: PipelineOption[];
+  defaultPipelineId: string;
+  templates: { id: string; name: string; bodyText: string }[];
+  stageCounts: Record<string, number>;
+  totalConversations: number;
+};
+
+const DUPLICATE_CLASS = "rounded-md px-2.5 py-1 text-xs font-semibold text-ink-muted transition hover:bg-surface-2 hover:text-ink";
+
+function DuplicateButton({ businessId, row, dialog }: { businessId: string; row: BroadcastRow; dialog?: BroadcastDialogData }) {
+  if (!dialog || !row.repeat) return null;
+  const { repeat } = row;
+  return (
+    <BroadcastDialog
+      businessId={businessId}
+      {...dialog}
+      audience={repeat.conversationIds?.length ? { ids: repeat.conversationIds, label: repeat.audienceLabel ?? "Contactos elegidos" } : null}
+      initial={{ templateId: repeat.templateId, pipelineId: repeat.pipelineId ?? undefined, stageId: repeat.stageId ?? undefined }}
+      triggerLabel="Duplicar"
+      triggerTitle="Duplicar difusión"
+      triggerClassName={DUPLICATE_CLASS}
+    />
+  );
+}
 
 const TZ = "America/Bogota";
 
@@ -43,7 +75,7 @@ function duration(from: Date, to: Date | null): string {
 }
 
 // Kommo-style lists: the ones waiting for their time, then the ones already sent; the name opens the report.
-export function BroadcastHistory({ businessId, broadcasts }: { businessId: string; broadcasts: BroadcastRow[] }) {
+export function BroadcastHistory({ businessId, broadcasts, dialog }: { businessId: string; broadcasts: BroadcastRow[]; dialog?: BroadcastDialogData }) {
   const scheduled = broadcasts.filter((b) => b.status === "SCHEDULED").sort((a, b) => (a.scheduledAt?.getTime() ?? 0) - (b.scheduledAt?.getTime() ?? 0));
   const done = broadcasts.filter((b) => b.status !== "SCHEDULED");
 
@@ -68,7 +100,7 @@ export function BroadcastHistory({ businessId, broadcasts }: { businessId: strin
                   <th className="px-4 py-3">Contactos</th>
                   <th className="px-4 py-3">Fecha de inicio</th>
                   <th className="px-4 py-3">Creador</th>
-                  <th className="w-24 px-4 py-3"></th>
+                  <th className="w-36 px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody>
@@ -84,7 +116,10 @@ export function BroadcastHistory({ businessId, broadcasts }: { businessId: strin
                     <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.scheduledAt ? formatBroadcastDateTime(b.scheduledAt) : "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <CancelScheduledButton businessId={businessId} broadcastId={b.id} />
+                      <div className="flex items-center justify-end gap-1">
+                        <DuplicateButton businessId={businessId} row={b} dialog={dialog} />
+                        <CancelScheduledButton businessId={businessId} broadcastId={b.id} />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -109,6 +144,7 @@ export function BroadcastHistory({ businessId, broadcasts }: { businessId: strin
                   <th className="px-4 py-3">Duración</th>
                   <th className="px-4 py-3">Fecha de inicio</th>
                   <th className="px-4 py-3">Creador</th>
+                  <th className="w-24 px-4 py-3"></th>
                 </tr>
               </thead>
               <tbody>
@@ -131,6 +167,9 @@ export function BroadcastHistory({ businessId, broadcasts }: { businessId: strin
                     <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{duration(b.createdAt, b.completedAt)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{formatBroadcastDateTime(b.createdAt)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-ink-muted">{b.creatorName ?? "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <DuplicateButton businessId={businessId} row={b} dialog={dialog} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
