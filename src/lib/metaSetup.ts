@@ -13,6 +13,17 @@ export function webhookUrl(): string {
   return `https://${process.env.APP_HOST ?? "agente.funnelslabs.app"}/api/webhooks/whatsapp`;
 }
 
+/** Where Meta sends new Facebook / Instagram comments (keyword auto-replies answer within seconds). */
+export function commentsWebhookUrl(): string {
+  return `https://${process.env.APP_HOST ?? "agente.funnelslabs.app"}/api/webhooks/meta-social`;
+}
+
+/** The two subscriptions the comment auto-replies need: Pages ("feed") and Instagram ("comments"). */
+export const COMMENT_SUBSCRIPTIONS = [
+  { object: "page", field: "feed", label: "Facebook" },
+  { object: "instagram", field: "comments", label: "Instagram" },
+] as const;
+
 const present = (name: string) => Boolean(process.env[name]?.trim());
 
 /** The checks that only look at this server's own settings. */
@@ -74,11 +85,75 @@ export async function metaChecks(): Promise<SetupCheck[]> {
       } else {
         out.push({ id: "webhook", label: "Webhook de WhatsApp en Meta", status: "ok", detail: "Apunta a esta plataforma y recibe los mensajes." });
       }
+      out.push(commentsCheck(body?.data ?? []));
     }
   } catch {
     out.push({ id: "webhook", label: "Webhook de WhatsApp en Meta", status: "unknown", detail: "No pudimos consultarlo ahora." });
   }
   return out;
+}
+
+/** Do Facebook and Instagram comments reach us the moment they are written? */
+export function commentsCheck(subs: Subscription[]): SetupCheck {
+  const expected = commentsWebhookUrl();
+  const missing = COMMENT_SUBSCRIPTIONS.filter((c) => {
+    const sub = subs.find((x) => x.object === c.object);
+    return !sub || sub.callback_url !== expected || !sub.fields?.some((f) => f.name === c.field);
+  });
+  if (missing.length === 0) return { id: "comments-webhook", label: "Avisos de comentarios en Meta", status: "ok", detail: "Facebook e Instagram nos avisan al instante cuando alguien comenta." };
+  const other = missing.filter((c) => {
+    const sub = subs.find((x) => x.object === c.object);
+    return sub?.callback_url && sub.callback_url !== expected;
+  });
+  return {
+    id: "comments-webhook",
+    label: "Avisos de comentarios en Meta",
+    status: "fail",
+    detail: `Meta no nos avisa al instante de los comentarios de ${missing.map((m) => m.label).join(" e ")}: hoy solo se responden cuando alguien tiene la plataforma abierta.`,
+    fix: other.length
+      ? `${other.map((m) => m.label).join(" e ")} ya envía a otra dirección; actívalo a mano en developers.facebook.com → tu app → Webhooks (URL ${expected}).`
+      : "Pulsa «Activar avisos de comentarios» aquí abajo.",
+  };
+}
+
+/** Subscribes the app to comments (only where nothing else is already using that webhook). */
+export async function subscribeCommentsWebhook(): Promise<{ ok: boolean; messages: string[] }> {
+  const appId = process.env.META_APP_ID?.trim();
+  const secret = process.env.META_APP_SECRET?.trim();
+  const verify = process.env.META_SOCIAL_VERIFY_TOKEN?.trim() || process.env.WHATSAPP_VERIFY_TOKEN?.trim();
+  if (!appId || !secret || !verify) return { ok: false, messages: ["Faltan META_APP_ID, META_APP_SECRET o el token de verificación en Vercel."] };
+  const token = `${appId}|${secret}`;
+  const expected = commentsWebhookUrl();
+  const messages: string[] = [];
+  let ok = true;
+  let current: Subscription[] = [];
+  try {
+    const res = await fetch(`${GRAPH}/${appId}/subscriptions?access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
+    current = ((await res.json().catch(() => null)) as { data?: Subscription[] } | null)?.data ?? [];
+  } catch {
+    return { ok: false, messages: ["No pudimos hablar con Meta ahora mismo. Intenta de nuevo."] };
+  }
+  for (const c of COMMENT_SUBSCRIPTIONS) {
+    const sub = current.find((x) => x.object === c.object);
+    if (sub?.callback_url && sub.callback_url !== expected) {
+      ok = false;
+      messages.push(`${c.label}: ya envía a ${sub.callback_url}; no lo cambiamos para no romper lo que lo usa.`);
+      continue;
+    }
+    try {
+      const body = new URLSearchParams({ object: c.object, callback_url: expected, fields: c.field, verify_token: verify, access_token: token });
+      const res = await fetch(`${GRAPH}/${appId}/subscriptions`, { method: "POST", body, cache: "no-store" });
+      const json = (await res.json().catch(() => null)) as { success?: boolean; error?: { message?: string } } | null;
+      if (!res.ok || json?.error) {
+        ok = false;
+        messages.push(`${c.label}: ${json?.error?.message ?? `Meta respondió ${res.status}`}`);
+      } else messages.push(`${c.label}: activado.`);
+    } catch {
+      ok = false;
+      messages.push(`${c.label}: no pudimos hablar con Meta.`);
+    }
+  }
+  return { ok, messages };
 }
 
 /** What only Meta's own website can confirm: done by hand, in this order. */

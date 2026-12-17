@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { isAgencyAdmin } from "@/lib/authz";
+import ActivateComments from "./ActivateComments";
 import { envChecks, metaChecks, MANUAL_STEPS, type SetupCheck } from "@/lib/metaSetup";
 
 // Agency-only: is everything ready for clients to press "Continuar con
@@ -57,6 +58,7 @@ export default async function MetaSetupPage() {
             <CheckRow key={c.id} check={c} />
           ))}
         </ul>
+        {checks.find((c) => c.id === "comments-webhook")?.status === "fail" && <ActivateComments />}
       </section>
 
       <section className="space-y-3">

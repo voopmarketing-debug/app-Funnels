@@ -66,3 +66,19 @@ describe("metaChecks", () => {
     expect((await metaChecks()).find((c) => c.id === "webhook")?.status).toBe("ok");
   });
 });
+
+describe("comments webhook check", () => {
+  it("fails until Facebook and Instagram point to our comments webhook", async () => {
+    const { commentsCheck, commentsWebhookUrl } = await import("./metaSetup");
+    const url = commentsWebhookUrl();
+    expect(commentsCheck([]).status).toBe("fail");
+    expect(commentsCheck([{ object: "page", callback_url: url, fields: [{ name: "feed" }] }]).status).toBe("fail");
+    expect(
+      commentsCheck([
+        { object: "page", callback_url: url, fields: [{ name: "feed" }] },
+        { object: "instagram", callback_url: url, fields: [{ name: "comments" }] },
+      ]).status,
+    ).toBe("ok");
+    expect(commentsCheck([{ object: "instagram", callback_url: "https://other.example/x", fields: [{ name: "comments" }] }]).fix).toMatch(/a mano/);
+  });
+});

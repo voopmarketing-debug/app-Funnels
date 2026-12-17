@@ -19,7 +19,7 @@ const MAX_AUTO_REPLIES_PER_HOUR = 60;
 // Comments older than this are left alone by the sweep (and nothing older
 // than the rule itself is ever answered).
 const SWEEP_LOOKBACK_MS = 48 * 60 * 60 * 1000;
-const SWEEP_EVERY_MS = 4 * 60 * 1000;
+const SWEEP_EVERY_MS = 2 * 60 * 1000;
 
 export { normalizeText, parseKeywords };
 
