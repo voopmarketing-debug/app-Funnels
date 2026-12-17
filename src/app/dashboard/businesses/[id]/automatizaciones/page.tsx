@@ -8,6 +8,9 @@ import { triggerSummary } from "@/lib/automations/flowEdit";
 import { canEditFlows } from "@/lib/flowAccess";
 import { AutomationList, type AutomationRow } from "./AutomationList";
 import { RecipeGallery } from "./RecipeGallery";
+import { CommentRulesList, type CommentRuleRow } from "./CommentRulesList";
+import { cleanPostTargets } from "@/lib/commentPosts";
+import { shortDateTime } from "../redes/format";
 import { FlowStarters } from "./FlowStarters";
 import { TemplateGallery } from "./TemplateGallery";
 import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
@@ -25,11 +28,12 @@ export default async function AutomationsPage({ params, searchParams }: { params
   });
   if (!membership) notFound();
 
-  const [automations, active, stages, templates] = await Promise.all([
+  const [automations, active, stages, templates, commentRules] = await Promise.all([
     prisma.automation.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" } }),
     prisma.automationRun.groupBy({ by: ["automationId"], where: { businessId: id, status: { in: ["RUNNING", "WAITING_REPLY", "WAITING_TIME"] } }, _count: { _all: true } }),
     prisma.pipelineStage.findMany({ where: { businessId: id }, orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }], select: { id: true, name: true, pipeline: { select: { name: true } } } }),
     prisma.messageTemplate.findMany({ where: { businessId: id, status: "APPROVED" }, orderBy: { name: "asc" }, select: { id: true, name: true, category: true, bodyText: true, variableTags: true } }),
+    prisma.commentAutoReply.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" } }),
   ]);
   const activeBy = new Map(active.map((a) => [a.automationId, a._count._all]));
   const summary = await getFlowsSummary(id);
@@ -54,6 +58,21 @@ export default async function AutomationsPage({ params, searchParams }: { params
     };
   });
 
+  const commentRows: CommentRuleRow[] = commentRules.map((r) => {
+    const targets = cleanPostTargets(r.postTargets);
+    return {
+      id: r.id,
+      name: r.name,
+      keywords: r.keywords,
+      networks: r.networks,
+      enabled: r.enabled,
+      posts: targets.length === 0 ? "Todas las publicaciones" : targets.length === 1 ? (targets[0].text?.slice(0, 60) || "1 publicación") : `${targets.length} publicaciones`,
+      replyCount: r.replyCount,
+      lastTriggeredLabel: r.lastTriggeredAt ? shortDateTime(r.lastTriggeredAt.toISOString()) : null,
+    };
+  });
+  const canEditHere = canEditFlows(membership.role, membership.canManageFlows);
+
   return (
     <div className="min-w-0 space-y-6">
       <header className="space-y-3">
@@ -75,7 +94,8 @@ export default async function AutomationsPage({ params, searchParams }: { params
         initialKey={receta}
         initialStageId={etapa}
       />
-      <AutomationList businessId={id} rows={rows} canEdit={canEditFlows(membership.role, membership.canManageFlows)} whatsappConnected={!!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
+      <AutomationList hasCommentRules={commentRules.length > 0} businessId={id} rows={rows} canEdit={canEditFlows(membership.role, membership.canManageFlows)} whatsappConnected={!!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
+      <CommentRulesList businessId={id} rows={commentRows} canEdit={canEditHere} />
     </div>
   );
 }

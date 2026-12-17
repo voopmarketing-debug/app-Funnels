@@ -23,9 +23,9 @@ const STATUS_LABEL: Record<string, { label: string; tone: string }> = {
   pending: { label: "Enviando…", tone: "text-ink-muted" },
 };
 
-export default async function AutoRepliesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plantilla?: string }> }) {
+export default async function AutoRepliesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ plantilla?: string; editar?: string }> }) {
   const { id } = await params;
-  const { plantilla } = await searchParams;
+  const { plantilla, editar } = await searchParams;
   const session = await auth();
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
@@ -105,7 +105,7 @@ export default async function AutoRepliesPage({ params, searchParams }: { params
         ))}
       </section>
 
-      <AutoReplyManager businessId={id} rules={views} hasIg={!!connection?.igUserId} canEdit={canEdit} preset={commentTemplate(plantilla)} />
+      <AutoReplyManager businessId={id} rules={views} hasIg={!!connection?.igUserId} canEdit={canEdit} preset={commentTemplate(plantilla)} editId={editar} />
 
       {logs.length > 0 && (
         <section className="space-y-3">

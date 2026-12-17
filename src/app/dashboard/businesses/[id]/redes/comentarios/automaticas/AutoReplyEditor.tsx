@@ -408,9 +408,9 @@ export function RuleForm({
   );
 }
 
-export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset }: { businessId: string; rules: RuleView[]; hasIg: boolean; canEdit: boolean; preset?: AutoReplyInput | null }) {
+export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, editId }: { businessId: string; rules: RuleView[]; hasIg: boolean; canEdit: boolean; preset?: AutoReplyInput | null; editId?: string }) {
   const router = useRouter();
-  const [editing, setEditing] = useState<string | "new" | null>((rules.length === 0 || preset) && canEdit ? "new" : null);
+  const [editing, setEditing] = useState<string | "new" | null>((rules.length === 0 || preset) && canEdit ? "new" : canEdit && editId && rules.some((r) => r.id === editId) ? editId : null);
   const [pending, start] = useTransition();
   const [checked, setChecked] = useState<string | null>(null);
 

@@ -27,7 +27,7 @@ export type AutomationRow = {
 const percent = (completed: number, launches: number) => (launches > 0 ? `${Math.min(100, Math.round((completed / launches) * 100))}%` : "—");
 const smallButton = "rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-40";
 
-export function AutomationList({ businessId, rows, canEdit, whatsappConnected }: { businessId: string; rows: AutomationRow[]; canEdit: boolean; whatsappConnected: boolean }) {
+export function AutomationList({ businessId, rows, canEdit, whatsappConnected, hasCommentRules = false }: { businessId: string; rows: AutomationRow[]; canEdit: boolean; whatsappConnected: boolean; hasCommentRules?: boolean }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -85,7 +85,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
 
       {rows.length === 0 ? (
         <div className="fl-card space-y-3 p-6">
-          <h2 className="text-lg font-semibold text-ink">Todavía no tienes flujos</h2>
+          <h2 className="text-lg font-semibold text-ink">{hasCommentRules ? "Todavía no tienes flujos de WhatsApp" : "Todavía no tienes flujos"}</h2>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
             Un flujo es una conversación que se arma sola: cuando pasa algo (llega un chat, el cliente escribe «precio», agenda una cita) tu WhatsApp responde con mensajes, botones y menús, hace preguntas, pone etiquetas y mueve al lead de etapa, sin que tengas que escribir.
           </p>
