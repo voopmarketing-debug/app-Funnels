@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commentsInPayload, fillTemplate, hasKeyword, matchRule, normalizeText, parseKeywords } from "./commentAutoReply";
+import { commentsInPayload, fillTemplate, hasKeyword, matchRule, normalizeText, parseKeywords, whyNoMatch } from "./commentAutoReply";
 
 describe("keywords", () => {
   it("normalizes case, accents and spacing", () => {
@@ -106,5 +106,17 @@ describe("commentsInPayload", () => {
   it("ignores anything that isn't a comment payload", () => {
     expect(commentsInPayload(null)).toEqual([]);
     expect(commentsInPayload({ object: "whatsapp_business_account", entry: [{ id: "x", changes: [{ field: "messages", value: {} }] }] })).toEqual([]);
+  });
+});
+
+describe("whyNoMatch", () => {
+  const rule = { id: "r1", name: "Laboratorio", keywords: ["laboratorio"], networks: ["facebook"], enabled: true, createdAt: new Date("2026-12-01") };
+  const comment = { network: "instagram" as const, text: "Laboratorio", postId: "p1", createdAt: new Date("2026-12-17") };
+  it("says which condition kept each rule from answering", () => {
+    expect(whyNoMatch([rule], comment)[0]).toContain("no responde en Instagram");
+    expect(whyNoMatch([{ ...rule, networks: ["instagram"], postTargets: [{ id: "other", network: "instagram", text: "", thumbnail: null }] }], comment)[0]).toContain("otras publicaciones");
+    expect(whyNoMatch([{ ...rule, networks: ["instagram"], keywords: ["info"] }], comment)[0]).toContain("no trae sus palabras");
+    expect(whyNoMatch([{ ...rule, networks: ["instagram"], createdAt: new Date("2026-12-18") }], comment)[0]).toContain("después del comentario");
+    expect(whyNoMatch([{ ...rule, networks: ["instagram"] }], comment)[0]).toContain("coincide");
   });
 });

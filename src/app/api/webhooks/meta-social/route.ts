@@ -38,7 +38,8 @@ export async function POST(req: NextRequest) {
       for (const f of found) {
         try {
           for (const connection of await connectionsFor(f.where)) {
-            await handleIncomingComment(connection, f.comment);
+            const outcome = await handleIncomingComment(connection, f.comment);
+            console.info("[meta-social webhook]", f.comment.network, f.comment.commentId, "→", outcome);
           }
         } catch (err) {
           console.error("[meta-social webhook] auto-reply failed", err);

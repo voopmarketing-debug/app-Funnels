@@ -59,6 +59,22 @@ export function matchRule<R extends RuleLike>(rules: R[], network: CommentNetwor
   );
 }
 
+/** Why each rule did not take this comment, in plain words (for the server log: "my rule did not fire" needs an answer). */
+export function whyNoMatch<R extends RuleLike & { name?: string }>(
+  rules: R[],
+  comment: { network: CommentNetwork; text: string; postId?: string; createdAt: Date },
+): string[] {
+  return rules.map((r) => {
+    const label = r.name ? `«${r.name}»` : r.id;
+    if (!r.enabled) return `${label}: apagada`;
+    if (r.createdAt.getTime() > comment.createdAt.getTime() + 60_000) return `${label}: se creó después del comentario`;
+    if (!r.networks.includes(comment.network)) return `${label}: no responde en ${comment.network === "instagram" ? "Instagram" : "Facebook"} (solo ${r.networks.join(", ") || "ninguna red"})`;
+    if (!ruleCoversPost(cleanPostTargets(r.postTargets), comment.postId)) return `${label}: está limitada a otras publicaciones`;
+    if (!hasKeyword(comment.text, r.keywords)) return `${label}: el comentario no trae sus palabras (${r.keywords.join(", ")})`;
+    return `${label}: coincide`;
+  });
+}
+
 /**
  * {nombre}, {apellido} and {nombre_completo} → the person's data. On Instagram
  * only the @username is known, so it takes the place of the name.
@@ -243,12 +259,10 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
   let answered = 0;
   for (const m of fresh) {
     if (seen.has(m.id)) continue;
-    const outcome = await handleIncomingComment(
-      c,
-      { network: m.network, commentId: m.id, text: m.text, authorName: m.authorName.startsWith("Alguien") ? null : m.authorName, createdAt: new Date(m.createdAt), postId: m.post.id },
-      rules,
-    );
+    const incoming = { network: m.network, commentId: m.id, text: m.text, authorName: m.authorName.startsWith("Alguien") ? null : m.authorName, createdAt: new Date(m.createdAt), postId: m.post.id };
+    const outcome = await handleIncomingComment(c, incoming, rules);
     console.info("[comment auto-reply]", m.network, m.id, "on post", m.post.id, "→", outcome);
+    if (outcome === "no_match") console.info("[comment auto-reply] no rule took", JSON.stringify(m.text.slice(0, 60)), "→", whyNoMatch(rules, incoming).join(" | "));
     if (outcome === "sent" || outcome === "partial") answered++;
     if (outcome === "limited") break;
   }
