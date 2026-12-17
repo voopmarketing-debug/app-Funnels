@@ -236,8 +236,13 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
   const fresh = mergeComments([...fb, ...ig], ads.filter((m) => networks.has(m.network))).filter(
     (m) => !m.answered && !m.hidden && Date.parse(m.createdAt) >= since,
   );
+  const all = [...fb, ...ig, ...ads];
+  console.info(
+    "[comment auto-reply] sweep",
+    c.businessId,
+    `read ${all.length} (instagram ${ig.length}, facebook ${fb.length}, ads ${ads.length}) · already answered ${all.filter((m) => m.answered).length} · hidden ${all.filter((m) => m.hidden).length} · new ${fresh.length} · rules ${rules.length}`,
+  );
   if (fresh.length === 0) return 0;
-  console.info("[comment auto-reply] sweep", c.businessId, "new comments:", fresh.length, "rules:", rules.length);
   const done = await prisma.commentAutoReplyLog.findMany({
     where: { businessId: c.businessId, commentId: { in: fresh.map((m) => m.id) } },
     select: { commentId: true },
