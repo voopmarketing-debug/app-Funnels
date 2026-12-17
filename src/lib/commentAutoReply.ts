@@ -25,10 +25,14 @@ export { normalizeText, parseKeywords };
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Whole-word match, so "info" answers "Info por favor" but not "informal". */
+/**
+ * Whole-word match, so "info" answers "Info por favor" but not "informal". The same word written another way
+ * still counts: plural ("laboratorios") and stretched letters ("laboratoriooo", "infooo").
+ */
 export function hasKeyword(text: string, keywords: string[]): boolean {
-  const t = normalizeText(text);
-  return keywords.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(k)}($|[^\\p{L}\\p{N}])`, "u").test(t));
+  // Three identical letters in a row never happen in a Spanish word: it is a stretched one.
+  const t = normalizeText(text).replace(/(\p{L})\1{2,}/gu, "$1");
+  return keywords.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRegex(k)}(e?s)?($|[^\\p{L}\\p{N}])`, "u").test(t));
 }
 
 type RuleLike = Pick<CommentAutoReply, "id" | "keywords" | "networks" | "enabled" | "createdAt"> & { postTargets?: CommentAutoReply["postTargets"] };

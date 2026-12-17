@@ -127,6 +127,7 @@ export function RuleForm({
   // The words are bubbles: each one is confirmed with Enter, so what is saved is what is seen.
   const [keywords, setKeywords] = useState<string[]>(rule?.keywords ?? parseKeywords(preset?.keywords ?? ""));
   const [draft, setDraft] = useState("");
+  const [keywordNote, setKeywordNote] = useState<string | null>(null);
   const [networks, setNetworks] = useState<string[]>(rule?.networks ?? (preset ? (hasIg ? preset.networks : ["facebook"]) : hasIg ? ["facebook", "instagram"] : ["facebook"]));
   const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : preset?.publicReplies.length ? preset.publicReplies : [""]);
   const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? preset?.privateMessage ?? "");
@@ -165,6 +166,8 @@ export function RuleForm({
   function addKeywords(text: string) {
     const added = parseKeywords(text);
     if (added.length === 0) return;
+    const repeated = added.filter((k) => keywords.includes(k));
+    setKeywordNote(repeated.length > 0 ? `«${repeated.join("», «")}» ya está en la lista: mayúsculas y tildes cuentan igual, no hace falta repetirla.` : null);
     setKeywords((prev) => [...prev, ...added.filter((k) => !prev.includes(k))].slice(0, MAX_KEYWORDS));
   }
 
@@ -229,6 +232,7 @@ export function RuleForm({
               value={draft}
               onChange={(e) => {
                 const v = e.target.value;
+                setKeywordNote(null);
                 // Pasting "info, precio, quiero" (or typing a comma) closes the words at once.
                 if (/[,;\n]/.test(v)) {
                   addKeywords(v);
@@ -254,8 +258,10 @@ export function RuleForm({
             />
           </div>
           <p className="text-xs text-ink-muted">
-            Escribe una palabra y pulsa <strong>Enter</strong>: queda en una burbuja. Si escribes varias juntas, cuentan como una sola frase. No importan mayúsculas ni tildes.
+            Escribe una palabra y pulsa <strong>Enter</strong>: queda en una burbuja. Mayúsculas, tildes, plurales y letras repetidas («laboratorioo») cuentan solas.
+            Agrega aparte otras formas, como «labo». Si escribes varias palabras juntas, cuentan como una sola frase.
           </p>
+          {keywordNote && <p className="text-xs font-semibold text-[var(--status-warn)]">{keywordNote}</p>}
         </div>
         <div className="space-y-1.5">
           <label htmlFor="rule-name" className="block text-sm font-semibold text-ink">

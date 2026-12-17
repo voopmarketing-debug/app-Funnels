@@ -15,6 +15,14 @@ describe("keywords", () => {
     expect(hasKeyword("@ana mira esto", ["info"])).toBe(false);
   });
 
+  it("counts the same word written another way: plural and stretched letters", () => {
+    expect(hasKeyword("Laboratorios", ["laboratorio"])).toBe(true);
+    expect(hasKeyword("LABORATORIOOO!!", ["laboratorio"])).toBe(true);
+    expect(hasKeyword("infooo porfa", ["info"])).toBe(true);
+    expect(hasKeyword("Quiero informacion", ["info"])).toBe(false);
+    expect(hasKeyword("el infierno", ["info"])).toBe(false);
+  });
+
   it("picks the oldest enabled rule for the network", () => {
     const rule = (id: string, keywords: string[], networks: string[], created: string, enabled = true) => ({
       id,
