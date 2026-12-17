@@ -261,7 +261,11 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
     const outcome = await handleIncomingComment(c, incoming, rules);
     console.info("[comment auto-reply]", m.network, m.id, "on post", m.post.id, "→", outcome);
     if (outcome === "no_match") console.info("[comment auto-reply] no rule took", JSON.stringify(m.text.slice(0, 60)), "→", whyNoMatch(rules, incoming).join(" | "));
-    if (outcome === "sent" || outcome === "partial") answered++;
+    if (outcome === "sent" || outcome === "partial") {
+      answered++;
+      // The instant webhook should have answered this one: seeing this line means Meta did not notify us.
+      console.warn("[comment auto-reply] RESCATADO por la revisión: Meta no avisó al instante", m.network, m.id, "negocio", c.businessId);
+    }
     if (outcome === "limited") break;
   }
   return answered;
