@@ -94,7 +94,7 @@ export default function ClasePage() {
 
       <section id="clase" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Lo que vas a ver</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tres cosas que te llevas de la clase</h2>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl whitespace-nowrap text-center !text-[clamp(1.3rem,5.4vw,2.6rem)]">Lo que te llevas de la clase</h2>
         {v.src && (
           <div className="mx-auto mt-12 max-w-4xl">
             <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
