@@ -15,12 +15,19 @@ declare global {
  * The class video. It counts the seconds actually watched (a pause or a skip forward does not count) and, when they
  * reach `gateSeconds`, tells the page (`onGate`) so the plans appear below. `code` identifies who is watching.
  */
-export function ClassPlayer({ src, poster, title, code, gateSeconds, onSeconds, onGate }: { src: string; poster?: string; title: string; code: string | null; gateSeconds: number; onSeconds: (s: number) => void; onGate: () => void }) {
+export function ClassPlayer({ src, poster, title, code, gateSeconds, onSeconds, onGate, onDuration }: { src: string; poster?: string; title: string; code: string | null; gateSeconds: number; onSeconds: (s: number) => void; onGate: () => void; onDuration?: (seconds: number) => void }) {
   const source = videoSource(src);
   const watched = useRef(0);
   const gated = useRef(false);
   const lastSent = useRef(0);
   const [started, setStarted] = useState(false);
+
+  // Tell the team once the person gets past the gate (the plans opened): that is the moment to follow up.
+  const report = (seconds: number) => {
+    if (!code || lastSent.current > 0) return;
+    lastSent.current = Math.max(1, seconds);
+    void fetch("/api/clase/progreso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, seconds, reached: true }), keepalive: true }).catch(() => {});
+  };
 
   const tick = useCallback(
     (delta: number) => {
@@ -32,17 +39,21 @@ export function ClassPlayer({ src, poster, title, code, gateSeconds, onSeconds, 
         gated.current = true;
         onGate();
       }
-      // Tell the team once the person gets past the gate; the rest is only reported when they leave.
-      if (code && gated.current && lastSent.current < gateSeconds) {
-        lastSent.current = whole;
-        void fetch("/api/clase/progreso", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, seconds: whole }), keepalive: true }).catch(() => {});
-      }
+      if (gated.current) report(whole);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report only reads refs and the code
     [code, gateSeconds, onGate, onSeconds],
   );
 
   // A file: its own clock (timeupdate). Seeking ahead makes a big jump that tick() ignores.
   const fileLast = useRef(0);
+  // A short video can end before the gate's minutes: reaching its end opens the plans too.
+  const onEnded = () => {
+    if (gated.current) return;
+    gated.current = true;
+    onGate();
+    report(Math.floor(watched.current));
+  };
   const onTimeUpdate = (e: React.SyntheticEvent<HTMLVideoElement>) => {
     const t = e.currentTarget.currentTime;
     tick(t - fileLast.current);
@@ -105,7 +116,7 @@ export function ClassPlayer({ src, poster, title, code, gateSeconds, onSeconds, 
             <p className="lp-eyebrow !text-white/50">Aquí va el video de la clase</p>
           </div>
         ) : source.kind === "file" ? (
-          <video src={source.url} poster={poster || undefined} controls playsInline preload="metadata" onPlay={() => setStarted(true)} onTimeUpdate={onTimeUpdate} onSeeked={(e) => (fileLast.current = e.currentTarget.currentTime)} className="h-full w-full" />
+          <video ref={(el) => { if (el && el.readyState >= 1 && Number.isFinite(el.duration)) onDuration?.(el.duration); }} src={source.url} poster={poster || undefined} controls playsInline preload="metadata" onPlay={() => setStarted(true)} onLoadedMetadata={(e) => onDuration?.(e.currentTarget.duration)} onDurationChange={(e) => Number.isFinite(e.currentTarget.duration) && onDuration?.(e.currentTarget.duration)} onEnded={onEnded} onTimeUpdate={onTimeUpdate} onSeeked={(e) => (fileLast.current = e.currentTarget.currentTime)} className="h-full w-full" />
         ) : started ? (
           source.kind === "youtube" ? (
             <div ref={holder} className="h-full w-full" />

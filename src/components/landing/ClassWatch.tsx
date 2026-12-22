@@ -17,6 +17,9 @@ const STARTER_URL = "https://agente.funnelslabs.app/register";
 export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agendaUrl, priceStarter, pricePro }: { src: string; poster?: string; code: string | null; gateSeconds: number; starterPoints: string[]; agendaUrl: string; priceStarter: string; pricePro: string }) {
   const hasVideo = !!videoSource(src);
   const [seconds, setSeconds] = useState(0);
+  // A video shorter than the usual minutes opens the plans a few seconds before it ends.
+  const [duration, setDuration] = useState(0);
+  const gate = duration > 0 ? Math.max(5, Math.min(gateSeconds, Math.floor(duration) - 3)) : gateSeconds;
   // Once seen, the plans stay open on later visits (kept in this browser). Server render: closed.
   const seen = useSyncExternalStore(
     (notify) => {
@@ -51,14 +54,14 @@ export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agen
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "class_gate_reached" });
   }, []);
 
-  const left = Math.max(0, gateSeconds - seconds);
+  const left = Math.max(0, gate - seconds);
   const mm = Math.floor(left / 60);
   const ss = String(left % 60).padStart(2, "0");
 
   return (
     <>
       <div className="mx-auto max-w-4xl">
-        <ClassPlayer src={src} poster={poster} title="Clase gratuita: tu sistema de ventas" code={code} gateSeconds={gateSeconds} onSeconds={setSeconds} onGate={onGate} />
+        <ClassPlayer src={src} poster={poster} title="Clase gratuita: tu sistema de ventas" code={code} gateSeconds={gate} onSeconds={setSeconds} onGate={onGate} onDuration={setDuration} />
         {!unlocked && (
           <p className="mt-5 text-center text-sm text-ink-muted" aria-live="polite">
             Sigue viendo: los planes aparecen en <span className="font-semibold text-white">{mm}:{ss}</span>

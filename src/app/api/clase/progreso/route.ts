@@ -6,7 +6,7 @@ import { sendPushToBusiness } from "@/lib/push";
 
 // How much of the class a registered person has watched: when they pass the minutes that open the plans, the chat is
 // tagged «Vio la clase» and the team gets a notice (the moment to follow up).
-const Body = z.object({ code: z.string(), seconds: z.number().int().min(0).max(36000) });
+const Body = z.object({ code: z.string(), seconds: z.number().int().min(0).max(36000), reached: z.boolean().optional() });
 
 export async function POST(req: Request) {
   let body: z.infer<typeof Body>;
@@ -20,7 +20,8 @@ export async function POST(req: Request) {
 
   const lead = await prisma.classLead.findUnique({ where: { code: body.code } });
   if (!lead) return Response.json({ ok: true });
-  const reached = body.seconds >= CLASS_GATE_SECONDS;
+  // The page says when the plans opened (a short video opens them earlier than the usual minutes).
+  const reached = body.reached === true || body.seconds >= CLASS_GATE_SECONDS;
   const firstTime = reached && !lead.reachedGateAt;
   await prisma.classLead.update({
     where: { id: lead.id },
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     if (conversation) {
       await prisma.conversation.update({ where: { id: conversation.id }, data: { tags: Array.from(new Set([...conversation.tags, "Vio la clase"])) } });
       await prisma.notification.create({
-        data: { businessId: conversation.businessId, conversationId: conversation.id, type: "NEW_MESSAGE", message: `${lead.name} ya vio ${Math.floor(CLASS_GATE_SECONDS / 60)} minutos de la clase: es buen momento para escribirle.` },
+        data: { businessId: conversation.businessId, conversationId: conversation.id, type: "NEW_MESSAGE", message: `${lead.name} ya vio la clase y llegó a los planes: es buen momento para escribirle.` },
       });
       await sendPushToBusiness(conversation.businessId, {
         title: `${lead.name} vio la clase`,

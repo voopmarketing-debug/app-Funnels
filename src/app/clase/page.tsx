@@ -97,7 +97,7 @@ export default function ClasePage() {
         <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tres cosas que te llevas de la clase</h2>
         {v.src && (
           <div className="mx-auto mt-12 max-w-4xl">
-            <VideoSlot src={v.src} poster={v.poster} title="Así es la clase" slot="clase-intro" />
+            <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
           </div>
         )}
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
