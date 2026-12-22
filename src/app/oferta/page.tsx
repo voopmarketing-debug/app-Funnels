@@ -16,7 +16,9 @@ import {
   IconWrench,
 } from "@/components/landing/Icons";
 import { Spotlight } from "@/components/landing/Spotlight";
+import { VideoSlot } from "@/components/landing/VideoSlot";
 import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, BONUSES, FAQ, SEGMENTS, STARTER_POINTS, STEPS } from "@/lib/landingContent";
+import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "./landing.css";
 
 // The offer landing: it is what funnelslabs.app shows (see proxy.ts). The canonical address is the main domain,
@@ -156,6 +158,14 @@ export default function OfertaPage() {
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Cómo lo hacemos</p>
         <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu sistema de ventas, armado y funcionando</h2>
+        {LANDING_VIDEOS.como.src && (
+          <div className="mx-auto mt-12 max-w-4xl">
+            <VideoSlot src={LANDING_VIDEOS.como.src} poster={LANDING_VIDEOS.como.poster} title="Así funciona tu sistema de ventas" slot="como" />
+            <div className="mt-6 flex justify-center">
+              <DemoCta primary where="demo-video" label="Agendar demostración" className="w-full sm:w-auto" />
+            </div>
+          </div>
+        )}
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
             <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
