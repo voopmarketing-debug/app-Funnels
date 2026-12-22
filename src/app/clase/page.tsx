@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { IconChat, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
+import { IconCheck, IconChat, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
 import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { AUDIENCE_LINE, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
+import { AUDIENCE_LINE, CLASS_LEARN, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 
@@ -49,9 +49,15 @@ export default function ClasePage() {
           <h1 className="lp-h1 mx-auto max-w-5xl lg:mx-0 lg:max-w-[56%]">
             Arma el sistema de ventas de tu negocio <span className="lp-hl">en una sola clase</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg lg:mx-0 lg:max-w-[48%]">
-            Te mostramos, dentro de la plataforma, cómo se contesta, se agenda y se hace seguimiento por WhatsApp sin que tú estés pegado al celular.
-          </p>
+          <p className="mx-auto mt-5 max-w-xl text-lg font-semibold text-white sm:text-xl lg:mx-0 lg:max-w-[48%]">Aprenderás a:</p>
+          <ul className="mx-auto mt-4 flex max-w-xl flex-wrap justify-center gap-2.5 lg:mx-0 lg:max-w-[58%] lg:justify-start">
+            {CLASS_LEARN.map((item) => (
+              <li key={item} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-medium text-white sm:text-sm">
+                <IconCheck size={15} className="flex-none text-[var(--accent)]" />
+                {item}
+              </li>
+            ))}
+          </ul>
           <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:mt-11 sm:flex-row lg:justify-start">
             <ClassCta primary where="clase-hero" label="Ver clase gratuita" className="w-full sm:w-auto" />
           </div>

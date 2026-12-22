@@ -142,3 +142,13 @@ export const CLASS_STEPS = [
   { n: "2", title: "Conéctalo todo", text: "WhatsApp, CRM, agenda y página web en un solo sistema. Lo ves armado dentro de la plataforma." },
   { n: "3", title: "Déjalo trabajando y mídelo", text: "Que responda, agende y haga seguimiento solo, y tú veas cuántos clientes y citas te trae." },
 ];
+
+/** What the class teaches, as short lines for the cover of /clase. */
+export const CLASS_LEARN = [
+  "Vender 24/7 con tu agente",
+  "Crear tu sitio web",
+  "Organizar tus clientes en un CRM",
+  "Tener tu asistente personalizado",
+  "Automatizar flujos que atraen clientes",
+  "Medir y mejorar tus campañas",
+];
