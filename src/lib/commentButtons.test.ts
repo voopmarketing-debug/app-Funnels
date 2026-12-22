@@ -51,3 +51,26 @@ describe("comment flow", () => {
     expect(parseFlowPayload("cf:cmabc12345678:15")).toBeNull();
   });
 });
+
+describe("flow pauses", () => {
+  it("snaps a pause to the ones that can be chosen and keeps it only when set", () => {
+    const steps = cleanFlowSteps([
+      { text: "Uno", buttons: [], delay: 7 },
+      { text: "Dos", buttons: [], delay: 99999999 },
+      { text: "Tres", buttons: [] },
+    ]);
+    expect(steps[0].delay).toBe(5);
+    expect(steps[1].delay).toBe(82800);
+    expect(steps[2].delay).toBeUndefined();
+  });
+
+  it("a message that goes on by itself loses its «siguiente» button, and the last one cannot go on", () => {
+    const steps = cleanFlowSteps([
+      { text: "Uno", auto: true, buttons: [{ text: "Sigue", next: true }, { text: "Web", url: "a.com" }] },
+      { text: "Dos", auto: true, buttons: [] },
+    ]);
+    expect(steps[0].auto).toBe(true);
+    expect(steps[0].buttons).toEqual([{ text: "Web", url: "https://a.com/" }]);
+    expect(steps[1].auto).toBeUndefined();
+  });
+});

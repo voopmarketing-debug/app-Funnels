@@ -1,6 +1,6 @@
 "use client";
 
-import { MAX_BUTTON_TEXT, MAX_BUTTON_TITLE, MAX_FLOW_MESSAGES, MAX_PRIVATE_BUTTONS, MAX_STEP_TEXT, type FlowStep, type PrivateButton } from "@/lib/commentButtons";
+import { DELAY_OPTIONS, MAX_BUTTON_TEXT, MAX_BUTTON_TITLE, MAX_FLOW_MESSAGES, MAX_PRIVATE_BUTTONS, MAX_STEP_TEXT, type FlowStep, type PrivateButton } from "@/lib/commentButtons";
 
 const fieldBase =
   "rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
@@ -89,6 +89,18 @@ export function FlowStepsEditor({ steps, onChange }: { steps: FlowStep[]; onChan
                 Quitar mensaje
               </button>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor={`step-delay-${i}`} className="text-xs font-semibold text-ink-muted">
+                Pausa antes de enviarlo
+              </label>
+              <select id={`step-delay-${i}`} value={step.delay ?? 0} onChange={(e) => setStep(i, { delay: Number(e.target.value) })} className={`${fieldBase} py-1`}>
+                {DELAY_OPTIONS.map((o) => (
+                  <option key={o.seconds} value={o.seconds}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <textarea
               aria-label={`Texto del mensaje ${i + 2}`}
               value={step.text}
@@ -101,6 +113,23 @@ export function FlowStepsEditor({ steps, onChange }: { steps: FlowStep[]; onChan
             {step.buttons.some((b) => b.text.trim()) && step.text.length > MAX_BUTTON_TEXT && (
               <p className="text-xs text-error">Con botones el mensaje admite {MAX_BUTTON_TEXT} letras; si pasa, los enlaces van dentro del texto.</p>
             )}
+            {!isLast && (
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={step.auto === true}
+                  onChange={(e) => setStep(i, e.target.checked ? { auto: true, buttons: step.buttons.filter((b) => !b.next) } : { auto: false })}
+                  className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                />
+                <span>
+                  Mandar el siguiente mensaje solo
+                  <span className="block text-xs text-ink-muted">Sin que la persona toque un botón, después de la pausa del siguiente.</span>
+                </span>
+              </label>
+            )}
+            {!isLast && !step.auto && !step.buttons.some((b) => b.next) && (
+              <p className="text-xs text-error">Este mensaje no tiene cómo seguir: el siguiente no se enviará. Agrega un botón «Manda el siguiente mensaje» o marca la casilla de arriba.</p>
+            )}
             <ButtonsEditor
               buttons={step.buttons}
               // A «next» button on the last message opens a new empty message after it.
@@ -109,10 +138,11 @@ export function FlowStepsEditor({ steps, onChange }: { steps: FlowStep[]; onChan
                   steps.map((s, j) => (j === i ? { ...s, buttons } : s)).concat(isLast && buttons.some((b) => b.next) ? [{ text: "", buttons: [] }] : []),
                 )
               }
-              nextEnabled={!isLast || steps.length < MAX_FLOW_MESSAGES - 1}
+              nextEnabled={!step.auto && (!isLast || steps.length < MAX_FLOW_MESSAGES - 1)}
               idPrefix={`step-${i}`}
               defaultNext
             />
+            {(step.delay ?? 0) > 0 && <p className="text-xs font-semibold text-ink-muted">Espera {DELAY_OPTIONS.find((o) => o.seconds === step.delay)?.label.toLowerCase()} y lo envía</p>}
             <MessagePreview text={step.text} buttons={step.buttons} />
           </div>
         );

@@ -1,4 +1,4 @@
-import { cleanFirstButtons, cleanFlowSteps, parseFlowPayload } from "@/lib/commentButtons";
+import { cleanFirstButtons, cleanFlowSteps, INLINE_DELAY_SECONDS, parseFlowPayload, type FlowStep } from "@/lib/commentButtons";
 import { cleanPostTargets, ruleCoversPost } from "@/lib/commentPosts";
 import { normalizeText, parseKeywords } from "@/lib/commentKeywords";
 import { Prisma, type CommentAutoReply } from "@prisma/client";
@@ -409,7 +409,59 @@ export function postbacksInPayload(payload: unknown): WebhookPostback[] {
   return out;
 }
 
-export type FlowOutcome = "sent" | "duplicate" | "ignored" | "failed";
+export type FlowOutcome = "sent" | "scheduled" | "duplicate" | "ignored" | "failed";
+
+// Meta lets us write for 24 hours after the person's last tap; stop a little before.
+const FLOW_WINDOW_MS = 23.5 * 60 * 60 * 1000;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+type FlowContext = { network: CommentNetwork; recipientId: string; windowStart: Date };
+
+/**
+ * Sends message `index` of a flow and, while the messages go on by themselves, the ones after it. Short pauses are
+ * waited here (up to INLINE_DELAY_SECONDS in total); longer ones leave the message in the queue (CommentFlowJob).
+ * `pauseDone`: the pause of the first message is already over (a queued message waking up).
+ */
+async function deliverFlow(connection: Connection, rule: CommentAutoReply, steps: FlowStep[], index: number, ctx: FlowContext, options: { pauseDone?: boolean; budgetMs?: number } = {}): Promise<FlowOutcome> {
+  let budgetMs = options.budgetMs ?? INLINE_DELAY_SECONDS * 1000;
+  let skipPause = options.pauseDone ?? false;
+  for (let i = index; i <= steps.length; i++) {
+    const step = steps[i - 1];
+    if (Date.now() - ctx.windowStart.getTime() > FLOW_WINDOW_MS) {
+      console.warn("[comment flow] window closed, message not sent", rule.id, i);
+      return "failed";
+    }
+    const pause = skipPause ? 0 : (step.delay ?? 0) * 1000;
+    skipPause = false;
+    if (pause > 0) {
+      if (pause <= budgetMs && pause <= INLINE_DELAY_SECONDS * 1000) {
+        await sleep(pause);
+        budgetMs -= pause;
+      } else {
+        await prisma.commentFlowJob.create({
+          data: { businessId: connection.businessId, ruleId: rule.id, network: ctx.network, recipientId: ctx.recipientId, stepIndex: i, windowStart: ctx.windowStart, runAt: new Date(Date.now() + pause) },
+        });
+        return "scheduled";
+      }
+    }
+    const goesOn = i < steps.length;
+    try {
+      await sendFlowMessage({
+        pageId: connection.fbPageId,
+        recipientId: ctx.recipientId,
+        text: fillTemplate(step.text, null),
+        pageToken: decryptSecret(connection.pageAccessToken),
+        buttons: goesOn ? step.buttons : step.buttons.filter((b) => !b.next),
+        flow: goesOn && !step.auto ? { ruleId: rule.id, nextIndex: i + 1 } : undefined,
+      });
+    } catch (err) {
+      console.error("[comment flow] message failed", rule.id, i, err);
+      return "failed";
+    }
+    if (!(goesOn && step.auto)) return "sent";
+  }
+  return "sent";
+}
 
 /** The person tapped «siguiente»: sends the next message of the rule's flow (and its buttons). */
 export async function handleFlowPostback(connection: Connection, postback: WebhookPostback): Promise<FlowOutcome> {
@@ -417,25 +469,49 @@ export async function handleFlowPostback(connection: Connection, postback: Webho
   if (!parsed) return "ignored";
   const rule = await prisma.commentAutoReply.findFirst({ where: { id: parsed.ruleId, businessId: connection.businessId } });
   const steps = cleanFlowSteps(rule?.flowSteps);
-  const step = steps[parsed.index - 1];
-  if (!rule || !step) return "ignored";
+  if (!rule || !steps[parsed.index - 1]) return "ignored";
   // Meta retries deliveries and people double-tap: each tap is answered once.
   const key = `comment-flow:${connection.businessId}:${postback.mid}`;
   if (await isRateLimited(key, 1, 6 * 60 * 60 * 1000)) return "duplicate";
   await recordRateLimitEvent(key);
-  try {
-    const hasMore = parsed.index < steps.length;
-    await sendFlowMessage({
-      pageId: connection.fbPageId,
-      recipientId: postback.senderId,
-      text: fillTemplate(step.text, null),
-      pageToken: decryptSecret(connection.pageAccessToken),
-      buttons: hasMore ? step.buttons : step.buttons.filter((b) => !b.next),
-      flow: hasMore ? { ruleId: rule.id, nextIndex: parsed.index + 1 } : undefined,
-    });
-    return "sent";
-  } catch (err) {
-    console.error("[comment flow] next message failed", err);
-    return "failed";
+  return deliverFlow(connection, rule, steps, parsed.index, { network: postback.network, recipientId: postback.senderId, windowStart: new Date() });
+}
+
+/** Sends the flow messages whose pause is over (queued by deliverFlow). Returns how many it handled. */
+export async function runDueFlowJobs(limit = 20): Promise<number> {
+  const due = await prisma.commentFlowJob.findMany({ where: { status: "pending", runAt: { lte: new Date() } }, orderBy: { runAt: "asc" }, take: limit });
+  let handled = 0;
+  for (const job of due) {
+    // Only one server takes each job.
+    const claimed = await prisma.commentFlowJob.updateMany({ where: { id: job.id, status: "pending" }, data: { status: "running" } });
+    if (claimed.count === 0) continue;
+    handled++;
+    let outcome: FlowOutcome = "failed";
+    let error: string | null = null;
+    try {
+      const [connection, rule] = await Promise.all([
+        prisma.socialConnection.findUnique({ where: { businessId: job.businessId }, select: { fbPageId: true, pageAccessToken: true } }),
+        prisma.commentAutoReply.findFirst({ where: { id: job.ruleId, businessId: job.businessId } }),
+      ]);
+      const steps = cleanFlowSteps(rule?.flowSteps);
+      if (!connection?.fbPageId || !connection.pageAccessToken || !rule || !steps[job.stepIndex - 1]) {
+        error = "La regla o la conexión ya no existe";
+      } else {
+        outcome = await deliverFlow({ businessId: job.businessId, fbPageId: connection.fbPageId, pageAccessToken: connection.pageAccessToken }, rule, steps, job.stepIndex, { network: job.network as CommentNetwork, recipientId: job.recipientId, windowStart: job.windowStart }, { pauseDone: true });
+      }
+    } catch (err) {
+      error = err instanceof Error ? err.message.slice(0, 300) : "Error";
+    }
+    await prisma.commentFlowJob.update({ where: { id: job.id }, data: { status: outcome === "failed" ? "failed" : "done", error } });
   }
+  return handled;
+}
+
+let lastFlowRun = 0;
+
+/** At most every 15 seconds per server: called from the places that already run all day (panel poll, WhatsApp webhook, cron). */
+export async function maybeRunFlowJobs(): Promise<void> {
+  if (Date.now() - lastFlowRun < 15_000) return;
+  lastFlowRun = Date.now();
+  await runDueFlowJobs();
 }

@@ -7,6 +7,9 @@ import { commentsInPayload, connectionsFor, handleFlowPostback, handleIncomingCo
 // Instagram comments ("comments"). Only used for keyword auto-replies (see
 // lib/commentAutoReply.ts); everything else in Redes is read live.
 
+// A flow message can wait a few seconds ("espera 10 segundos") before it is sent.
+export const maxDuration = 60;
+
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const token = params.get("hub.verify_token");

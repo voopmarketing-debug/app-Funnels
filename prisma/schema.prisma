@@ -96,6 +96,7 @@ model Business {
   products               Product[]
   socialConnection       SocialConnection?
   commentAutoReplies     CommentAutoReply[]
+  commentFlowJobs        CommentFlowJob[]
   aiUsage                AiUsage[]
   notifications          Notification[]
 }
@@ -1239,6 +1240,30 @@ model CommentAutoReplyLog {
 
   @@unique([businessId, commentId])
   @@index([businessId, createdAt])
+}
+
+// A message of a comment flow that waits for its pause to end ("espera 1 hora"), sent by whichever
+// server wakes up first after `runAt`. Short pauses (a few seconds) never come here.
+model CommentFlowJob {
+  id          String   @id @default(cuid())
+  businessId  String
+  ruleId      String
+  network     String
+  recipientId String
+  /// The message to send: 1 = the first follow-up.
+  stepIndex   Int
+  /// When the person tapped: Meta only lets us write for 24 hours after that.
+  windowStart DateTime
+  runAt       DateTime
+  /// pending → running → done / failed
+  status      String   @default("pending")
+  error       String?
+  createdAt   DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAt])
+  @@index([businessId])
 }
 
 model SocialThreadState {
