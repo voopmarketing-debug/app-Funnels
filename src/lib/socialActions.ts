@@ -1,7 +1,7 @@
 "use server";
 
 import { PLACEHOLDER } from "@/lib/automations/flowLibrary";
-import { cleanPrivateButtons, type PrivateButton } from "@/lib/commentButtons";
+import { cleanFirstButtons, cleanFlowSteps, type FlowStep, type PrivateButton } from "@/lib/commentButtons";
 import { cleanPostTargets, type PostTarget } from "@/lib/commentPosts";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -278,11 +278,13 @@ export type AutoReplyInput = {
   publicReplies: string[];
   privateMessage: string;
   privateButtons?: PrivateButton[];
+  /** The messages after the first one (each opens when the person taps «siguiente» on the one before). */
+  flowSteps?: FlowStep[];
   /** The publications the rule is limited to; empty: all of them. */
   postTargets?: PostTarget[];
 };
 
-function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null; privateButtons: PrivateButton[]; postTargets: PostTarget[] } } | { ok: false; error: string } {
+function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; keywords: string[]; networks: string[]; publicReplies: string[]; privateMessage: string | null; privateButtons: PrivateButton[]; flowSteps: FlowStep[]; postTargets: PostTarget[] } } | { ok: false; error: string } {
   const keywords = parseKeywords(input.keywords ?? "");
   const networks = (Array.isArray(input.networks) ? input.networks : []).filter((n) => NETWORKS.has(n));
   const publicReplies = (Array.isArray(input.publicReplies) ? input.publicReplies : [])
@@ -291,14 +293,16 @@ function cleanRule(input: AutoReplyInput): { ok: true; data: { name: string; key
     .slice(0, 5);
   const privateMessage = (input.privateMessage ?? "").trim().slice(0, 1000) || null;
   // Buttons only make sense under a message.
-  const privateButtons = privateMessage ? cleanPrivateButtons(input.privateButtons) : [];
-  if ([...publicReplies, privateMessage ?? ""].some((t) => PLACEHOLDER.test(t))) return { ok: false, error: "Todavía hay un texto que dice «(escribe aquí …)». Cámbialo por tu dato real antes de guardar." };
+  // A flow only exists under a first message.
+  const flowSteps = privateMessage ? cleanFlowSteps(input.flowSteps) : [];
+  const privateButtons = privateMessage ? cleanFirstButtons(input.privateButtons, flowSteps.length > 0) : [];
+  if ([...publicReplies, privateMessage ?? "", ...flowSteps.map((f) => f.text)].some((t) => PLACEHOLDER.test(t))) return { ok: false, error: "Todavía hay un texto que dice «(escribe aquí …)». Cámbialo por tu dato real antes de guardar." };
   if (keywords.length === 0) return { ok: false, error: "Escribe al menos una palabra clave" };
   if (networks.length === 0) return { ok: false, error: "Elige Facebook, Instagram o ambas" };
   if (publicReplies.length === 0 && !privateMessage) return { ok: false, error: "Escribe la respuesta pública, el mensaje privado o ambos" };
   const name = (input.name ?? "").trim().slice(0, 60) || keywords[0].toUpperCase();
   const postTargets = cleanPostTargets(input.postTargets).filter((t) => networks.includes(t.network));
-  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage, privateButtons, postTargets } };
+  return { ok: true, data: { name, keywords, networks, publicReplies, privateMessage, privateButtons, flowSteps, postTargets } };
 }
 
 export async function saveCommentAutoReply(
@@ -376,6 +380,7 @@ export async function duplicateCommentAutoReply(businessId: string, ruleId: stri
       publicReplies: source.publicReplies,
       privateMessage: source.privateMessage,
       privateButtons: source.privateButtons ?? Prisma.JsonNull,
+      flowSteps: source.flowSteps ?? Prisma.JsonNull,
       postTargets: source.postTargets ?? Prisma.JsonNull,
       enabled: false,
     },

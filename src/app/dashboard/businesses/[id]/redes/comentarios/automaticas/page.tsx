@@ -1,4 +1,4 @@
-import { cleanPrivateButtons } from "@/lib/commentButtons";
+import { cleanFlowSteps, cleanPrivateButtons } from "@/lib/commentButtons";
 import { cleanPostTargets } from "@/lib/commentPosts";
 import Link from "next/link";
 import { commentTemplate } from "@/lib/commentTemplates";
@@ -57,7 +57,8 @@ export default async function AutoRepliesPage({ params, searchParams }: { params
     networks: r.networks,
     publicReplies: r.publicReplies,
     privateMessage: r.privateMessage,
-    privateButtons: cleanPrivateButtons(r.privateButtons),
+    privateButtons: cleanPrivateButtons(r.privateButtons, true),
+    flowSteps: cleanFlowSteps(r.flowSteps),
     postTargets: cleanPostTargets(r.postTargets).map((t) => ({ ...t, thumbnail: fresh.get(t.id) ?? t.thumbnail })),
     enabled: r.enabled,
     replyCount: r.replyCount,

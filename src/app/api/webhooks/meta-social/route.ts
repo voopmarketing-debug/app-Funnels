@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, after } from "next/server";
 import { safeEqual } from "@/lib/crypto";
 import { verifyWebhookSignature } from "@/lib/whatsapp";
-import { commentsInPayload, connectionsFor, handleIncomingComment } from "@/lib/commentAutoReply";
+import { commentsInPayload, connectionsFor, handleFlowPostback, handleIncomingComment, postbacksInPayload } from "@/lib/commentAutoReply";
 
 // Meta's webhook for the connected Pages: new Facebook comments ("feed") and
 // Instagram comments ("comments"). Only used for keyword auto-replies (see
@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
     return new NextResponse("Bad payload", { status: 400 });
   }
   const found = commentsInPayload(payload);
+  const taps = postbacksInPayload(payload);
   // Meta wants a quick 200; the replies go out right after.
   if (found.length > 0) {
     after(async () => {
@@ -43,6 +44,20 @@ export async function POST(req: NextRequest) {
           }
         } catch (err) {
           console.error("[meta-social webhook] auto-reply failed", err);
+        }
+      }
+    });
+  }
+  if (taps.length > 0) {
+    after(async () => {
+      for (const t of taps) {
+        try {
+          for (const connection of await connectionsFor(t.where)) {
+            const outcome = await handleFlowPostback(connection, t);
+            console.info("[meta-social webhook] flow", t.network, t.payload, "→", outcome);
+          }
+        } catch (err) {
+          console.error("[meta-social webhook] flow step failed", err);
         }
       }
     });

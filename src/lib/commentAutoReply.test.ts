@@ -128,3 +128,25 @@ describe("whyNoMatch", () => {
     expect(whyNoMatch([{ ...rule, networks: ["instagram"] }], comment)[0]).toContain("coincide");
   });
 });
+
+describe("postbacksInPayload", () => {
+  const tap = (object: string, owner: string, sender: string, payload: string) => ({
+    object,
+    entry: [{ id: owner, messaging: [{ sender: { id: sender }, recipient: { id: owner }, timestamp: 1, postback: { mid: "m1", title: "Abrir", payload } }] }],
+  });
+
+  it("reads a tap on a flow button for Messenger and Instagram", async () => {
+    const { postbacksInPayload } = await import("./commentAutoReply");
+    expect(postbacksInPayload(tap("instagram", "ig1", "u9", "cf:cmabc12345678:1"))).toEqual([
+      { where: { igUserId: "ig1" }, network: "instagram", senderId: "u9", mid: "m1", payload: "cf:cmabc12345678:1" },
+    ]);
+    expect(postbacksInPayload(tap("page", "p1", "u9", "cf:cmabc12345678:2"))[0].where).toEqual({ fbPageId: "p1" });
+  });
+
+  it("ignores other buttons, the account's own events and unknown objects", async () => {
+    const { postbacksInPayload } = await import("./commentAutoReply");
+    expect(postbacksInPayload(tap("instagram", "ig1", "u9", "otro"))).toEqual([]);
+    expect(postbacksInPayload(tap("instagram", "ig1", "ig1", "cf:cmabc12345678:1"))).toEqual([]);
+    expect(postbacksInPayload(tap("whatsapp_business_account", "x", "u9", "cf:cmabc12345678:1"))).toEqual([]);
+  });
+});

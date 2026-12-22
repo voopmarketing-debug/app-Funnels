@@ -72,13 +72,13 @@ describe("comments webhook check", () => {
     const { commentsCheck, commentsWebhookUrl } = await import("./metaSetup");
     const url = commentsWebhookUrl();
     expect(commentsCheck([]).status).toBe("fail");
-    expect(commentsCheck([{ object: "page", callback_url: url, fields: [{ name: "feed" }] }]).status).toBe("fail");
+    expect(commentsCheck([{ object: "page", callback_url: url, fields: [{ name: "feed" }, { name: "messaging_postbacks" }] }]).status).toBe("fail");
     expect(
       commentsCheck([
-        { object: "page", callback_url: url, fields: [{ name: "feed" }] },
-        { object: "instagram", callback_url: url, fields: [{ name: "comments" }] },
+        { object: "page", callback_url: url, fields: [{ name: "feed" }, { name: "messaging_postbacks" }] },
+        { object: "instagram", callback_url: url, fields: [{ name: "comments" }, { name: "messaging_postbacks" }] },
       ]).status,
     ).toBe("ok");
-    expect(commentsCheck([{ object: "instagram", callback_url: "https://other.example/x", fields: [{ name: "comments" }] }]).fix).toMatch(/a mano/);
+    expect(commentsCheck([{ object: "instagram", callback_url: "https://other.example/x", fields: [{ name: "comments" }, { name: "messaging_postbacks" }] }]).fix).toMatch(/a mano/);
   });
 });

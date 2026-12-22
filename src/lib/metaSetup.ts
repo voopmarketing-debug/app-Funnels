@@ -20,8 +20,8 @@ export function commentsWebhookUrl(): string {
 
 /** The two subscriptions the comment auto-replies need: Pages ("feed") and Instagram ("comments"). */
 export const COMMENT_SUBSCRIPTIONS = [
-  { object: "page", field: "feed", label: "Facebook" },
-  { object: "instagram", field: "comments", label: "Instagram" },
+  { object: "page", fields: ["feed", "messaging_postbacks"], label: "Facebook" },
+  { object: "instagram", fields: ["comments", "messaging_postbacks"], label: "Instagram" },
 ] as const;
 
 const present = (name: string) => Boolean(process.env[name]?.trim());
@@ -98,7 +98,7 @@ export function commentsCheck(subs: Subscription[]): SetupCheck {
   const expected = commentsWebhookUrl();
   const missing = COMMENT_SUBSCRIPTIONS.filter((c) => {
     const sub = subs.find((x) => x.object === c.object);
-    return !sub || sub.callback_url !== expected || !sub.fields?.some((f) => f.name === c.field);
+    return !sub || sub.callback_url !== expected || !c.fields.every((field) => sub.fields?.some((f) => f.name === field));
   });
   if (missing.length === 0) return { id: "comments-webhook", label: "Avisos de comentarios en Meta", status: "ok", detail: "Facebook e Instagram nos avisan al instante cuando alguien comenta." };
   const other = missing.filter((c) => {
@@ -141,7 +141,7 @@ export async function subscribeCommentsWebhook(): Promise<{ ok: boolean; message
       continue;
     }
     try {
-      const body = new URLSearchParams({ object: c.object, callback_url: expected, fields: c.field, verify_token: verify, access_token: token });
+      const body = new URLSearchParams({ object: c.object, callback_url: expected, fields: c.fields.join(","), verify_token: verify, access_token: token });
       const res = await fetch(`${GRAPH}/${appId}/subscriptions`, { method: "POST", body, cache: "no-store" });
       const json = (await res.json().catch(() => null)) as { success?: boolean; error?: { message?: string } } | null;
       if (!res.ok || json?.error) {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MetaApiError } from "./metaSocial";
-import { adComments, facebookComments, instagramComments, isCommentId, mergeComments, missingCommentPermissions, privateReplyToComment, replyToComment, setCommentHidden } from "./metaComments";
+import { adComments, facebookComments, instagramComments, isCommentId, mergeComments, missingCommentPermissions, privateReplyToComment, replyToComment, sendFlowMessage, setCommentHidden } from "./metaComments";
 
 function mockFetch(handler: (url: URL, init?: RequestInit) => { status?: number; body: unknown }) {
   const fn = vi.fn(async (input: URL | string, init?: RequestInit) => {
@@ -221,5 +221,46 @@ describe("adComments", () => {
     const comments = await adComments({ adAccountId: "act_1", userToken: "u", pageId: "page1", igUserId: "ig1", pageToken: "p", stats });
     expect(comments.map((c) => c.id)).toEqual(["c1"]);
     expect(stats.unreadable).toBe(1);
+  });
+});
+
+describe("conversation flow messages", () => {
+  it("the first private message carries a postback button that points to the next message", async () => {
+    const fn = mockFetch(() => ({ body: { message_id: "m" } }));
+    await privateReplyToComment({
+      pageId: "page1",
+      commentId: "c1",
+      text: "¡Hola! Pulsa el botón",
+      pageToken: "tok",
+      buttons: [{ text: "Ver los prompts", next: true }],
+      flow: { ruleId: "cmabc12345678", nextIndex: 1 },
+    });
+    const body = JSON.parse(String(fn.mock.calls[0][1]?.body));
+    expect(body.recipient).toEqual({ comment_id: "c1" });
+    expect(body.message.attachment.payload.buttons).toEqual([{ type: "postback", title: "Ver los prompts", payload: "cf:cmabc12345678:1" }]);
+  });
+
+  it("a follow-up goes to the person who tapped, with links and the next button together", async () => {
+    const fn = mockFetch(() => ({ body: { message_id: "m" } }));
+    await sendFlowMessage({
+      pageId: "page1",
+      recipientId: "user9",
+      text: "Entra aquí",
+      pageToken: "tok",
+      buttons: [{ text: "Guía", url: "https://ejemplo.com/guia" }, { text: "Sigue", next: true }],
+      flow: { ruleId: "cmabc12345678", nextIndex: 2 },
+    });
+    const body = JSON.parse(String(fn.mock.calls[0][1]?.body));
+    expect(body.recipient).toEqual({ id: "user9" });
+    expect(body.message.attachment.payload.buttons).toEqual([
+      { type: "web_url", url: "https://ejemplo.com/guia", title: "Guía" },
+      { type: "postback", title: "Sigue", payload: "cf:cmabc12345678:2" },
+    ]);
+  });
+
+  it("without buttons it is plain text", async () => {
+    const fn = mockFetch(() => ({ body: { message_id: "m" } }));
+    await sendFlowMessage({ pageId: "page1", recipientId: "user9", text: "Gracias", pageToken: "tok", buttons: [] });
+    expect(JSON.parse(String(fn.mock.calls[0][1]?.body)).message).toEqual({ text: "Gracias" });
   });
 });

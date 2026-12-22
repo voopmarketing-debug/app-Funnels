@@ -19,3 +19,35 @@ describe("cleanPrivateButtons", () => {
     expect(cleanPrivateButtons("nope")).toEqual([]);
   });
 });
+
+import { cleanFirstButtons, cleanFlowSteps, flowPayload, MAX_FLOW_MESSAGES, parseFlowPayload } from "./commentButtons";
+
+describe("comment flow", () => {
+  it("keeps «next» buttons only where there is a message after them", () => {
+    const steps = cleanFlowSteps([
+      { text: "Segundo", buttons: [{ text: "Sigue", next: true }, { text: "Web", url: "ejemplo.com" }] },
+      { text: "Tercero", buttons: [{ text: "Sigue", next: true }] },
+    ]);
+    expect(steps[0].buttons).toEqual([{ text: "Sigue", next: true }, { text: "Web", url: "https://ejemplo.com/" }]);
+    expect(steps[1].buttons).toEqual([]);
+  });
+
+  it("drops empty messages and keeps at most 15 messages in total", () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ text: `Mensaje ${i}`, buttons: [] }));
+    expect(cleanFlowSteps([{ text: "  ", buttons: [] }, ...many])).toHaveLength(MAX_FLOW_MESSAGES - 1);
+    expect(cleanFlowSteps("nope")).toEqual([]);
+  });
+
+  it("the first message only keeps «next» buttons when a follow-up exists", () => {
+    const raw = [{ text: "Abrir", next: true }];
+    expect(cleanFirstButtons(raw, true)).toEqual([{ text: "Abrir", next: true }]);
+    expect(cleanFirstButtons(raw, false)).toEqual([]);
+  });
+
+  it("round-trips the button payload and rejects anything else", () => {
+    expect(parseFlowPayload(flowPayload("cmabc12345678", 3))).toEqual({ ruleId: "cmabc12345678", index: 3 });
+    expect(parseFlowPayload("otra cosa")).toBeNull();
+    expect(parseFlowPayload("cf:cmabc12345678:0")).toBeNull();
+    expect(parseFlowPayload("cf:cmabc12345678:15")).toBeNull();
+  });
+});

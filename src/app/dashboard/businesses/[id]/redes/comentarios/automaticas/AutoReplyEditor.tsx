@@ -15,7 +15,8 @@ import {
 import { askConfirm } from "@/components/ConfirmHost";
 import { VariableMenu } from "@/components/VariableMenu";
 import { COMMENT_VARIABLES } from "@/lib/commentVariables";
-import { MAX_BUTTON_TITLE, MAX_PRIVATE_BUTTONS, type PrivateButton } from "@/lib/commentButtons";
+import { type FlowStep, type PrivateButton } from "@/lib/commentButtons";
+import { ButtonsEditor, FlowStepsEditor, MessagePreview } from "./FlowEditor";
 import { MAX_POST_TARGETS, type PostTarget } from "@/lib/commentPosts";
 import { MAX_KEYWORDS, parseKeywords } from "@/lib/commentKeywords";
 import type { RulePost } from "@/lib/metaComments";
@@ -44,6 +45,7 @@ export type RuleView = {
   publicReplies: string[];
   privateMessage: string | null;
   privateButtons: PrivateButton[];
+  flowSteps: FlowStep[];
   postTargets: PostTarget[];
   enabled: boolean;
   replyCount: number;
@@ -132,6 +134,7 @@ export function RuleForm({
   const [replies, setReplies] = useState<string[]>(rule?.publicReplies.length ? rule.publicReplies : preset?.publicReplies.length ? preset.publicReplies : [""]);
   const [privateMessage, setPrivateMessage] = useState(rule?.privateMessage ?? preset?.privateMessage ?? "");
   const [buttons, setButtons] = useState<PrivateButton[]>(rule?.privateButtons ?? []);
+  const [steps, setSteps] = useState<FlowStep[]>(rule?.flowSteps ?? []);
   // Which publications the rule covers: all of them, or only the ones picked here.
   const [scope, setScope] = useState<"all" | "some">(rule?.postTargets.length ? "some" : "all");
   const [targets, setTargets] = useState<PostTarget[]>(rule?.postTargets ?? []);
@@ -183,12 +186,17 @@ export function RuleForm({
       setError("Elige al menos una publicación, o deja «Todas las publicaciones».");
       return;
     }
+    const filledSteps = steps.filter((st) => st.text.trim());
+    if ((buttons.some((b) => b.next) || steps.some((st) => st.buttons.some((b) => b.next))) && filledSteps.length === 0) {
+      setError("Un botón manda el siguiente mensaje, pero ese mensaje está vacío. Escríbelo o cambia el botón a «Abre un enlace».");
+      return;
+    }
     // A word typed but not yet confirmed with Enter still counts.
     const finalKeywords = [...keywords, ...parseKeywords(draft).filter((k) => !keywords.includes(k))].slice(0, MAX_KEYWORDS);
     setKeywords(finalKeywords);
     setDraft("");
     start(async () => {
-      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords: finalKeywords.join(", "), networks, publicReplies: replies, privateMessage, privateButtons: buttons, postTargets: scope === "some" ? targets : [] });
+      const res = await saveCommentAutoReply(businessId, rule?.id ?? null, { name, keywords: finalKeywords.join(", "), networks, publicReplies: replies, privateMessage, privateButtons: buttons, flowSteps: steps, postTargets: scope === "some" ? targets : [] });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -406,55 +414,31 @@ export function RuleForm({
         <VariableMenu items={VARIABLE_ITEMS} onPick={(token) => insertToken("rule-private", token, privateMessage, setPrivateMessage)} />
         <div className="space-y-2 rounded-xl border border-dashed border-border-strong p-3">
           <p className="text-sm font-semibold text-ink">
-            Botones <span className="font-normal text-ink-muted">(opcional, hasta {MAX_PRIVATE_BUTTONS})</span>
+            Botones <span className="font-normal text-ink-muted">(opcional, hasta 3)</span>
           </p>
-          {buttons.map((b, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input
-                aria-label={`Texto del botón ${i + 1}`}
-                value={b.text}
-                maxLength={MAX_BUTTON_TITLE}
-                onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
-                placeholder="Texto del botón"
-                className={`${fieldBase} w-40 flex-none`}
-              />
-              <input
-                aria-label={`Enlace del botón ${i + 1}`}
-                type="url"
-                inputMode="url"
-                value={b.url}
-                onChange={(e) => setButtons(buttons.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
-                placeholder="https://… (tu recurso o enlace de respuesta)"
-                className={`${fieldBase} min-w-0 flex-1`}
-              />
-              <button type="button" onClick={() => setButtons(buttons.filter((_, j) => j !== i))} aria-label={`Quitar botón ${i + 1}`} className="h-9 flex-none rounded-lg px-2 text-ink-muted hover:bg-surface-2 hover:text-ink">
-                ✕
-              </button>
-            </div>
-          ))}
-          {buttons.length < MAX_PRIVATE_BUTTONS && (
-            <button type="button" onClick={() => setButtons([...buttons, { text: "", url: "" }])} className="rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent">
-              + Agregar botón con enlace
-            </button>
-          )}
-          {privateMessage.trim() && (
-            <div className="mt-1 max-w-sm space-y-1" aria-label="Así lo verá la persona">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Así lo verá</p>
-              <div className="overflow-hidden rounded-2xl border border-border bg-surface-2">
-                <p className="whitespace-pre-wrap px-3 py-2 text-sm text-ink">{privateMessage}</p>
-                {buttons
-                  .filter((b) => b.text.trim())
-                  .map((b, i) => (
-                    <span key={i} className="block border-t border-border px-3 py-2 text-center text-sm font-semibold text-accent">
-                      {b.text}
-                    </span>
-                  ))}
-              </div>
-            </div>
-          )}
+          <ButtonsEditor
+            buttons={buttons}
+            // A «next» button needs a message to send: the first one is opened for them.
+            onChange={(next) => {
+              setButtons(next);
+              if (next.some((b) => b.next) && steps.length === 0) setSteps([{ text: "", buttons: [] }]);
+            }}
+            nextEnabled
+            idPrefix="first"
+            defaultNext
+          />
+          <MessagePreview text={privateMessage} buttons={buttons} />
         </div>
         <p className="text-xs text-ink-muted">Le llega por Messenger o Instagram Direct. Lo que conteste aparece en Conversaciones para que tu equipo siga la conversación.</p>
       </div>
+      {privateMessage.trim() && (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-ink">
+            Conversación <span className="font-normal text-ink-muted">(opcional: más mensajes después del primero)</span>
+          </p>
+          <FlowStepsEditor steps={steps} onChange={setSteps} />
+        </div>
+      )}
 
       {error && <p className="text-sm text-error">{error}</p>}
       <div className="flex justify-end gap-2">
@@ -592,10 +576,13 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                   <div className="rounded-xl border border-border bg-surface-2/50 p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint"><IconText text="✉️ Mensaje privado" /></p>
                     <p className="mt-1 text-sm text-ink">{r.privateMessage ?? <span className="text-ink-muted">No envía mensaje privado</span>}</p>
+                    {r.privateMessage && r.flowSteps.length > 0 && (
+                      <p className="mt-1.5 text-xs font-semibold text-accent">{r.flowSteps.length + 1} mensajes en la conversación</p>
+                    )}
                     {r.privateMessage && r.privateButtons.length > 0 && (
                       <p className="mt-1.5 flex flex-wrap gap-1.5">
                         {r.privateButtons.map((b) => (
-                          <span key={b.url} className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
+                          <span key={b.text} className="rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold text-ink-muted">
                             {b.text}
                           </span>
                         ))}

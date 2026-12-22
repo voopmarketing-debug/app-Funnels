@@ -1207,6 +1207,9 @@ model CommentAutoReply {
   privateMessage  String?   @db.Text
   /// Up to three link buttons under the private message: [{ text, url }].
   privateButtons  Json?
+  /// The messages after the first one, like a ManyChat flow: [{ text, buttons: [{ text, url } | { text, next: true }] }].
+  /// A "next" button (the person taps it) sends the following message; links open a page.
+  flowSteps       Json?
   /// Publications the rule is limited to: [{ id, network, text, thumbnail }]. Null or empty: every publication.
   postTargets     Json?
   enabled         Boolean   @default(true)

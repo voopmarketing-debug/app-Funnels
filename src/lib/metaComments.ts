@@ -1,5 +1,6 @@
 import { MetaApiError, graph } from "@/lib/metaSocial";
 import { safeMediaUrl } from "@/lib/metaInbox";
+import { flowPayload } from "@/lib/commentButtons";
 
 // Comments on the connected Page's Facebook posts and Instagram media, read
 // live from the Graph API and answered by people on the team (publicly, or
@@ -281,30 +282,49 @@ export async function setCommentHidden(params: { network: CommentNetwork; commen
  * Meta's "private reply": one Messenger / Instagram Direct message to the
  * person who commented, allowed once per comment and within 7 days of it.
  */
-export async function privateReplyToComment(params: { pageId: string; commentId: string; text: string; pageToken: string; buttons?: { text: string; url: string }[] }): Promise<void> {
-  const recipient = { comment_id: params.commentId };
-  const buttons = params.buttons ?? [];
+/** Meta's buttons for a message: links open the page, "next" ones come back to us as a postback carrying the rule and the message to send. */
+type MetaButton = { type: "postback"; title: string; payload: string } | { type: "web_url"; url: string; title: string };
+
+function metaButtons(buttons: { text: string; url?: string; next?: boolean }[], flow?: { ruleId: string; nextIndex: number }): MetaButton[] {
+  return buttons.flatMap<MetaButton>((b) =>
+    b.next && flow
+      ? [{ type: "postback" as const, title: b.text, payload: flowPayload(flow.ruleId, flow.nextIndex) }]
+      : b.url
+        ? [{ type: "web_url" as const, url: b.url, title: b.text }]
+        : [],
+  );
+}
+
+type MessageButton = { text: string; url?: string; next?: boolean };
+
+/** Text with up to three buttons; when Meta won't take the button template, the links go inside the text. */
+async function sendWithButtons(params: { pageId: string; recipient: Record<string, string>; text: string; pageToken: string; buttons: MessageButton[]; flow?: { ruleId: string; nextIndex: number } }): Promise<void> {
+  const { pageId, recipient, pageToken } = params;
+  const links = params.buttons.filter((b) => b.url);
+  const asLinks = () => (links.length ? `${params.text}\n\n${links.map((b) => `${b.text}: ${b.url}`).join("\n")}` : params.text).slice(0, 2000);
+  const buttons = metaButtons(params.buttons, params.flow);
+  if (buttons.length === 0) {
+    await graphPost(`${pageId}/messages`, {}, pageToken, { recipient, message: { text: params.text.slice(0, 2000) } });
+    return;
+  }
+  if (params.text.length > 640) {
+    await graphPost(`${pageId}/messages`, {}, pageToken, { recipient, message: { text: asLinks() } });
+    return;
+  }
   try {
-    if (buttons.length === 0) {
-      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: params.text } });
-      return;
-    }
-    // Link buttons go as a "button template". If Meta won't take it for this
-    // comment (or the text is too long for one), the links go inside the text.
-    const asLinks = () => `${params.text}\n\n${buttons.map((b) => `${b.text}: ${b.url}`).join("\n")}`;
-    if (params.text.length > 640) {
-      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: asLinks().slice(0, 2000) } });
-      return;
-    }
-    try {
-      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, {
-        recipient,
-        message: { attachment: { type: "template", payload: { template_type: "button", text: params.text, buttons: buttons.map((b) => ({ type: "web_url", url: b.url, title: b.text })) } } },
-      });
-    } catch (err) {
-      if (err instanceof MetaApiError && (err.needsReconnect || /already|ya se|7 days|7 días|too old|expired/i.test(err.message))) throw err;
-      await graphPost(`${params.pageId}/messages`, {}, params.pageToken, { recipient, message: { text: asLinks().slice(0, 2000) } });
-    }
+    await graphPost(`${pageId}/messages`, {}, pageToken, {
+      recipient,
+      message: { attachment: { type: "template", payload: { template_type: "button", text: params.text, buttons } } },
+    });
+  } catch (err) {
+    if (err instanceof MetaApiError && (err.needsReconnect || /already|ya se|7 days|7 días|too old|expired/i.test(err.message))) throw err;
+    await graphPost(`${pageId}/messages`, {}, pageToken, { recipient, message: { text: asLinks() } });
+  }
+}
+
+export async function privateReplyToComment(params: { pageId: string; commentId: string; text: string; pageToken: string; buttons?: MessageButton[]; flow?: { ruleId: string; nextIndex: number } }): Promise<void> {
+  try {
+    await sendWithButtons({ pageId: params.pageId, recipient: { comment_id: params.commentId }, text: params.text, pageToken: params.pageToken, buttons: params.buttons ?? [], flow: params.flow });
   } catch (err) {
     if (err instanceof MetaApiError && /already|ya se/i.test(err.message)) {
       throw new MetaApiError("Ya le enviaste un mensaje privado por este comentario: Meta solo deja uno.", err.code, true);
@@ -314,6 +334,11 @@ export async function privateReplyToComment(params: { pageId: string; commentId:
     }
     throw err;
   }
+}
+
+/** A follow-up message to someone who just tapped a button (their id comes with the tap; the 24-hour window is open). */
+export async function sendFlowMessage(params: { pageId: string; recipientId: string; text: string; pageToken: string; buttons: MessageButton[]; flow?: { ruleId: string; nextIndex: number } }): Promise<void> {
+  await sendWithButtons({ pageId: params.pageId, recipient: { id: params.recipientId }, text: params.text, pageToken: params.pageToken, buttons: params.buttons, flow: params.flow });
 }
 
 export type RulePost = { id: string; network: CommentNetwork; text: string; type: string; isVideo: boolean; thumbnail: string | null; permalink: string | null; publishedAt: string };

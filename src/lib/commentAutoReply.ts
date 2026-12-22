@@ -1,11 +1,11 @@
-import { cleanPrivateButtons } from "@/lib/commentButtons";
+import { cleanFirstButtons, cleanFlowSteps, parseFlowPayload } from "@/lib/commentButtons";
 import { cleanPostTargets, ruleCoversPost } from "@/lib/commentPosts";
 import { normalizeText, parseKeywords } from "@/lib/commentKeywords";
 import { Prisma, type CommentAutoReply } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { decryptSecret } from "@/lib/crypto";
 import { friendlyMetaError, MetaApiError } from "@/lib/metaSocial";
-import { adComments, facebookComments, instagramComments, mergeComments, privateReplyToComment, replyToComment, type CommentNetwork } from "@/lib/metaComments";
+import { adComments, facebookComments, instagramComments, mergeComments, privateReplyToComment, replyToComment, sendFlowMessage, type CommentNetwork } from "@/lib/metaComments";
 import { ensureCommentsWebhook } from "@/lib/metaSetup";
 import { isRateLimited, recordRateLimitEvent } from "@/lib/rateLimit";
 
@@ -153,7 +153,15 @@ export async function handleIncomingComment(
   }
   if (rule.privateMessage) {
     try {
-      await privateReplyToComment({ pageId: connection.fbPageId, commentId: comment.commentId, text: fillTemplate(rule.privateMessage, comment.authorName), pageToken, buttons: cleanPrivateButtons(rule.privateButtons) });
+      const hasSteps = cleanFlowSteps(rule.flowSteps).length > 0;
+      await privateReplyToComment({
+        pageId: connection.fbPageId,
+        commentId: comment.commentId,
+        text: fillTemplate(rule.privateMessage, comment.authorName),
+        pageToken,
+        buttons: cleanFirstButtons(rule.privateButtons, hasSteps),
+        flow: hasSteps ? { ruleId: rule.id, nextIndex: 1 } : undefined,
+      });
       sent++;
     } catch (err) {
       console.error("[comment auto-reply] private reply failed", err);
@@ -279,7 +287,7 @@ async function sweepBusiness(c: Connection & { igUserId: string | null; adAccoun
 export async function subscribePageToComments(pageId: string, pageToken: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     const url = new URL(`https://graph.facebook.com/v21.0/${pageId}/subscribed_apps`);
-    url.searchParams.set("subscribed_fields", "feed,messages");
+    url.searchParams.set("subscribed_fields", "feed,messages,messaging_postbacks");
     url.searchParams.set("access_token", pageToken);
     const res = await fetch(url, { method: "POST", cache: "no-store" });
     const json = (await res.json().catch(() => ({}))) as { success?: boolean; error?: { message?: string; code?: number } };
@@ -367,4 +375,67 @@ export async function maybeSweepAllComments(): Promise<void> {
   lastAll = Date.now();
   await ensureCommentsWebhook();
   await sweepCommentAutoReplies({ everyMs: 2 * 60 * 1000 });
+}
+
+// ---- Button taps: the next message of the flow ----
+
+export type WebhookPostback = { where: { fbPageId: string } | { igUserId: string }; network: CommentNetwork; senderId: string; mid: string; payload: string };
+
+/** Taps on a flow button (Messenger "page" and Instagram payloads carry them under `messaging`). */
+export function postbacksInPayload(payload: unknown): WebhookPostback[] {
+  const body = rec(payload);
+  const object = body?.object;
+  if (object !== "page" && object !== "instagram") return [];
+  const out: WebhookPostback[] = [];
+  for (const e of Array.isArray(body?.entry) ? body.entry : []) {
+    const entry = rec(e);
+    const ownerId = str(entry?.id);
+    if (!ownerId) continue;
+    for (const m of Array.isArray(entry?.messaging) ? entry.messaging : []) {
+      const messaging = rec(m);
+      const postback = rec(messaging?.postback);
+      const senderId = str(rec(messaging?.sender)?.id);
+      const data = str(postback?.payload);
+      if (!postback || !senderId || !data || senderId === ownerId || !parseFlowPayload(data)) continue;
+      out.push({
+        where: object === "page" ? { fbPageId: ownerId } : { igUserId: ownerId },
+        network: object === "page" ? "facebook" : "instagram",
+        senderId,
+        mid: str(postback.mid) ?? `${senderId}:${data}:${str(messaging?.timestamp) ?? ""}`,
+        payload: data,
+      });
+    }
+  }
+  return out;
+}
+
+export type FlowOutcome = "sent" | "duplicate" | "ignored" | "failed";
+
+/** The person tapped «siguiente»: sends the next message of the rule's flow (and its buttons). */
+export async function handleFlowPostback(connection: Connection, postback: WebhookPostback): Promise<FlowOutcome> {
+  const parsed = parseFlowPayload(postback.payload);
+  if (!parsed) return "ignored";
+  const rule = await prisma.commentAutoReply.findFirst({ where: { id: parsed.ruleId, businessId: connection.businessId } });
+  const steps = cleanFlowSteps(rule?.flowSteps);
+  const step = steps[parsed.index - 1];
+  if (!rule || !step) return "ignored";
+  // Meta retries deliveries and people double-tap: each tap is answered once.
+  const key = `comment-flow:${connection.businessId}:${postback.mid}`;
+  if (await isRateLimited(key, 1, 6 * 60 * 60 * 1000)) return "duplicate";
+  await recordRateLimitEvent(key);
+  try {
+    const hasMore = parsed.index < steps.length;
+    await sendFlowMessage({
+      pageId: connection.fbPageId,
+      recipientId: postback.senderId,
+      text: fillTemplate(step.text, null),
+      pageToken: decryptSecret(connection.pageAccessToken),
+      buttons: hasMore ? step.buttons : step.buttons.filter((b) => !b.next),
+      flow: hasMore ? { ruleId: rule.id, nextIndex: parsed.index + 1 } : undefined,
+    });
+    return "sent";
+  } catch (err) {
+    console.error("[comment flow] next message failed", err);
+    return "failed";
+  }
 }
