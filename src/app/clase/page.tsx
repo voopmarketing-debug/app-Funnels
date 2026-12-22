@@ -159,7 +159,7 @@ export default function ClasePage() {
           <h2 className="lp-h2 mx-auto max-w-2xl">
             Mientras lo piensas, <span className="lp-lime">alguien escribe y nadie le responde.</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Mira la clase y sal sabiendo qué sistema armar para tu negocio.</p>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Mira la clase y sal con un sistema de ventas listo para vender.</p>
           <div className="mt-9 flex justify-center">
             <ClassCta primary where="clase-cierre" label="Ver clase gratuita" className="w-full sm:w-auto" />
           </div>
