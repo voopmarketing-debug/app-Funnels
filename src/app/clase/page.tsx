@@ -45,7 +45,7 @@ export default function ClasePage() {
         </svg>
         <div className="lp-cover-grid" aria-hidden="true" />
         <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-4 pt-14 text-center sm:pt-20 lg:py-28 lg:text-left">
-          <p className="lp-eyebrow mb-5">Clase gratuita en video</p>
+          <p className="lp-eyebrow mb-5 !text-base sm:!text-xl">Clase gratuita</p>
           <h1 className="lp-h1 mx-auto max-w-5xl lg:mx-0 lg:max-w-[56%]">
             Arma el sistema de ventas de tu negocio <span className="lp-hl">en una sola clase</span>
           </h1>
