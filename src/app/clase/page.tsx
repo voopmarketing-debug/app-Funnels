@@ -6,7 +6,7 @@ import { IconChat, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, Ico
 import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { AUDIENCE_LINE, CLASS_FAQ, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
+import { AUDIENCE_LINE, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 
@@ -134,24 +134,6 @@ export default function ClasePage() {
             );
           })}
         </Spotlight>
-      </section>
-
-      <section id="preguntas" className="relative mx-auto max-w-3xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Preguntas</p>
-        <h2 className="lp-h2 lp-rise mt-3 text-center">Antes de ver la clase</h2>
-        <div className="lp-faq mt-10 space-y-3">
-          {CLASS_FAQ.map((item) => (
-            <details key={item.q} className="group rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 transition">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold text-white">
-                {item.q}
-                <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-white/15 text-lg leading-none text-accent transition group-open:rotate-45">
-                  +
-                </span>
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.a}</p>
-            </details>
-          ))}
-        </div>
       </section>
 
       <section className="relative mx-auto max-w-5xl px-6 pb-24 pt-10">
