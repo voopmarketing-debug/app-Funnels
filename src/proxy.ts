@@ -38,6 +38,8 @@ export async function proxy(request: NextRequest) {
     if (pathname === "/" || pathname === "/oferta") return NextResponse.rewrite(new URL("/oferta", request.url));
     // The test page in video-sales-letter format (funnelslabs.app/vsl).
     if (pathname === "/vsl") return NextResponse.next();
+    // The free class: its sign-up page, the class itself and the two calls they make (sign-up and watch progress).
+    if (pathname === "/clase" || pathname === "/clase/ver" || pathname === "/api/clase/registro" || pathname === "/api/clase/progreso") return NextResponse.next();
     // Files of the page (images, videos, fonts) have an extension.
     if (/\.[a-z0-9]{2,5}$/i.test(pathname)) return NextResponse.next();
     return NextResponse.redirect(`${PLATFORM_ORIGIN}${pathname}${search}`, 308);

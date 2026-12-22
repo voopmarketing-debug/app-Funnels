@@ -1266,6 +1266,25 @@ model CommentFlowJob {
   @@index([businessId])
 }
 
+// Someone who asked for the free class on /clase: name and email from the form, then a WhatsApp chat that
+// carries this code, so the agent can greet them by name and share the class link.
+model ClassLead {
+  id             String    @id @default(cuid())
+  /// Six characters, in the WhatsApp message and in the class link.
+  code           String    @unique
+  name           String
+  email          String
+  /// The WhatsApp chat in the agency's CRM, once they write in.
+  conversationId String?
+  /// Most seconds of the class watched in one visit.
+  watchedSeconds Int       @default(0)
+  /// When they got past the minutes that open the plans.
+  reachedGateAt  DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([email])
+}
+
 model SocialThreadState {
   id             String    @id @default(cuid())
   businessId     String

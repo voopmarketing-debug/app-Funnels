@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { classGreeting, classWhatsAppLink, codeInMessage, isClassCode, newClassCode } from "./classLead";
+
+describe("class lead code", () => {
+  it("makes six characters without confusing ones", () => {
+    for (let i = 0; i < 200; i++) expect(isClassCode(newClassCode())).toBe(true);
+  });
+  it("rejects anything else", () => {
+    expect(isClassCode("abc")).toBe(false);
+    expect(isClassCode("ABCDE0")).toBe(false);
+    expect(isClassCode(null)).toBe(false);
+  });
+});
+
+describe("codeInMessage", () => {
+  it("finds the code in the prefilled WhatsApp message", () => {
+    expect(codeInMessage("Hola, soy María. Quiero ver la clase gratuita. Mi código: K7M2QX")).toBe("K7M2QX");
+  });
+  it("accepts lowercase and no accent", () => {
+    expect(codeInMessage("mi codigo k7m2qx")).toBe("K7M2QX");
+  });
+  it("ignores messages without a valid code", () => {
+    expect(codeInMessage("Hola, ¿cuánto cuesta?")).toBeNull();
+    expect(codeInMessage("Mi código: 0O1I1L")).toBeNull();
+  });
+});
+
+describe("link and greeting", () => {
+  it("builds a wa.me link with the first name and the code", () => {
+    const link = classWhatsAppLink("María Pérez", "K7M2QX");
+    expect(link.startsWith("https://wa.me/")).toBe(true);
+    expect(decodeURIComponent(link)).toContain("soy María.");
+    expect(decodeURIComponent(link)).toContain("K7M2QX");
+  });
+  it("greets by first name and shares the class link", () => {
+    const text = classGreeting("María Pérez", "K7M2QX");
+    expect(text).toContain("María");
+    expect(text).not.toContain("Pérez");
+    expect(text).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
+  });
+});

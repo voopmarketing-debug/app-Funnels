@@ -1,5 +1,6 @@
 import { reportWhatsAppSendFailure } from "@/lib/whatsappAlerts";
 import { prisma } from "@/lib/prisma";
+import { handleClassLeadMessage } from "@/lib/classLead";
 import { sendPushToBusiness } from "@/lib/push";
 import { MAX_CATALOG_PRODUCTS } from "@/lib/inventory";
 import { isSubscriptionActive } from "@/lib/subscription";
@@ -328,6 +329,13 @@ export async function handleIncomingMessage(message: WhatsAppInboundMessage): Pr
 
   // "Pausar mensajes" (or archived): the chat is saved and notified, but no flow and no AI reply goes out.
   if (conversation.messagesPausedAt) return;
+
+  // The free class (landing /clase): the first message carries the person's code, and gets the greeting and the class link.
+  const classLead = await handleClassLeadMessage({ business, conversation, text: messageContent, to: message.from }).catch((err) => {
+    console.error("[clase] greeting failed:", err instanceof Error ? err.message : err);
+    return false;
+  });
+  if (classLead) return;
 
   // Conversation flows (lib/automations): a flow waiting for this answer, or
   // one whose trigger this message matches, answers instead of the AI. Never

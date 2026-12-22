@@ -5,6 +5,12 @@
 export const LANDING_VIDEOS = {
   /** Under the headline: the hook and the promise (about 45 seconds). */
   hero: { src: "/landing/vsl-hero.mp4", poster: "/landing/vsl-hero-poster.jpg" },
+  /** The offer landing, between the title of «Cómo lo hacemos» and its three cards: the AI video agent's video. Empty: that block shows no video. */
+  como: { src: "", poster: "" },
+  /** The registration landing for the free class (/clase): optional video under the headline. Empty: none. */
+  clase: { src: "", poster: "" },
+  /** The class itself (/clase/ver): the video people watch before the plans appear. */
+  claseVer: { src: "", poster: "" },
   /** The test page /vsl: the same video for now; paste the link of its own video here to change it. */
   vsl: { src: "/landing/vsl-hero.mp4", poster: "/landing/vsl-hero-poster.jpg" },
 } as const;

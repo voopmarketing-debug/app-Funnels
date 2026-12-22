@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
+import { IconChat, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
+import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
+import { Spotlight } from "@/components/landing/Spotlight";
+import { VideoSlot } from "@/components/landing/VideoSlot";
+import { AUDIENCE_LINE, CLASS_FAQ, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
+import { LANDING_VIDEOS } from "@/lib/landingVideos";
+import "../oferta/landing.css";
+
+// Landing B: the same offer as /oferta, but the one action is to watch a free class (name + email, then WhatsApp).
+// It is a test page next to /oferta, so it stays out of search engines.
+export const metadata: Metadata = {
+  title: "Funnels Labs · Clase gratuita: arma el sistema de ventas de tu negocio",
+  description: "Una clase corta, dentro de la plataforma, para ver cómo se arma un sistema de ventas con IA que contesta, agenda y hace seguimiento por WhatsApp.",
+  robots: { index: false, follow: false },
+};
+
+const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphone];
+const STEP_ICONS = [IconChat, IconShare, IconSpark];
+const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
+
+export default function ClasePage() {
+  const v = LANDING_VIDEOS.clase;
+  return (
+    <main className="lp">
+      <header className="lp-nav">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-3">
+          <a href="#inicio" className="flex items-center gap-2.5">
+            <FunnelsLogoMark className="h-7 w-7 flex-none" />
+            <span className="whitespace-nowrap text-sm font-extrabold tracking-tight text-white">Funnels Labs</span>
+          </a>
+          <Link href="/login" className="hidden text-sm text-ink-muted transition hover:text-white sm:block">
+            Iniciar sesión
+          </Link>
+        </div>
+      </header>
+
+      <section id="inicio" className="lp-cover">
+        <svg className="lp-cover-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-40 800 C 300 640, 800 960, 1480 700" />
+          <path d="M-40 960 C 380 760, 940 1000, 1480 820" />
+        </svg>
+        <div className="lp-cover-grid" aria-hidden="true" />
+        <div className="relative z-10 mx-auto w-full max-w-6xl px-6 pb-4 pt-14 text-center sm:pt-20 lg:py-28 lg:text-left">
+          <p className="lp-eyebrow mb-5">Clase gratuita en video</p>
+          <h1 className="lp-h1 mx-auto max-w-5xl lg:mx-0 lg:max-w-[56%]">
+            Arma el sistema de ventas de tu negocio <span className="lp-hl">en una sola clase</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg lg:mx-0 lg:max-w-[48%]">
+            Te mostramos, dentro de la plataforma, cómo se contesta, se agenda y se hace seguimiento por WhatsApp sin que tú estés pegado al celular.
+          </p>
+          <div className="mt-9 flex flex-col items-center justify-center gap-4 sm:mt-11 sm:flex-row lg:justify-start">
+            <ClassCta primary where="clase-hero" label="Ver clase gratuita" className="w-full sm:w-auto" />
+          </div>
+        </div>
+        <div className="lp-robot" aria-hidden="true">
+          <div className="lp-robot-move">
+            <Image src="/landing/hero-robot.jpg" alt="" width={1100} height={1370} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
+            <span className="lp-robot-glow" />
+          </div>
+        </div>
+      </section>
+
+      <section className="relative py-14 sm:py-20">
+        <p className="lp-eyebrow text-center">Hecho para</p>
+        <div className="lp-marquee mt-8" aria-label={`Hecho para: ${AUDIENCE_LINE.join(", ")}`}>
+          {[0, 1].map((n) => (
+            <div key={n} className="lp-track" aria-hidden={n === 1}>
+              {AUDIENCE_LINE.map((a) => (
+                <span key={a} className="flex items-center gap-10">
+                  <span className="lp-big">{a}</span>
+                  <IconStar size={26} className="lp-star" />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="lp-marquee lp-marquee-rev mt-4" aria-hidden="true">
+          {[0, 1].map((n) => (
+            <div key={n} className="lp-track">
+              {FEATURES_LINE.map((a) => (
+                <span key={a} className="flex items-center gap-10">
+                  <span className="lp-big lp-outline">{a}</span>
+                  <IconStar size={26} className="lp-star" />
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="clase" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <p className="lp-eyebrow text-center">Lo que vas a ver</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tres cosas que te llevas de la clase</h2>
+        {v.src && (
+          <div className="mx-auto mt-12 max-w-4xl">
+            <VideoSlot src={v.src} poster={v.poster} title="Así es la clase" slot="clase-intro" />
+          </div>
+        )}
+        <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
+          {CLASS_STEPS.map((s, i) => {
+            const Icon = STEP_ICONS[i];
+            return (
+              <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
+                <span className="lp-icon mx-auto">
+                  <Icon />
+                </span>
+                <p className="mt-5 text-xl font-bold tracking-tight text-white">{s.title}</p>
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{s.text}</p>
+              </div>
+            );
+          })}
+        </Spotlight>
+        <div className="mt-12 flex justify-center">
+          <ClassCta primary where="clase-pasos" label="Ver clase gratuita" className="w-full sm:w-auto" />
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
+        <h2 className="lp-h2 lp-rise text-center">Para quién es</h2>
+        <Spotlight className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
+          {SEGMENTS.map((s, i) => {
+            const Icon = SEGMENT_ICONS[i];
+            return (
+              <div key={s.title} className={`lp-card lp-rise flex flex-col items-start gap-5 p-5 max-lg:last:col-span-2 sm:p-6 ${i < 3 ? "lg:col-span-2" : "lg:col-span-3"}`} style={{ "--i": i } as React.CSSProperties}>
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white">
+                  <Icon />
+                </span>
+                <p className="text-xl font-extrabold leading-tight tracking-tight text-white sm:text-2xl">{s.title}</p>
+              </div>
+            );
+          })}
+        </Spotlight>
+      </section>
+
+      <section id="preguntas" className="relative mx-auto max-w-3xl px-6 py-16 sm:py-24">
+        <p className="lp-eyebrow text-center">Preguntas</p>
+        <h2 className="lp-h2 lp-rise mt-3 text-center">Antes de ver la clase</h2>
+        <div className="lp-faq mt-10 space-y-3">
+          {CLASS_FAQ.map((item) => (
+            <details key={item.q} className="group rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4 transition">
+              <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold text-white">
+                {item.q}
+                <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full border border-white/15 text-lg leading-none text-accent transition group-open:rotate-45">
+                  +
+                </span>
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="relative mx-auto max-w-5xl px-6 pb-24 pt-10">
+        <div className="lp-close lp-rise px-6 py-16 text-center sm:py-20">
+          <h2 className="lp-h2 mx-auto max-w-2xl">
+            Mientras lo piensas, <span className="lp-lime">alguien escribe y nadie le responde.</span>
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-base text-ink-muted">Mira la clase y sal sabiendo qué sistema armar para tu negocio.</p>
+          <div className="mt-9 flex justify-center">
+            <ClassCta primary where="clase-cierre" label="Ver clase gratuita" className="w-full sm:w-auto" />
+          </div>
+        </div>
+      </section>
+
+      <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
+      <ClassSignupDialog />
+    </main>
+  );
+}

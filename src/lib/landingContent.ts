@@ -134,3 +134,26 @@ export const FAQ = [
     a: "Tú le dices qué no debe responder, ves todos los chats y pausas la IA en el que quieras para responder tú. No da consejos médicos ni legales: informa, agenda y toma datos.",
   },
 ];
+
+// ---- Landing B: the free class (/clase) ----
+
+export const CLASS_STEPS = [
+  { n: "1", title: "Enséñale a vender como tú", text: "Tus precios, tus horarios, tus preguntas: cómo cargarlos para que conteste como lo haría tu mejor vendedor." },
+  { n: "2", title: "Conéctalo todo", text: "WhatsApp, CRM, agenda y página web en un solo sistema. Lo ves armado dentro de la plataforma." },
+  { n: "3", title: "Déjalo trabajando y mídelo", text: "Que responda, agende y haga seguimiento solo, y tú veas cuántos clientes y citas te trae." },
+];
+
+export const CLASS_FAQ = [
+  {
+    q: "¿La clase tiene costo?",
+    a: "No. Dejas tu nombre y tu correo, te escribimos por WhatsApp y te compartimos el link para verla cuando quieras.",
+  },
+  {
+    q: "¿Necesito saber de tecnología?",
+    a: "No. La clase te muestra paso a paso, dentro de la plataforma, cómo se arma el sistema de ventas de un negocio como el tuyo.",
+  },
+  {
+    q: "¿Y si después quiero que lo armen por mí?",
+    a: "Al terminar la clase ves los planes. Si prefieres no armar nada, hay uno en el que lo dejamos listo y funcionando por ti.",
+  },
+];
