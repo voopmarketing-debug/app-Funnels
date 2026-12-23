@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { decryptSecret } from "@/lib/crypto";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp";
+import { escapeHtml } from "@/lib/htmlEscape";
+import { CLASS_LEARN } from "@/lib/landingContent";
 
 // The free class: /clase (name + email) → a WhatsApp chat with the agency's agent → /clase/ver (the class).
 // The person's code travels in the WhatsApp message, which is how the chat is matched with the form.
@@ -41,13 +43,31 @@ export function codeInMessage(text: string): string | null {
 export function classGreeting(name: string, code: string): string {
   const first = name.trim().split(/\s+/)[0] || "";
   return [
-    `¡Hola${first ? `, ${first}` : ""}! 👋 Soy el asistente de Funnels Labs.`,
+    `¡Perfecto${first ? `, ${first}` : ""}! 🙌 Tu clase gratuita ya está lista.`,
     "",
-    "Aquí tienes tu clase gratuita:",
+    "En ella aprendes a armar el sistema de ventas de tu negocio:",
+    ...CLASS_LEARN.map((item) => `✅ ${item}`),
+    "",
+    "Mira la clase aquí cuando quieras:",
     classWatchUrl(code),
     "",
-    "Te muestro, dentro de la plataforma, cómo armar el sistema de ventas de tu negocio. Cuando la veas, cuéntame qué te pareció y te ayudo con lo que necesites.",
+    "Cuando la veas, cuéntame qué te pareció y te ayudo con lo que necesites.",
   ].join("\n");
+}
+
+/** The email that goes out the moment someone leaves their name and email: what the class covers and the link. */
+export function classWelcomeEmail(name: string, code: string): { subject: string; html: string } {
+  const first = name.trim().split(/\s+/)[0] || "";
+  const url = classWatchUrl(code);
+  const items = CLASS_LEARN.map((item) => `<li style="margin:0 0 8px">${escapeHtml(item)}</li>`).join("");
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111">
+<h2 style="margin:0 0 12px;font-size:22px">¡Perfecto${first ? `, ${escapeHtml(first)}` : ""}! Tu clase gratuita está lista</h2>
+<p style="margin:0 0 16px;font-size:16px;line-height:1.5">En una sola clase aprendes a armar el sistema de ventas de tu negocio:</p>
+<ul style="margin:0 0 20px;padding-left:20px;font-size:16px;line-height:1.5">${items}</ul>
+<p style="margin:0 0 24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#b5ff2b;color:#0a0a0a;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px;font-size:16px">Ver la clase gratuita</a></p>
+<p style="margin:0;font-size:13px;color:#666;line-height:1.5">Si el botón no abre, copia este link: ${escapeHtml(url)}<br>Funnels Labs · Sistemas de ventas con IA</p>
+</div>`;
+  return { subject: `${first ? `${first}, tu` : "Tu"} clase gratuita está lista`, html };
 }
 
 /**

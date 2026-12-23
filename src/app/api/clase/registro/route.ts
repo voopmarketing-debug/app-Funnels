@@ -1,7 +1,9 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientIpFrom, overLimit } from "@/lib/abuseGuard";
-import { classWhatsAppLink, newClassCode } from "@/lib/classLead";
+import { classWelcomeEmail, classWhatsAppLink, newClassCode } from "@/lib/classLead";
+import { sendEmail } from "@/lib/email";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { sendPushToBusiness } from "@/lib/push";
 
@@ -41,6 +43,11 @@ export async function POST(req: Request) {
   }
   if (!lead) return Response.json({ ok: false, error: "No pudimos registrarte. Intenta de nuevo." }, { status: 500 });
 
+  // The moment they leave their data: an email with what the class covers and the link (once per person).
+  if (!existing) {
+    const mail = classWelcomeEmail(lead.name, lead.code);
+    after(() => sendEmail({ to: lead.email, subject: mail.subject, html: mail.html }).catch((err) => console.error("[clase] welcome email failed", err)));
+  }
   if (!existing) {
     const businessId = await agencyBusinessId();
     if (businessId) {

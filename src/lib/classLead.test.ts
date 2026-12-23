@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classGreeting, classWhatsAppLink, codeInMessage, isClassCode, newClassCode } from "./classLead";
+import { classGreeting, classWelcomeEmail, classWhatsAppLink, codeInMessage, isClassCode, newClassCode } from "./classLead";
 
 describe("class lead code", () => {
   it("makes six characters without confusing ones", () => {
@@ -31,6 +31,13 @@ describe("link and greeting", () => {
     expect(link.startsWith("https://wa.me/")).toBe(true);
     expect(decodeURIComponent(link)).toContain("soy María.");
     expect(decodeURIComponent(link)).toContain("K7M2QX");
+  });
+  it("the welcome email names what is learned, links the class and escapes the name", () => {
+    const mail = classWelcomeEmail("María <b>", "K7M2QX");
+    expect(mail.subject).toContain("María");
+    expect(mail.html).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
+    expect(mail.html).toContain("Medir y mejorar tus campañas");
+    expect(mail.html).not.toContain("<b>");
   });
   it("greets by first name and shares the class link", () => {
     const text = classGreeting("María Pérez", "K7M2QX");
