@@ -62,9 +62,9 @@ export default function ClasePage() {
           <h1 className="cz-h1">
             Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
           </h1>
-          <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
+          <p className="cz-sub">En una clase gratis te muestro, dentro de la plataforma y paso a paso, cómo armar el sistema que contesta a tus clientes, agenda y les hace seguimiento <strong>aunque tú no estés</strong>. Sales sabiendo qué montar en tu negocio.</p>
           <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-          <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
+          <p className="cz-note">Gratis · solo tu nombre y tu correo · sin tarjeta</p>
         </div>
       </section>
 
