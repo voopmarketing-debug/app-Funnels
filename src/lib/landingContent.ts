@@ -179,7 +179,7 @@ export const CLASS_BONUS_GUIDE_URL = "https://funnelslabs.app/bonos/guia-skills-
 export const CLASS_BONUS_PROMPT_URL = "https://funnelslabs.app/bonos/prompt-maestro-web.txt";
 
 export const CLASS_BONUSES = [
-  { title: "Guía de 10 skills para tu negocio", text: "Listas para pegar en Claude y mejorar tus ventas, tu servicio al cliente y tus anuncios." },
+  { title: "Guía de 12 skills para tu negocio", text: "Listas para pegar en Claude: contenido, videos, anuncios, ventas, servicio al cliente, precios y más." },
   { title: "Prompt maestro para tu página web", text: "Elige tu nicho y Claude crea una página realista, con animaciones y lista para vender." },
 ];
 
