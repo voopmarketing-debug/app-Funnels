@@ -678,3 +678,182 @@ select.fl-select-key:not([multiple]):not([size]) {
 select.fl-select-key:focus-visible {
   border-color: var(--accent);
 }
+
+
+/* ───────── Picture on the left of the sign-in / sign-up card (AuthArt) ─────────
+   Always dark and lime, whatever the theme: the copy over it takes the dark palette too. */
+.fl-auth-aside {
+  background: #050605;
+  --ink: #f5f5f0;
+  --ink-muted: rgba(245, 245, 240, 0.72);
+  --ink-faint: rgba(245, 245, 240, 0.5);
+  --accent: #b5ff2b;
+  --accent-ink: #0a0a0a;
+  --border: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+
+.fl-auth-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Dark veil at the bottom so the copy stays readable over the picture */
+.fl-auth-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #050605 0%, rgba(5, 6, 5, 0.92) 30%, transparent 62%);
+}
+
+.fl-auth-grid {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(181, 255, 43, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.07) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: radial-gradient(70% 55% at 50% 32%, #000, transparent 100%);
+  mask-image: radial-gradient(70% 55% at 50% 32%, #000, transparent 100%);
+}
+
+.fl-auth-glow {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  height: 360px;
+  width: 360px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(181, 255, 43, 0.35), rgba(181, 255, 43, 0.08) 45%, transparent 70%);
+  filter: blur(18px);
+}
+
+.fl-auth-sparks {
+  position: absolute;
+  inset: 0;
+}
+
+.fl-auth-sparks::before {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 14%;
+  height: 2px;
+  width: 2px;
+  border-radius: 50%;
+  background: #b5ff2b;
+  box-shadow: 40px 90px 0 0 rgba(181, 255, 43, 0.8), 150px 20px 0 0 rgba(255, 255, 255, 0.6), 280px 60px 0 0 rgba(181, 255, 43, 0.7), 330px 150px 0 0 rgba(255, 255, 255, 0.5), 20px 200px 0 0 rgba(255, 255, 255, 0.45), 300px 240px 0 0 rgba(181, 255, 43, 0.6), 90px 260px 0 0 rgba(181, 255, 43, 0.5);
+}
+
+.fl-auth-orb-wrap {
+  position: absolute; /* the chips below are placed on the sphere, so they never wander over the copy */
+  left: 50%;
+  top: 2%;
+  width: min(86%, 400px);
+  transform: translateX(-50%);
+}
+
+.fl-auth-orb {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 36px rgba(181, 255, 43, 0.35));
+}
+
+.fl-auth-chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(181, 255, 43, 0.35);
+  border-radius: 999px;
+  background: rgba(8, 12, 6, 0.72);
+  padding: 0.3rem 0.7rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+  color: #e9ffb8;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.fl-auth-chip i {
+  height: 0.4rem;
+  width: 0.4rem;
+  border-radius: 50%;
+  background: #b5ff2b;
+  box-shadow: 0 0 8px #b5ff2b;
+}
+
+.fl-auth-chip-a {
+  top: 8%;
+  right: 0;
+}
+
+.fl-auth-chip-b {
+  top: 58%;
+  left: 0;
+}
+
+.fl-auth-chip-c {
+  top: 74%;
+  right: 2%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fl-auth-orb {
+    animation: fl-auth-float 8s ease-in-out infinite;
+  }
+
+  .fl-auth-ring {
+    transform-origin: 200px 190px;
+    animation: fl-auth-spin 38s linear infinite;
+  }
+
+  .fl-auth-ring-b {
+    animation-duration: 54s;
+    animation-direction: reverse;
+  }
+
+  .fl-auth-glow {
+    animation: fl-auth-pulse 6s ease-in-out infinite;
+  }
+
+  .fl-auth-chip-a {
+    animation: fl-auth-float 6s ease-in-out infinite;
+  }
+
+  .fl-auth-chip-b {
+    animation: fl-auth-float 7s ease-in-out -2s infinite;
+  }
+
+  .fl-auth-chip-c {
+    animation: fl-auth-float 8s ease-in-out -4s infinite;
+  }
+
+  @keyframes fl-auth-float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+
+  @keyframes fl-auth-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes fl-auth-pulse {
+    0%,
+    100% {
+      opacity: 0.75;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}

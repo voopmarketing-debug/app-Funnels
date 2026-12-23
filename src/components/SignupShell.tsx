@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
+import { AuthArt, AuthArtLogo } from "@/components/AuthArt";
 
 // Shared frame for the sign-up flow (crear cuenta → activar prueba) and the
 // login. On desktop it's two columns: the "why" (aside) next to the form, so
@@ -21,12 +22,12 @@ export function SignupShell({
       <div className="fl-ambient-bg" />
       <div className="fl-grid-bg pointer-events-none absolute inset-0" />
       <div className="fl-card-hero relative w-full max-w-md overflow-hidden p-0 lg:grid lg:max-w-5xl lg:grid-cols-[1.05fr_1fr]">
-        <aside className="relative hidden flex-col gap-8 border-r border-border bg-accent/[0.06] p-10 lg:flex">
-          <div className="flex items-center gap-3">
-            <FunnelsLogoMark className="h-8 w-8 flex-none" />
-            <span className="font-bold tracking-tight text-ink">Funnels Labs</span>
+        <aside className="fl-auth-aside relative hidden min-h-[640px] flex-col overflow-hidden border-r border-border p-8 lg:flex">
+          <AuthArt />
+          <div className="relative z-10">
+            <AuthArtLogo />
           </div>
-          <div className="flex flex-1 flex-col justify-center gap-6">{aside}</div>
+          <div className="fl-auth-copy relative z-10 mt-auto flex flex-col gap-5 pt-[300px]">{aside}</div>
         </aside>
 
         <section className="space-y-6 p-6 sm:p-8 lg:p-10">
