@@ -24,6 +24,13 @@ const NAV = [
   { href: "#bonos", label: "Bonos" },
 ];
 
+// Lo que se resuelve con la plataforma: el problema y, al lado, lo que lo arregla.
+const FIXES = [
+  ["Clientes que escriben y nadie contesta", "Un agente de IA que responde al instante"],
+  ["Interesados que se enfrían sin seguimiento", "CRM y automatizaciones que los retoman por ti"],
+  ["Pauta sin saber qué funciona", "Métricas claras para decidir y escalar"],
+] as const;
+
 export default function ClasePage() {
   return (
     <main className="lp cz">
@@ -93,15 +100,18 @@ export default function ClasePage() {
           </div>
           <div className="cz-teach-copy">
             <p className="cz-eyebrow">Quién te va a enseñar</p>
-            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta, y te ayuda a escalar</h2>
-            <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. En Weibook y Bodytech vi lo mismo una y otra vez: negocios que <strong>pagan por atraer clientes y los pierden porque nadie contesta a tiempo</strong>. Hoy lo resuelvo con IA: WhatsApp API, automatización, Meta Ads y Google Ads trabajando juntos, para que vendas sin armar un equipo gigante.</p>
-            <ul className="cz-creds">
-              {FOUNDER.credentials.map((c) => (
-                <li key={c}>
-                  <span>
-                    <IconCheck size={14} />
+            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
+            <p className="cz-lead">
+              Soy {FOUNDER.name}, {FOUNDER.role}. Tus clientes escriben y <strong>nadie contesta a tiempo</strong>. Con nuestra plataforma eso se acaba: tu agente de IA responde, agenda y hace seguimiento por ti, las 24 horas.
+            </p>
+            <ul className="cz-fix">
+              {FIXES.map(([pain, fix]) => (
+                <li key={pain}>
+                  <span className="cz-fix-pain">{pain}</span>
+                  <span className="cz-fix-sol">
+                    <IconCheck size={15} />
+                    {fix}
                   </span>
-                  {c}
                 </li>
               ))}
             </ul>

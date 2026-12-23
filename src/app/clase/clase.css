@@ -1051,3 +1051,50 @@
   font-weight: 600;
   color: #fff;
 }
+
+/* Problema → solución, corto y al punto */
+.cz-fix {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1.8rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.cz-fix li {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid var(--cz-line);
+  border-left: 3px solid var(--cz-lime);
+  border-radius: 0.9rem;
+  background: linear-gradient(90deg, rgba(181, 255, 43, 0.07), transparent 70%), var(--cz-card);
+  padding: 0.9rem 1.1rem;
+}
+
+.cz-fix-pain {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+}
+
+.cz-fix-sol {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+}
+
+.cz-fix-sol svg {
+  flex: none;
+  margin-top: 0.18rem;
+  color: var(--cz-lime);
+}
+
+.cz-teach-copy .cz-lead {
+  max-width: 34rem;
+}
