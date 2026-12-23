@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { IconCheck } from "@/components/landing/Icons";
+import { IconCheck, IconGlobe, IconSpark } from "@/components/landing/Icons";
 import { ClassCta, ClassInlineForm, ClassSignupDialog } from "@/components/landing/ClassSignup";
-import { VideoSlot } from "@/components/landing/VideoSlot";
 import { CLASS_BONUSES, CLASS_LEARN_DETAIL, FOUNDER } from "@/lib/landingContent";
 import { LEARN_VISUALS, REGISTER_STEPS } from "@/lib/claseContent";
-import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 import "./clase.css";
 
@@ -26,7 +24,6 @@ const NAV = [
 ];
 
 export default function ClasePage() {
-  const v = LANDING_VIDEOS.clase;
   return (
     <main className="lp cz">
       <header className="cz-nav">
@@ -123,24 +120,34 @@ export default function ClasePage() {
         </div>
       </section>
 
-      {/* 4 · Adelanto y bonos */}
-      <section id="bonos" className="cz-sec">
+      {/* 4 · Bonos */}
+      <section id="bonos" className="cz-sec cz-sec-bonus">
         <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Adelanto y bonos</p>
-          <h2 className="cz-h2">Mira un adelanto y llévate dos bonos</h2>
-          {v.src && (
-            <div className="cz-video">
-              <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
-            </div>
-          )}
+          <p className="cz-eyebrow">Bonos incluidos</p>
+          <h2 className="cz-h2">
+            Regístrate y llévate <span className="cz-hl">dos bonos gratis</span>
+          </h2>
+          <p className="cz-lead">Además de la clase, te llegan al correo y por WhatsApp apenas te registras.</p>
           <div className="cz-bonus">
-            {CLASS_BONUSES.map((b, i) => (
-              <div key={b.title}>
-                <span>Bono {i + 1}</span>
-                <h3>{b.title}</h3>
-                <p>{b.text}</p>
-              </div>
-            ))}
+            {CLASS_BONUSES.map((b, i) => {
+              const Icon = i === 0 ? IconSpark : IconGlobe;
+              return (
+                <article key={b.title} className={`cz-bonus-card cz-bonus-${i === 0 ? "a" : "b"}`}>
+                  <span className="cz-bonus-chip">Bono {i + 1}</span>
+                  <span className="cz-bonus-icon" aria-hidden="true">
+                    <Icon size={30} />
+                  </span>
+                  <h3>{b.title}</h3>
+                  <p>{b.text}</p>
+                  <span className="cz-bonus-free">
+                    <IconCheck size={14} /> Incluido con tu registro
+                  </span>
+                </article>
+              );
+            })}
+          </div>
+          <div className="cz-bonus-cta">
+            <ClassCta primary where="clase-bonos" label="Registrarme a la clase ahora" />
           </div>
         </div>
       </section>
