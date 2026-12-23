@@ -160,7 +160,7 @@ export const CLASS_LEARN = [
 export const FOUNDER = {
   name: "Juan",
   role: "CEO de Funnels Labs",
-  photo: "",
+  photo: "/landing/juan.jpg",
   credentials: [
     "Growth marketing en Weibook y Bodytech",
     "Más de 100 millones manejados en presupuesto de pauta",
@@ -174,10 +174,11 @@ export const FOUNDER = {
   ],
 };
 
-/** The bonuses that come with signing up for the class: one Google Doc with both (open to anyone with the link). */
-export const CLASS_BONUS_URL = "https://docs.google.com/document/d/1r8UuGxtNn5VaOAtb3seDv7d0No6Sp_urc7HFjijiInM/edit?usp=sharing";
+/** The two bonus files that come with signing up for the class (served from public/bonos; regenerate with scripts/bonos/guia.cjs). */
+export const CLASS_BONUS_GUIDE_URL = "https://funnelslabs.app/bonos/guia-skills-funnels-labs.pdf";
+export const CLASS_BONUS_PROMPT_URL = "https://funnelslabs.app/bonos/prompt-maestro-web.txt";
 
 export const CLASS_BONUSES = [
-  { title: "Guía de skills para tu negocio", text: "Skills listos para usar y mejorar tus ventas, tu servicio al cliente y más." },
-  { title: "El prompt correcto para tu página web", text: "Para crear tu sitio con Claude sin dar vueltas." },
+  { title: "Guía de 10 skills para tu negocio", text: "Listas para pegar en Claude y mejorar tus ventas, tu servicio al cliente y tus anuncios." },
+  { title: "Prompt maestro para tu página web", text: "Elige tu nicho y Claude crea una página realista, con animaciones y lista para vender." },
 ];

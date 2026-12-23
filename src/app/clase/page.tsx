@@ -131,7 +131,7 @@ export default function ClasePage() {
         <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">{FOUNDER.name}, {FOUNDER.role}</h2>
         <div className="lp-panel mt-12 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
           <div className="flex flex-col gap-6">
-            {FOUNDER.photo && <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, ${FOUNDER.role}`} width={640} height={640} unoptimized className="h-auto w-full rounded-2xl object-cover" />}
+            {FOUNDER.photo && <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, ${FOUNDER.role}`} width={864} height={1152} unoptimized loading="lazy" className="mx-auto h-auto w-full max-w-sm rounded-2xl" />}
             <ul className="space-y-3">
               {FOUNDER.credentials.map((c) => (
                 <li key={c} className="flex items-start gap-3 text-base font-semibold leading-snug text-white">

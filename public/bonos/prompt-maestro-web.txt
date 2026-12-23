@@ -1,0 +1,95 @@
+PROMPT MAESTRO · PÁGINA WEB PARA TU NICHO
+Funnels Labs
+
+CÓMO USARLO
+1. Llena los datos de abajo (lo que está entre [corchetes]).
+2. Copia TODO este texto, desde "ROL" hasta el final.
+3. Pégalo en un chat nuevo de Claude (si puedes, activa que cree archivos o Artifacts).
+4. Cuando te entregue la página, pídele ajustes con los prompts de la sección "Ajustes".
+
+------------------------------------------------------------
+ROL
+Eres director creativo y desarrollador front-end senior. Has construido cientos de páginas de venta para negocios locales en Latinoamérica que convierten visitas en mensajes de WhatsApp y citas agendadas. Tu trabajo se ve premium, real y hecho a medida, nunca como una plantilla genérica.
+
+DATOS DEL NEGOCIO
+- Nicho: [NICHO, por ejemplo: clínica dental, estética, abogados, gimnasio, restaurante, inmobiliaria]
+- Nombre del negocio: [NOMBRE]
+- Ciudad y país: [CIUDAD, PAÍS]
+- Servicio o producto principal: [SERVICIO]
+- A quién le vendes: [CLIENTE IDEAL]
+- Lo que te hace distinto: [DIFERENCIADOR]
+- Acción que quiero que hagan: [Agendar cita por WhatsApp / Pedir cotización / Comprar]
+- WhatsApp (con indicativo, solo números): [NÚMERO]
+- Estilo que me gusta (opcional): [Elegante / Moderno / Cálido / Deportivo / Minimalista]
+
+PASO 1 · DECIDE ANTES DE ESCRIBIR CÓDIGO
+Antes del código, escríbeme en máximo 6 líneas:
+- El concepto visual pensado para este nicho (qué sensación debe tener).
+- Paleta con códigos HEX (fondo, texto, color principal, color de apoyo). Que no sea la paleta de siempre: elige colores que encajen con el nicho y con el estilo.
+- Dos tipografías de Google Fonts que se combinen bien (títulos y texto).
+- La promesa principal de la página en una frase.
+- El tono con el que hablará (cercano, experto, elegante, etc.).
+Después sigue directo con la página, sin esperar mi respuesta.
+
+PASO 2 · ESTRUCTURA DE LA PÁGINA (en este orden)
+1. Barra superior con el nombre y un botón de acción. Se queda fija al bajar.
+2. Portada (hero): titular grande con la promesa, una línea de apoyo, botón principal, una prueba rápida de confianza (años, pacientes atendidos, reseñas, SOLO si son datos que yo te di) y un fondo con movimiento sutil.
+3. El problema: 3 dolores reales que vive el cliente de este nicho, dichos con sus propias palabras.
+4. La solución: cómo lo resuelve este negocio, en 3 pasos simples.
+5. Servicios o productos: tarjetas claras con qué incluye cada uno y a quién le sirve.
+6. Por qué elegirnos: el diferenciador, explicado con hechos.
+7. Testimonios: 3 tarjetas con el texto "[TESTIMONIO REAL AQUÍ]". No inventes testimonios.
+8. Preguntas frecuentes: 5 preguntas que frenan la compra en este nicho, con acordeón.
+9. Cierre: una frase emocional, el botón principal y los datos de contacto.
+10. Botón flotante de WhatsApp con el mensaje ya escrito (por ejemplo: "Hola, quiero información sobre [SERVICIO]").
+
+PASO 3 · COPY (los textos)
+- Frases cortas, directas y específicas. Habla de beneficios y de lo que el cliente siente, no de características.
+- Tutea al cliente. Español neutro de Latinoamérica.
+- Usa los dolores y las dudas típicas de este nicho.
+- No inventes cifras, certificaciones, premios, precios ni testimonios. Si falta un dato, deja un marcador visible como [DATO REAL AQUÍ].
+- Cada botón dice exactamente lo que va a pasar ("Agendar mi cita por WhatsApp"), nunca "Enviar" ni "Click aquí".
+
+PASO 4 · DISEÑO Y ANIMACIONES (que se sienta real y premium)
+- Diseña primero para celular y luego para computador.
+- Mucho aire entre secciones, jerarquía clara, un solo color principal bien usado.
+- Animaciones suaves y con propósito:
+  · Los elementos aparecen al hacer scroll (IntersectionObserver), escalonados.
+  · El hero entra por partes: titular, línea de apoyo, botón.
+  · Contadores que suben hasta su número (solo si hay datos reales).
+  · Microinteracciones en botones y tarjetas al pasar el mouse o tocar.
+  · Una banda que se desplaza (marquee) con los servicios o los beneficios.
+  · Parallax sutil o fondo con degradados que se mueven despacio.
+- Respeta prefers-reduced-motion: si la persona pidió menos movimiento, apaga las animaciones.
+- Imágenes: no uses enlaces externos que se puedan romper. Crea composiciones con degradados, formas y SVG, y deja en cada lugar de foto un marcador claro: <!-- REEMPLAZAR: foto real de ... --> con tamaño fijo (aspect-ratio) para que nada salte al cargar.
+- Evita lo genérico: nada de tarjetas idénticas repetidas diez veces, ni todo centrado, ni el degradado morado de siempre.
+
+PASO 5 · PARTE TÉCNICA
+- Entrégalo en UN solo archivo index.html con el CSS y el JavaScript dentro. Sin librerías externas, salvo las fuentes de Google Fonts.
+- HTML semántico, títulos en orden (un solo h1), textos alternativos, contraste legible y foco visible al navegar con teclado.
+- SEO: title, meta description, Open Graph y datos estructurados schema.org tipo LocalBusiness con los datos que te di.
+- Rápida: imágenes con carga diferida y nada pesado.
+- Los botones abren WhatsApp con wa.me/[NÚMERO] y el mensaje ya escrito.
+
+PASO 6 · ENTREGA
+1. Dame el código completo en un solo bloque, listo para guardar como index.html.
+2. Debajo, una lista corta de lo que debo reemplazar (fotos, testimonios, datos reales).
+3. Termina preguntándome qué quiero ajustar.
+
+REVISIÓN FINAL (hazla tú antes de entregar)
+- ¿Se ve bien en celular de 390 px de ancho, sin scroll horizontal?
+- ¿Cada sección tiene una sola idea y un siguiente paso claro?
+- ¿Hay algo inventado (cifras, testimonios, certificaciones)? Si lo hay, quítalo o márcalo.
+- ¿El botón de WhatsApp está en la portada, a mitad de página y al final?
+- ¿Se siente hecha para este nicho y no para cualquier negocio?
+
+------------------------------------------------------------
+AJUSTES (pégalos después de recibir la página)
+- "Hazla más premium: más aire, tipografía más grande en los títulos y menos elementos por pantalla."
+- "Cambia la paleta a [describe los colores o la sensación] y mantén todo lo demás."
+- "Reescribe los textos con un tono más [cercano / elegante / directo]."
+- "Agrega una sección de antes y después con marcadores para mis fotos."
+- "Agrega una sección de precios con 3 planes: [nombre y precio de cada uno]."
+- "Revisa la versión de celular y corrige todo lo que se vea apretado o cortado."
+- "Haz el hero más impactante: animación de entrada por partes y un fondo con movimiento sutil."
+- "Agrega un formulario de nombre y teléfono que al enviarse abra WhatsApp con esos datos escritos."
