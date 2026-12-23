@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import { IconCheck } from "@/components/landing/Icons";
 import { ClassCta, ClassInlineForm, ClassSignupDialog } from "@/components/landing/ClassSignup";
+import { ScrollStage } from "@/components/landing/clase/ScrollStage";
 import { VideoSlot } from "@/components/landing/VideoSlot";
 import { CLASS_BONUSES, CLASS_LEARN_DETAIL, FOUNDER } from "@/lib/landingContent";
 import { LEARN_VISUALS, REGISTER_STEPS } from "@/lib/claseContent";
@@ -25,8 +26,130 @@ const NAV = [
   { href: "#bonos", label: "Bonos" },
 ];
 
+const STEP_IDS = ["inicio", "juan", "aprender", "bonos", "registro"];
+const STEP_LABELS = ["Portada", "Quién enseña", "Qué aprenderás", "Adelanto y bonos", "Registro"];
+
 export default function ClasePage() {
   const v = LANDING_VIDEOS.clase;
+
+  const backdrop = (
+    <>
+      <div className="cz-glow" />
+      <div className="cz-stars" />
+      <div className="cz-floor" />
+      <div className="cz-juan">
+        <Image src={FOUNDER.photo} alt="" width={864} height={1152} priority unoptimized sizes="(min-width:900px) 480px, 88vw" />
+      </div>
+    </>
+  );
+
+  const steps: React.ReactNode[] = [
+    /* 1 · Portada */
+    <div key="inicio" className="cz-step-in cz-step-hero">
+      <span className="cz-badge" aria-hidden="true">
+        <FunnelsLogoMark className="h-7 w-7" />
+      </span>
+      <p className="cz-eyebrow">Clase gratuita</p>
+      <h1 className="cz-h1">
+        Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
+      </h1>
+      <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
+      <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
+      <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
+    </div>,
+
+    /* 2 · Quién enseña */
+    <div key="juan" className="cz-step-in cz-center">
+      <p className="cz-eyebrow">Quién te va a enseñar</p>
+      <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
+      <p className="cz-lead">
+        Soy {FOUNDER.name}, {FOUNDER.role}. Hoy le meto inteligencia artificial a todos esos procesos para que tu negocio venda sin armar un equipo gigante.
+      </p>
+      <ul className="cz-creds">
+        {FOUNDER.credentials.map((c) => (
+          <li key={c}>
+            <span>
+              <IconCheck size={14} />
+            </span>
+            {c}
+          </li>
+        ))}
+      </ul>
+    </div>,
+
+    /* 3 · Lo que aprenderás */
+    <div key="aprender" className="cz-step-in cz-center">
+      <p className="cz-eyebrow">Lo que aprenderás</p>
+      <h2 className="cz-h2">Un sistema de ventas completo, paso a paso</h2>
+      <p className="cz-lead">La plataforma real, funcionando con un negocio de ejemplo.</p>
+      <div className="cz-grid">
+        {CLASS_LEARN_DETAIL.map((item, i) => {
+          const shot = LEARN_VISUALS[i];
+          return (
+            <article key={item.title} className="cz-card">
+              <div className="cz-card-vis" aria-hidden="true">
+                {shot ? (
+                  <Image src={shot} alt="" width={2150} height={1450} unoptimized sizes="(min-width:900px) 360px, 90vw" />
+                ) : (
+                  <svg viewBox="0 0 320 180" className="cz-chart" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="cz-fill" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0" stopColor="#b5ff2b" stopOpacity="0.35" />
+                        <stop offset="1" stopColor="#b5ff2b" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30 L320 180 L0 180 Z" fill="url(#cz-fill)" />
+                    <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30" fill="none" stroke="#b5ff2b" strokeWidth="2.5" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.text}</p>
+            </article>
+          );
+        })}
+      </div>
+    </div>,
+
+    /* 4 · Adelanto y bonos */
+    <div key="bonos" className="cz-step-in cz-center">
+      <p className="cz-eyebrow">Adelanto y bonos</p>
+      <h2 className="cz-h2">Mira un adelanto y llévate dos bonos</h2>
+      {v.src && (
+        <div className="cz-video">
+          <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
+        </div>
+      )}
+      <div className="cz-bonus">
+        {CLASS_BONUSES.map((b, i) => (
+          <div key={b.title}>
+            <span>Bono {i + 1}</span>
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>,
+
+    /* 5 · Registro */
+    <div key="registro" className="cz-step-in cz-center">
+      <p className="cz-eyebrow">Tu lugar en la clase</p>
+      <h2 className="cz-h2">Regístrate y recibe tu clase en minutos</h2>
+      <ol className="cz-steps">
+        {REGISTER_STEPS.map((s, i) => (
+          <li key={s.title}>
+            <span>{String(i + 1).padStart(2, "0")}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="cz-form-wrap">
+        <ClassInlineForm where="clase-registro" />
+      </div>
+    </div>,
+  ];
+
   return (
     <main className="lp cz">
       <header className="cz-nav">
@@ -46,124 +169,7 @@ export default function ClasePage() {
         </div>
       </header>
 
-      {/* 1 · Portada */}
-      <section id="inicio" className="cz-hero">
-        <div className="cz-stars" aria-hidden="true" />
-        <div className="cz-floor" aria-hidden="true" />
-        <div className="cz-wrap cz-hero-copy">
-          <span className="cz-badge" aria-hidden="true">
-            <FunnelsLogoMark className="h-8 w-8" />
-          </span>
-          <p className="cz-eyebrow">Clase gratuita</p>
-          <h1 className="cz-h1">
-            Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
-          </h1>
-          <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
-          <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-          <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
-        </div>
-        <div className="cz-juan" aria-hidden="true">
-          <Image src={FOUNDER.photo} alt="" width={864} height={1152} priority unoptimized sizes="(min-width:900px) 460px, 86vw" />
-        </div>
-      </section>
-
-      {/* 2 · Quién enseña */}
-      <section id="juan" className="cz-sec">
-        <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Quién te va a enseñar</p>
-          <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
-          <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. Hoy le meto inteligencia artificial a todos esos procesos para que tu negocio venda sin armar un equipo gigante.</p>
-          <ul className="cz-creds">
-            {FOUNDER.credentials.map((c) => (
-              <li key={c}>
-                <span>
-                  <IconCheck size={14} />
-                </span>
-                {c}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 3 · Lo que aprenderás */}
-      <section id="aprender" className="cz-sec cz-sec-alt">
-        <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Lo que aprenderás</p>
-          <h2 className="cz-h2">Un sistema de ventas completo, paso a paso</h2>
-          <p className="cz-lead">Todo lo que ves en la clase es la plataforma real, funcionando con un negocio de ejemplo.</p>
-          <div className="cz-grid">
-            {CLASS_LEARN_DETAIL.map((item, i) => {
-              const shot = LEARN_VISUALS[i];
-              return (
-                <article key={item.title} className="cz-card">
-                  <div className="cz-card-vis" aria-hidden="true">
-                    {shot ? (
-                      <Image src={shot} alt="" width={2150} height={1450} unoptimized sizes="(min-width:900px) 360px, 90vw" />
-                    ) : (
-                      <svg viewBox="0 0 320 180" className="cz-chart">
-                        <defs>
-                          <linearGradient id="cz-fill" x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0" stopColor="#b5ff2b" stopOpacity="0.35" />
-                            <stop offset="1" stopColor="#b5ff2b" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30 L320 180 L0 180 Z" fill="url(#cz-fill)" />
-                        <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30" fill="none" stroke="#b5ff2b" strokeWidth="2.5" strokeLinejoin="round" />
-                        <circle cx="320" cy="30" r="4" fill="#b5ff2b" />
-                      </svg>
-                    )}
-                  </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 4 · Adelanto y bonos */}
-      <section id="bonos" className="cz-sec">
-        <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Adelanto y bonos</p>
-          <h2 className="cz-h2">Mira un adelanto y llévate dos bonos</h2>
-          {v.src && (
-            <div className="cz-video">
-              <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
-            </div>
-          )}
-          <div className="cz-bonus">
-            {CLASS_BONUSES.map((b, i) => (
-              <div key={b.title}>
-                <span>Bono {i + 1}</span>
-                <h3>{b.title}</h3>
-                <p>{b.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5 · Registro */}
-      <section id="registro" className="cz-sec cz-sec-alt cz-last">
-        <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Tu lugar en la clase</p>
-          <h2 className="cz-h2">Regístrate y recibe tu clase en minutos</h2>
-          <ol className="cz-steps">
-            {REGISTER_STEPS.map((s, i) => (
-              <li key={s.title}>
-                <span>{String(i + 1).padStart(2, "0")}</span>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="cz-form-wrap">
-            <ClassInlineForm where="clase-registro" />
-          </div>
-        </div>
-      </section>
+      <ScrollStage backdrop={backdrop} steps={steps} ids={STEP_IDS} labels={STEP_LABELS} />
 
       <footer className="cz-footer">
         <div className="cz-wrap cz-footer-in">

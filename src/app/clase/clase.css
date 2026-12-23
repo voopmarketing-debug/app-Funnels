@@ -35,9 +35,10 @@
 
 /* ───────── Barra superior ───────── */
 .cz-nav {
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   top: 0;
-  z-index: 50;
+  z-index: 60;
   border-bottom: 1px solid var(--cz-line);
   background: rgba(5, 6, 5, 0.82);
   backdrop-filter: blur(14px);
@@ -146,79 +147,218 @@
   box-decoration-break: clone;
 }
 
-/* ───────── Secciones ───────── */
-.cz-sec {
-  padding-block: clamp(3.75rem, 8vw, 6.5rem);
+/* ───────── La escena fija ─────────
+   El fondo no se mueve: con cada scroll cambia solo el bloque de adelante. */
+html:has(.cz) {
+  scroll-behavior: smooth;
+}
+
+@property --ga {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.2;
+}
+
+@property --gy {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 100%;
+}
+
+.cz-stage {
+  position: relative;
+  height: calc((var(--n) + 0.35) * 100vh);
+  height: calc((var(--n) + 0.35) * 100svh);
+  --ga: 0.22;
+  --gy: 100%;
+  --floor: 0.55;
+  --juan-y: 0%;
+  --juan-o: 1;
+  transition: --ga 0.9s ease, --gy 0.9s ease;
+}
+
+.cz-stage[data-step="1"] {
+  --ga: 0.12;
+  --gy: 20%;
+  --floor: 0.22;
+  --juan-y: 40%;
+  --juan-o: 0;
+}
+
+.cz-stage[data-step="2"] {
+  --ga: 0.09;
+  --gy: 55%;
+  --floor: 0.18;
+  --juan-y: 40%;
+  --juan-o: 0;
+}
+
+.cz-stage[data-step="3"] {
+  --ga: 0.16;
+  --gy: 45%;
+  --floor: 0.3;
+  --juan-y: 40%;
+  --juan-o: 0;
+}
+
+.cz-stage[data-step="4"] {
+  --ga: 0.26;
+  --gy: 100%;
+  --floor: 0.6;
+  --juan-y: 40%;
+  --juan-o: 0;
+}
+
+.cz-anchor {
+  position: absolute;
+  left: 0;
+  height: 1px;
+  width: 1px;
+}
+
+.cz-pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
   background: var(--cz-bg);
 }
 
-.cz-sec-alt {
-  background: var(--cz-bg-alt);
-  border-block: 1px solid var(--cz-line);
+.cz-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-/* ───────── 1 · Portada ───────── */
-.cz-hero {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow: hidden;
+.cz-glow {
+  position: absolute;
+  inset: 0;
   background:
-    radial-gradient(60% 50% at 50% 100%, rgba(181, 255, 43, 0.2), transparent 70%),
-    radial-gradient(45% 35% at 50% 0%, rgba(181, 255, 43, 0.07), transparent 70%),
-    var(--cz-bg);
+    radial-gradient(60% 55% at 50% var(--gy), rgba(181, 255, 43, var(--ga)), transparent 70%),
+    radial-gradient(45% 35% at 50% 0%, rgba(181, 255, 43, 0.07), transparent 70%);
 }
 
-.cz-hero-copy {
-  position: relative;
-  z-index: 3;
+.cz-step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5rem 1.25rem 1.5rem;
+  transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.6s ease;
+}
+
+.cz-step[data-state="before"] {
+  opacity: 0;
+  transform: translateY(-48px) scale(0.98);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.cz-step[data-state="after"] {
+  opacity: 0;
+  transform: translateY(48px) scale(0.98);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.cz-step-in {
+  width: 100%;
+  max-width: 70rem;
+}
+
+/* Cada pieza del bloque entra una tras otra, como en el referente */
+.cz-step-in > * {
+  transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.cz-step[data-state="active"] .cz-step-in > * {
+  opacity: 1;
+  transform: none;
+}
+
+.cz-step:not([data-state="active"]) .cz-step-in > * {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.cz-step[data-state="active"] .cz-step-in > :nth-child(1) {
+  transition-delay: 0.1s;
+}
+.cz-step[data-state="active"] .cz-step-in > :nth-child(2) {
+  transition-delay: 0.18s;
+}
+.cz-step[data-state="active"] .cz-step-in > :nth-child(3) {
+  transition-delay: 0.26s;
+}
+.cz-step[data-state="active"] .cz-step-in > :nth-child(4) {
+  transition-delay: 0.34s;
+}
+.cz-step[data-state="active"] .cz-step-in > :nth-child(5) {
+  transition-delay: 0.42s;
+}
+.cz-step[data-state="active"] .cz-step-in > :nth-child(6) {
+  transition-delay: 0.5s;
+}
+
+/* Portada: el texto arriba y tu foto abajo, saliendo del resplandor */
+.cz-step[data-step-i="0"] {
+  align-items: flex-start;
+}
+
+.cz-step-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: clamp(2.6rem, 6vw, 4.6rem);
+  margin-top: clamp(0rem, 1.5vh, 1rem);
   text-align: center;
 }
 
 .cz-badge {
   display: inline-flex;
-  height: 3.4rem;
-  width: 3.4rem;
+  height: 3rem;
+  width: 3rem;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.9rem;
   border: 1px solid rgba(181, 255, 43, 0.35);
-  border-radius: 1rem;
+  border-radius: 0.9rem;
   background: rgba(181, 255, 43, 0.08);
   box-shadow: 0 0 40px rgba(181, 255, 43, 0.25);
 }
 
-.cz-hero .cz-eyebrow {
-  margin-bottom: 0.8rem;
+.cz-step-hero .cz-eyebrow {
+  margin-bottom: 0.7rem;
 }
 
-.cz-hero .cz-sub {
-  margin-bottom: 1.8rem;
+.cz-step-hero .cz-sub {
+  margin-bottom: 1.5rem;
 }
 
 .cz-note {
-  margin: 0.9rem 0 0;
-  font-size: 0.78rem;
+  margin: 0.8rem 0 0;
+  font-size: 0.76rem;
   color: rgba(255, 255, 255, 0.5);
 }
 
-/* Tú, de pie, saliendo del resplandor: la foto se funde con el fondo, sin borde */
 .cz-juan {
-  position: relative;
-  z-index: 2;
-  width: min(88vw, 480px);
-  margin-top: -0.5rem;
+  position: absolute;
+  left: 50%;
+  top: max(32.5rem, 62svh);
+  width: min(86vw, 470px);
+  transform: translate(-50%, var(--juan-y));
+  opacity: var(--juan-o);
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.7s ease;
   mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%), linear-gradient(to bottom, #000 80%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%), linear-gradient(to bottom, #000 80%, transparent 100%);
-  mask-composite: intersect;
-  animation: cz-float 7s ease-in-out infinite;
+  -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%);
+}
+
+@media (max-width: 640px) {
+  .cz-juan {
+    top: max(29.5rem, 56svh);
+  }
 }
 
 .cz-juan img {
@@ -227,37 +367,25 @@
   height: auto;
 }
 
-@keyframes cz-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
 /* Suelo con perspectiva y chispas, como el horizonte del referente */
 .cz-floor {
   position: absolute;
   inset-inline: -20%;
   bottom: 0;
-  z-index: 1;
-  height: 42%;
+  height: 38%;
   background-image: linear-gradient(rgba(181, 255, 43, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.22) 1px, transparent 1px);
   background-size: 64px 64px;
   transform: perspective(520px) rotateX(64deg);
   transform-origin: 50% 100%;
   -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
   mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  opacity: 0.55;
+  opacity: var(--floor);
+  transition: opacity 0.9s ease;
 }
 
 .cz-stars {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  pointer-events: none;
 }
 
 .cz-stars::before,
@@ -294,8 +422,77 @@
   }
 }
 
+/* Puntos de avance a la derecha */
+.cz-dots {
+  position: absolute;
+  right: 1.1rem;
+  top: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  transform: translateY(-50%);
+}
+
+.cz-dots button {
+  height: 0.55rem;
+  width: 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  padding: 0;
+  cursor: pointer;
+  transition: height 0.3s ease, background 0.3s ease;
+}
+
+.cz-dots button[aria-current="step"] {
+  height: 1.6rem;
+  background: var(--cz-lime);
+}
+
+@media (max-width: 640px) {
+  .cz-dots {
+    right: 0.5rem;
+  }
+}
+
+/* Con «reducir movimiento» los bloques simplemente van uno debajo del otro */
 @media (prefers-reduced-motion: reduce) {
-  .cz-juan,
+  html:has(.cz) {
+    scroll-behavior: auto;
+  }
+
+  .cz-stage {
+    height: auto;
+  }
+
+  .cz-pin {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .cz-backdrop,
+  .cz-dots,
+  .cz-anchor {
+    display: none;
+  }
+
+  .cz-step,
+  .cz-step[data-state] {
+    position: relative;
+    opacity: 1;
+    transform: none;
+    filter: none;
+    pointer-events: auto;
+    padding-block: 4.5rem;
+  }
+
+  .cz-step-in > * {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   .cz-stars::before,
   .cz-stars::after {
     animation: none;
@@ -306,7 +503,7 @@
 .cz-creds {
   display: grid;
   gap: 0.75rem;
-  margin: 2.4rem 0 0;
+  margin: 2rem 0 0;
   padding: 0;
   list-style: none;
   text-align: left;
@@ -331,8 +528,8 @@
   border: 1px solid var(--cz-line);
   border-radius: 0.9rem;
   background: var(--cz-card);
-  padding: 1.1rem;
-  font-size: 0.9rem;
+  padding: 1rem;
+  font-size: 0.88rem;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.86);
 }
@@ -352,29 +549,26 @@
 /* ───────── 3 · Lo que aprenderás ───────── */
 .cz-grid {
   display: grid;
-  gap: 1rem;
-  margin-top: 2.8rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin-top: 1.6rem;
   text-align: left;
 }
 
-@media (min-width: 640px) {
-  .cz-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 960px) {
+@media (min-width: 900px) {
   .cz-grid {
     grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+    margin-top: 2rem;
   }
 }
 
 .cz-card {
   overflow: hidden;
   border: 1px solid var(--cz-line);
-  border-radius: 1.1rem;
+  border-radius: 1rem;
   background: var(--cz-card);
-  padding: 0.9rem 0.9rem 1.4rem;
+  padding: 0.8rem 0.8rem 1rem;
   transition: border-color 0.25s ease, transform 0.25s ease;
 }
 
@@ -385,7 +579,8 @@
 
 .cz-card-vis {
   position: relative;
-  aspect-ratio: 16 / 10;
+  display: none;
+  aspect-ratio: 16 / 5;
   overflow: hidden;
   border-radius: 0.7rem;
   background: #060806;
@@ -407,31 +602,56 @@
   height: 100%;
 }
 
+@media (min-width: 900px) and (min-height: 760px) {
+  .cz-card-vis {
+    display: block;
+  }
+}
+
+@media (max-width: 640px) {
+  .cz-card p {
+    display: none;
+  }
+
+  .cz-card {
+    padding: 0.85rem 0.8rem;
+  }
+
+  .cz-card h3 {
+    margin: 0 0.2rem;
+  }
+
+  .cz-step {
+    padding-right: 1.9rem;
+  }
+}
+
 .cz-card h3 {
-  margin: 1rem 0.5rem 0;
-  font-size: 1.02rem;
+  margin: 0.75rem 0.4rem 0;
+  font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: #fff;
 }
 
 .cz-card p {
-  margin: 0.4rem 0.5rem 0;
-  font-size: 0.88rem;
-  line-height: 1.5;
+  margin: 0.3rem 0.4rem 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
   color: rgba(255, 255, 255, 0.6);
 }
 
 /* ───────── 4 · Adelanto y bonos ───────── */
 .cz-video {
-  margin: 2.4rem auto 0;
-  max-width: 52rem;
+  margin: 1.6rem auto 0;
+  width: min(100%, calc((100svh - 22rem) * 16 / 9));
+  min-width: min(100%, 18rem);
 }
 
 .cz-bonus {
   display: grid;
-  gap: 1rem;
-  margin: 2.2rem auto 0;
+  gap: 0.75rem;
+  margin: 1.2rem auto 0;
   max-width: 52rem;
   text-align: left;
 }
@@ -446,7 +666,7 @@
   border: 1px solid rgba(181, 255, 43, 0.3);
   border-radius: 1rem;
   background: linear-gradient(160deg, rgba(181, 255, 43, 0.08), transparent 60%), var(--cz-card);
-  padding: 1.4rem;
+  padding: 1rem 1.2rem;
 }
 
 .cz-bonus span {
@@ -480,8 +700,8 @@
 /* ───────── 5 · Registro ───────── */
 .cz-steps {
   display: grid;
-  gap: 1rem;
-  margin: 2.4rem 0 0;
+  gap: 0.6rem;
+  margin: 1.8rem 0 0;
   padding: 0;
   list-style: none;
   text-align: left;
@@ -497,7 +717,23 @@
   border: 1px solid var(--cz-line);
   border-radius: 1rem;
   background: var(--cz-card);
-  padding: 1.3rem;
+  padding: 0.9rem 1.1rem;
+}
+
+@media (max-width: 819px) {
+  .cz-steps p {
+    display: none;
+  }
+
+  .cz-steps li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+
+  .cz-steps h3 {
+    margin: 0;
+  }
 }
 
 .cz-steps li span {
@@ -531,7 +767,7 @@
 .cz-form-wrap {
   display: flex;
   justify-content: center;
-  margin-top: 2.4rem;
+  margin-top: 1.6rem;
 }
 
 .cz-form {
