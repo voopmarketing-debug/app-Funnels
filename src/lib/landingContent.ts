@@ -162,10 +162,10 @@ export const FOUNDER = {
   role: "CEO de Funnels Labs",
   photo: "/landing/juan.jpg",
   credentials: [
-    "Growth marketing en Weibook y Bodytech",
+    "Growth partner de Weibook y Bodytech",
     "Más de 100 millones manejados en presupuesto de pauta",
-    "Anuncios, análisis y optimización de objetivos",
-    "Hoy, inteligencia artificial en todos esos procesos",
+    "WhatsApp API, automatización, Meta Ads y Google Ads",
+    "Te ayuda a escalar con inteligencia artificial en todos esos procesos",
   ],
   story: [
     "Soy Juan, CEO de Funnels Labs. Pasé años en growth marketing en Weibook y Bodytech: montando anuncios, manejando presupuestos de pauta, analizando cada número y optimizando objetivos hasta que la inversión se convirtiera en ventas.",

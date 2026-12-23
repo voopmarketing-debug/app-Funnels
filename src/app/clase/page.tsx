@@ -72,24 +72,29 @@ export default function ClasePage() {
       <section id="juan" className="cz-sec cz-teach-sec">
         <div className="cz-wrap cz-teach">
           <div className="cz-teach-photo">
-            <div className="cz-teach-stage" aria-hidden="true">
-              <div className="cz-teach-halo" />
-              <div className="cz-teach-floor" />
-              <Image src="/landing/juan-cut.webp" alt="" width={864} height={1152} unoptimized sizes="(min-width:900px) 420px, 80vw" />
+            <div className="cz-teach-stage">
+              <Image src="/landing/juan-retrato.jpg" alt="Juan, CEO de Funnels Labs" fill unoptimized sizes="(min-width:900px) 544px, 90vw" />
+              <div className="cz-teach-fade" aria-hidden="true" />
+              <ul className="cz-tags" aria-hidden="true">
+                <li>WhatsApp API</li>
+                <li>Automatización</li>
+                <li>Meta Ads</li>
+                <li>Google Ads</li>
+              </ul>
             </div>
             <aside className="cz-stat cz-stat-a" aria-hidden="true">
-              <small>Presupuesto de pauta</small>
+              <small>Ha manejado en pauta</small>
               <strong>+100 millones</strong>
             </aside>
             <aside className="cz-stat cz-stat-b" aria-hidden="true">
-              <small>Growth marketing</small>
+              <small>Growth partner</small>
               <strong>Weibook · Bodytech</strong>
             </aside>
           </div>
           <div className="cz-teach-copy">
             <p className="cz-eyebrow">Quién te va a enseñar</p>
-            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
-            <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. Hoy le meto inteligencia artificial a todos esos procesos para que tu negocio venda sin armar un equipo gigante.</p>
+            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta, y te ayuda a escalar</h2>
+            <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. En Weibook y Bodytech vi lo mismo una y otra vez: negocios que <strong>pagan por atraer clientes y los pierden porque nadie contesta a tiempo</strong>. Hoy lo resuelvo con IA: WhatsApp API, automatización, Meta Ads y Google Ads trabajando juntos, para que vendas sin armar un equipo gigante.</p>
             <ul className="cz-creds">
               {FOUNDER.credentials.map((c) => (
                 <li key={c}>
