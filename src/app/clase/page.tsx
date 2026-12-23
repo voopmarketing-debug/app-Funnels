@@ -48,7 +48,10 @@ export default function ClasePage() {
       <section id="inicio" className="cz-hero">
         <div className="cz-bg" aria-hidden="true">
           <Image src="/landing/city.jpg" alt="" fill priority unoptimized sizes="100vw" className="cz-bg-img" />
+          <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-amb" />
           <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-lit" />
+          <div className="cz-fog cz-fog-a" />
+          <div className="cz-fog cz-fog-b" />
         </div>
         <HeroGlow />
         <div className="cz-wrap cz-hero-in">

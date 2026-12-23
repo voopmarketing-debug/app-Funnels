@@ -176,6 +176,18 @@
   initial-value: 0;
 }
 
+@property --ax {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 30%;
+}
+
+@property --ay {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 40%;
+}
+
 .cz-hero {
   --mx: 50%;
   --my: 45%;
@@ -189,11 +201,13 @@
   background: #030504;
 }
 
-/* La ciudad de noche: una copia oscura y, encima, una copia verde brillante que solo se ve donde está el cursor */
+/* La ciudad de noche, a la vista y en movimiento: capa base que se acerca despacio, una luz verde que se pasea sola,
+   otra que sigue al cursor y dos bancos de niebla verde que cruzan la imagen */
 .cz-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
 }
 
 .cz-bg img {
@@ -202,24 +216,49 @@
 }
 
 .cz-bg .cz-bg-img {
-  filter: brightness(0.6) saturate(0.85);
+  filter: brightness(0.95) saturate(1.25) hue-rotate(-12deg) contrast(1.05);
+}
+
+.cz-bg .cz-bg-amb,
+.cz-bg .cz-bg-lit {
+  filter: brightness(2.2) saturate(2.4) hue-rotate(-30deg) contrast(1.1);
+}
+
+.cz-bg .cz-bg-amb {
+  opacity: 0.7;
+  -webkit-mask-image: radial-gradient(22rem circle at var(--ax) var(--ay), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  mask-image: radial-gradient(22rem circle at var(--ax) var(--ay), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
 }
 
 .cz-bg .cz-bg-lit {
-  filter: brightness(2.1) saturate(2.3) hue-rotate(-28deg) contrast(1.1);
   opacity: var(--lv);
   -webkit-mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
   mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
 }
 
-/* Oscurece los bordes y el pie para que el texto se lea y la portada se funda con lo que sigue */
+.cz-fog {
+  position: absolute;
+  inset: -10% -30%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.cz-fog-a {
+  background: radial-gradient(40% 30% at 30% 60%, rgba(120, 255, 60, 0.22), transparent 70%), radial-gradient(30% 25% at 75% 35%, rgba(80, 220, 90, 0.16), transparent 70%);
+}
+
+.cz-fog-b {
+  background: radial-gradient(35% 28% at 60% 70%, rgba(181, 255, 43, 0.18), transparent 70%), radial-gradient(28% 22% at 15% 25%, rgba(60, 200, 110, 0.16), transparent 70%);
+}
+
+/* Solo un velo suave detrás del texto y el pie que se funde con el bloque siguiente: los bordes quedan limpios para que se vea la ciudad */
 .cz-bg::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(3, 5, 4, 0.2), rgba(3, 5, 4, 0.78) 100%),
-    linear-gradient(to bottom, rgba(3, 5, 4, 0.55), transparent 22%, transparent 62%, var(--cz-bg));
+    radial-gradient(ellipse 52% 46% at 50% 50%, rgba(3, 5, 4, 0.62), transparent 100%),
+    linear-gradient(to bottom, rgba(3, 5, 4, 0.45), transparent 16%, transparent 72%, var(--cz-bg));
 }
 
 /* Fondo de cuadros, siempre a la vista */
@@ -275,13 +314,15 @@
   max-width: 36rem;
   margin: 1.4rem 0 2rem;
   font-size: clamp(0.95rem, 1.6vw, 1.1rem);
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.88);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
 }
 
 .cz-note {
   margin: 0.9rem 0 0;
   font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
 }
 
 /* Cuadrícula fina que solo se ve cerca del cursor */
@@ -305,10 +346,16 @@
 }
 
 /* En celular no hay cursor: la luz verde se pasea sola */
-@media (hover: none) {
+@media (prefers-reduced-motion: no-preference) and (hover: none) {
   .cz-hero {
     --lv: 1;
-    animation: cz-wander 16s ease-in-out infinite;
+    animation: cz-wander 16s ease-in-out infinite, cz-ambient 22s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .cz-hero {
+    animation: cz-ambient 22s ease-in-out infinite;
   }
 }
 
@@ -333,6 +380,20 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .cz-bg .cz-bg-img,
+  .cz-bg .cz-bg-amb,
+  .cz-bg .cz-bg-lit {
+    animation: cz-zoom 30s ease-in-out infinite alternate;
+  }
+
+  .cz-fog-a {
+    animation: cz-fog-a 26s ease-in-out infinite alternate;
+  }
+
+  .cz-fog-b {
+    animation: cz-fog-b 34s ease-in-out infinite alternate;
+  }
+
   .cz-pill,
   .cz-hero .cz-h1,
   .cz-hero .cz-sub,
@@ -360,6 +421,57 @@
     background-image: linear-gradient(100deg, var(--cz-lime) 40%, #e4ff9a 50%, var(--cz-lime) 60%);
     background-size: 250% 100%;
     animation: cz-shine 4.5s ease-in-out 1.4s infinite;
+  }
+}
+
+@keyframes cz-ambient {
+  0%,
+  100% {
+    --ax: 22%;
+    --ay: 35%;
+  }
+  30% {
+    --ax: 72%;
+    --ay: 28%;
+  }
+  60% {
+    --ax: 64%;
+    --ay: 74%;
+  }
+  85% {
+    --ax: 30%;
+    --ay: 68%;
+  }
+}
+
+@keyframes cz-zoom {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+@keyframes cz-fog-a {
+  from {
+    transform: translate3d(-6%, 0, 0);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(8%, -4%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes cz-fog-b {
+  from {
+    transform: translate3d(7%, 3%, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-8%, -3%, 0);
+    opacity: 0.5;
   }
 }
 
@@ -398,20 +510,20 @@
 
 @media (min-width: 900px) {
   .cz-teach {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   }
 }
 
 .cz-teach-photo {
   position: relative;
-  width: min(100%, 26rem);
+  width: min(100%, 34rem);
   margin-inline: auto;
 }
 
 /* Escenario: resplandor, halo que gira y suelo con cuadros; tú de pie, completo */
 .cz-teach-stage {
   position: relative;
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 3 / 4;
   overflow: hidden;
   border: 1px solid rgba(181, 255, 43, 0.28);
   border-radius: 1.8rem;
@@ -454,7 +566,7 @@
   left: 50%;
   translate: -50% 0;
   display: block;
-  height: 96%;
+  height: 97%;
   width: auto;
   filter: drop-shadow(0 0 26px rgba(181, 255, 43, 0.3)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.6));
 }
