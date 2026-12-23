@@ -3,6 +3,7 @@ import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { decryptSecret } from "@/lib/crypto";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp";
 import { escapeHtml } from "@/lib/htmlEscape";
+import { CLASS_BONUS_URL } from "@/lib/landingContent";
 
 // The free class: /clase (name + email) → a WhatsApp chat with the agency's agent → /clase/ver (the class).
 // The person's code travels in the WhatsApp message, which is how the chat is matched with the form.
@@ -87,6 +88,9 @@ export function classGreeting(name: string, code?: string | null): string {
     `¡Hola${first ? ` ${first}` : ""}! 🙌 Aquí tienes tu clase:`,
     classWatchUrl(code),
     "",
+    "Y tus bonos (guía de skills para tu negocio y el prompt para crear tu página web con Claude):",
+    CLASS_BONUS_URL,
+    "",
     "Quedo atento: cuando la veas, cuéntame qué te pareció y te ayudo a armar el sistema de ventas de tu negocio.",
   ].join("\n");
 }
@@ -103,6 +107,7 @@ export function classWelcomeEmail(name: string, code: string): { subject: string
 <p style="margin:0 0 8px">Lo vas a ver funcionando, paso a paso, dentro de la plataforma:</p>
 <ul style="margin:0 0 24px;padding-left:20px">${items}</ul>
 <p style="margin:0 0 24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#b5ff2b;color:#0a0a0a;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px">Ver mi clase ahora</a></p>
+<p style="margin:0 0 16px"><strong>Y por registrarte, tus bonos:</strong> una guía con skills para tu negocio (para mejorar tus ventas, tu servicio al cliente y más) y el prompt correcto para crear tu página web con Claude. <a href="${escapeHtml(CLASS_BONUS_URL)}" style="color:#111;font-weight:700">Abrir mis bonos</a></p>
 <p style="margin:0 0 16px">Tu negocio puede vender mientras tú descansas. Empieza hoy.</p>
 <p style="margin:0 0 24px">Un abrazo,<br>Funnels Labs</p>
 <p style="margin:0;font-size:13px;color:#666">Si el botón no abre, copia este link: ${escapeHtml(url)}</p>

@@ -163,13 +163,21 @@ export const FOUNDER = {
   photo: "",
   credentials: [
     "Growth marketing en Weibook y Bodytech",
-    "Más de 100 millones manejados en presupuestos y ventas",
+    "Más de 100 millones manejados en presupuesto de pauta",
     "Anuncios, análisis y optimización de objetivos",
     "Hoy, inteligencia artificial en todos esos procesos",
   ],
   story: [
-    "Soy Juan, CEO de Funnels Labs. Pasé años en growth marketing en Weibook y Bodytech: montando anuncios, manejando presupuestos, analizando cada número y optimizando objetivos hasta que la inversión se convirtiera en ventas.",
+    "Soy Juan, CEO de Funnels Labs. Pasé años en growth marketing en Weibook y Bodytech: montando anuncios, manejando presupuestos de pauta, analizando cada número y optimizando objetivos hasta que la inversión se convirtiera en ventas.",
     "Ahí vi lo que se repite en casi todos los negocios: pagan por atraer gente y después nadie le contesta a tiempo, nadie le hace seguimiento y nadie sabe qué mejorar.",
     "Hoy le meto inteligencia artificial a todos esos procesos. Por eso creé Funnels Labs: para que tengas un sistema de ventas que atienda, ordene y mida por ti, sin armar un equipo gigante.",
   ],
 };
+
+/** The bonuses that come with signing up for the class: one Google Doc with both (open to anyone with the link). */
+export const CLASS_BONUS_URL = "https://docs.google.com/document/d/1r8UuGxtNn5VaOAtb3seDv7d0No6Sp_urc7HFjijiInM/edit?usp=sharing";
+
+export const CLASS_BONUSES = [
+  { title: "Guía de skills para tu negocio", text: "Skills listos para usar y mejorar tus ventas, tu servicio al cliente y más." },
+  { title: "El prompt correcto para tu página web", text: "Para crear tu sitio con Claude sin dar vueltas." },
+];

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { IconCheck, IconChat, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
+import { IconCheck, IconChat, IconGlobe, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
 import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { AUDIENCE_LINE, BONUSES, CLASS_LEARN, CLASS_STEPS, FOUNDER, SEGMENTS } from "@/lib/landingContent";
+import { AUDIENCE_LINE, CLASS_BONUSES, CLASS_LEARN, CLASS_STEPS, FOUNDER, SEGMENTS } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphone];
 const STEP_ICONS = [IconChat, IconShare, IconSpark];
-const BONUS_ICONS = [IconMegaphone, IconChat, IconSpark, IconScale, IconStar];
+const BONUS_ICONS = [IconSpark, IconGlobe];
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
 export default function ClasePage() {
@@ -175,12 +175,12 @@ export default function ClasePage() {
 
       <section id="bonos" className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Bonos</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Y esto viene incluido cuando empiezas con tu plan</h2>
-        <Spotlight className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-          {BONUSES.map((b, i) => {
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Al registrarte recibes dos bonos</h2>
+        <Spotlight className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
+          {CLASS_BONUSES.map((b, i) => {
             const Icon = BONUS_ICONS[i];
             return (
-              <div key={b.title} className={`lp-card lp-rise flex gap-4 p-5 lg:col-span-2 ${i === 3 ? "lg:col-start-2" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+              <div key={b.title} className="lp-card lp-rise flex gap-4 p-5" style={{ "--i": i } as React.CSSProperties}>
                 <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-[var(--accent)]">
                   <Icon />
                 </span>

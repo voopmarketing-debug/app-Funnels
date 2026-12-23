@@ -60,6 +60,7 @@ describe("link and greeting", () => {
     expect(mail.html).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
     expect(mail.html).toContain("Cómo medir tus campañas y saber qué mejorar");
     expect(mail.html).toContain("Ver mi clase ahora");
+    expect(mail.html).toContain("docs.google.com/document/d/1r8UuGxtNn5VaOAtb3seDv7d0No6Sp_urc7HFjijiInM");
     expect(mail.html).not.toContain("<b>");
   });
   it("greets by first name and shares the class link", () => {
@@ -67,6 +68,7 @@ describe("link and greeting", () => {
     expect(text).toContain("María");
     expect(text).not.toContain("Pérez");
     expect(text).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
+    expect(text).toContain("docs.google.com/document/d/1r8UuGxtNn5VaOAtb3seDv7d0No6Sp_urc7HFjijiInM");
   });
   it("without a code it shares the plain class link", () => {
     const text = classGreeting("", null);
