@@ -124,7 +124,6 @@ export default function ClasePage() {
         <div className="cz-wrap cz-center">
           <p className="cz-eyebrow">Lo que aprenderás</p>
           <h2 className="cz-h2">Un sistema de ventas completo, paso a paso</h2>
-          <p className="cz-lead">Todo lo que ves en la clase es la plataforma real, funcionando con un negocio de ejemplo.</p>
           <div className="cz-grid">
             {CLASS_LEARN_DETAIL.map((item, i) => {
               const shot = LEARN_VISUALS[i];
