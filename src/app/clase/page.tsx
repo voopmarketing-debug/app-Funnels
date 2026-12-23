@@ -6,7 +6,7 @@ import { IconCheck, IconChat, IconMegaphone, IconScale, IconShare, IconSpark, Ic
 import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { AUDIENCE_LINE, CLASS_LEARN, CLASS_STEPS, SEGMENTS } from "@/lib/landingContent";
+import { AUDIENCE_LINE, BONUSES, CLASS_LEARN, CLASS_STEPS, FOUNDER, SEGMENTS } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 
@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphone];
 const STEP_ICONS = [IconChat, IconShare, IconSpark];
+const BONUS_ICONS = [IconMegaphone, IconChat, IconSpark, IconScale, IconStar];
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
 export default function ClasePage() {
@@ -125,8 +126,38 @@ export default function ClasePage() {
         </div>
       </section>
 
+      <section id="quien-soy" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <p className="lp-eyebrow text-center">Quién te va a enseñar</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">{FOUNDER.name}, {FOUNDER.role}</h2>
+        <div className="lp-panel mt-12 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
+          <div className="flex flex-col gap-6">
+            {FOUNDER.photo && <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, ${FOUNDER.role}`} width={640} height={640} unoptimized className="h-auto w-full rounded-2xl object-cover" />}
+            <ul className="space-y-3">
+              {FOUNDER.credentials.map((c) => (
+                <li key={c} className="flex items-start gap-3 text-base font-semibold leading-snug text-white">
+                  <span className="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[rgba(181,255,43,0.15)] text-[var(--accent)]">
+                    <IconCheck size={14} />
+                  </span>
+                  {c}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-5 text-base leading-relaxed text-ink-muted sm:text-lg">
+            {FOUNDER.story.map((paragraph, i) => (
+              <p key={i} className={i === 0 ? "text-white/90" : ""}>
+                {paragraph}
+              </p>
+            ))}
+            <div className="pt-2">
+              <ClassCta primary where="clase-juan" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
-        <h2 className="lp-h2 lp-rise text-center">Para quién es</h2>
+        <h2 className="lp-h2 lp-rise text-center">A quién ayudamos</h2>
         <Spotlight className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
           {SEGMENTS.map((s, i) => {
             const Icon = SEGMENT_ICONS[i];
@@ -140,6 +171,30 @@ export default function ClasePage() {
             );
           })}
         </Spotlight>
+      </section>
+
+      <section id="bonos" className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
+        <p className="lp-eyebrow text-center">Bonos</p>
+        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Y esto viene incluido cuando empiezas con tu plan</h2>
+        <Spotlight className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          {BONUSES.map((b, i) => {
+            const Icon = BONUS_ICONS[i];
+            return (
+              <div key={b.title} className={`lp-card lp-rise flex gap-4 p-5 lg:col-span-2 ${i === 3 ? "lg:col-start-2" : ""}`} style={{ "--i": i } as React.CSSProperties}>
+                <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-[var(--accent)]">
+                  <Icon />
+                </span>
+                <div>
+                  <p className="text-base font-bold leading-snug tracking-tight text-white">{b.title}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">{b.text}</p>
+                </div>
+              </div>
+            );
+          })}
+        </Spotlight>
+        <div className="mt-10 flex justify-center">
+          <ClassCta primary where="clase-bonos" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
+        </div>
       </section>
 
       <section className="relative mx-auto max-w-5xl px-6 pb-24 pt-10">

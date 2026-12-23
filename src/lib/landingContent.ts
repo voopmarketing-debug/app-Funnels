@@ -152,3 +152,24 @@ export const CLASS_LEARN = [
   "Automatizar flujos que atraen clientes",
   "Medir y mejorar tus campañas",
 ];
+
+/**
+ * Who is behind Funnels Labs, for the «Quién soy» block of /clase. Only what Juan has said about himself: edit here.
+ * `photo`: a file in public/landing (for example "/landing/juan.jpg"); empty shows the block without a photo.
+ */
+export const FOUNDER = {
+  name: "Juan",
+  role: "CEO de Funnels Labs",
+  photo: "",
+  credentials: [
+    "Growth marketing en Weibook y Bodytech",
+    "Más de 100 millones manejados en presupuestos y ventas",
+    "Anuncios, análisis y optimización de objetivos",
+    "Hoy, inteligencia artificial en todos esos procesos",
+  ],
+  story: [
+    "Soy Juan, CEO de Funnels Labs. Pasé años en growth marketing en Weibook y Bodytech: montando anuncios, manejando presupuestos, analizando cada número y optimizando objetivos hasta que la inversión se convirtiera en ventas.",
+    "Ahí vi lo que se repite en casi todos los negocios: pagan por atraer gente y después nadie le contesta a tiempo, nadie le hace seguimiento y nadie sabe qué mejorar.",
+    "Hoy le meto inteligencia artificial a todos esos procesos. Por eso creé Funnels Labs: para que tengas un sistema de ventas que atienda, ordene y mida por ti, sin armar un equipo gigante.",
+  ],
+};
