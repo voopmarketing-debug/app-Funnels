@@ -27,7 +27,7 @@ export function SignupShell({
           <div className="relative z-10">
             <AuthArtLogo />
           </div>
-          <div className="fl-auth-copy relative z-10 mt-auto flex flex-col gap-5 pt-[300px]">{aside}</div>
+          <div className="fl-auth-copy relative z-10 mt-auto flex flex-col gap-4 pt-[360px]">{aside}</div>
         </aside>
 
         <section className="space-y-6 p-6 sm:p-8 lg:p-10">

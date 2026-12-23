@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { registerBusiness, type RegisterState } from "@/lib/actions";
 import { INDUSTRY_OPTIONS } from "@/lib/agentOptions";
-import { SignupShell, TrustChips, CheckList } from "@/components/SignupShell";
+import { SignupShell, TrustChips } from "@/components/SignupShell";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
@@ -21,35 +21,10 @@ export default function RegisterPage() {
       step={1}
       topRight={<ThemeToggle className="fl-nav-icon" />}
       aside={
-        <>
-          <div className="space-y-3">
-            <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">
-              Tu agente de IA vendiendo por WhatsApp, 24/7
-            </h2>
-            <p className="text-ink-muted">Responde, califica y agenda a tus clientes mientras tú te enfocas en tu negocio.</p>
-          </div>
-          <CheckList
-            items={[
-              "Responde al instante, con el tono de tu marca",
-              "CRM con embudos para no perder ningún cliente",
-              "Páginas web y KPIs creados con IA",
-              "Te acompañamos a conectar tu WhatsApp",
-            ]}
-          />
-          <ol className="space-y-3 rounded-xl border border-border bg-surface/60 p-4 text-sm">
-            {[
-              ["Crea tu cuenta", "1 minuto"],
-              [`Activa tus ${TRIAL_DAYS} días gratis`, "sin cobro hoy"],
-              ["Conectamos tu WhatsApp", "sesión de 30-45 min"],
-            ].map(([t, d], i) => (
-              <li key={t} className="flex items-center gap-3">
-                <span className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent/20 text-xs font-bold text-accent">{i + 1}</span>
-                <span className="font-medium text-ink">{t}</span>
-                <span className="ml-auto text-xs text-ink-muted">{d}</span>
-              </li>
-            ))}
-          </ol>
-        </>
+        <div className="space-y-2">
+          <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">Crea tu sistema de ventas con IA</h2>
+          <p className="text-ink-muted">Agente, CRM, automatizaciones y web, en una sola plataforma.</p>
+        </div>
       }
     >
       <form action={formAction} className="relative space-y-5">

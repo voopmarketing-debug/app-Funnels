@@ -5,7 +5,7 @@ import { signIn } from "next-auth/react";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { SignupShell, CheckList } from "@/components/SignupShell";
+import { SignupShell } from "@/components/SignupShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { safeCallbackPath } from "@/lib/safeRedirect";
@@ -94,15 +94,10 @@ function LoginForm() {
     <SignupShell
       topRight={<ThemeToggle className="fl-nav-icon" />}
       aside={
-        <>
-          <div className="space-y-3">
-            <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">Tu negocio, respondiendo en WhatsApp 24/7 con IA</h2>
-            <p className="text-ink-muted">Entra a tu panel para ver tus conversaciones, tu CRM y cómo va tu agente.</p>
-          </div>
-          <CheckList
-            items={["Conversaciones y CRM en un solo lugar", "KPIs y diagnóstico de ventas con IA", "Páginas web creadas con IA", "Soporte por WhatsApp cuando lo necesites"]}
-          />
-        </>
+        <div className="space-y-2">
+          <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">Todo tu negocio, en un solo lugar</h2>
+          <p className="text-ink-muted">Agente de IA, CRM, automatizaciones y tu web.</p>
+        </div>
       }
     >
       <form action={handleSubmit} autoComplete="on" className="space-y-6">
