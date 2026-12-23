@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientIpFrom, overLimit } from "@/lib/abuseGuard";
-import { classWelcomeEmail, classWhatsAppLink, newClassCode } from "@/lib/classLead";
+import { agencyClassWhatsAppNumber, buildClassWhatsAppLink, classWelcomeEmail, newClassCode } from "@/lib/classLead";
 import { sendEmail } from "@/lib/email";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { sendPushToBusiness } from "@/lib/push";
@@ -43,10 +43,17 @@ export async function POST(req: Request) {
   }
   if (!lead) return Response.json({ ok: false, error: "No pudimos registrarte. Intenta de nuevo." }, { status: 500 });
 
-  // The moment they leave their data: an email with what the class covers and the link (once per person).
-  if (!existing) {
+  // The moment they leave their data: an email with what the class covers and the link. Also when the same email
+  // registers again (they may have lost it), but never more than three times an hour to the same inbox.
+  if (!(await overLimit(`clase-correo:${lead.email}`, 3, 60 * 60 * 1000))) {
     const mail = classWelcomeEmail(lead.name, lead.code);
-    after(() => sendEmail({ to: lead.email, subject: mail.subject, html: mail.html }).catch((err) => console.error("[clase] welcome email failed", err)));
+    after(async () => {
+      const sent = await sendEmail({ to: lead.email, subject: mail.subject, html: mail.html }).catch((err) => {
+        console.error("[clase] welcome email failed", err);
+        return false;
+      });
+      if (!sent) console.error("[clase] welcome email was not sent to a registration");
+    });
   }
   if (!existing) {
     const businessId = await agencyBusinessId();
@@ -54,5 +61,5 @@ export async function POST(req: Request) {
       await sendPushToBusiness(businessId, { title: `Nuevo registro a la clase · ${lead.name}`, body: lead.email, url: `/dashboard/businesses/${businessId}/crm`, tag: `clase-${lead.id}` }).catch((err) => console.error("[push] class signup push failed", err));
     }
   }
-  return Response.json({ ok: true, url: classWhatsAppLink(lead.code) });
+  return Response.json({ ok: true, url: buildClassWhatsAppLink(await agencyClassWhatsAppNumber(), lead.code) });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASS_REQUEST_TEXT, classGreeting, classWelcomeEmail, classWhatsAppLink, codeInMessage, decodeInvisibleCode, encodeInvisibleCode, isClassCode, isClassRequest, newClassCode } from "./classLead";
+import { CLASS_REQUEST_TEXT, buildClassWhatsAppLink, classGreeting, classWelcomeEmail, classWhatsAppLink, codeInMessage, decodeInvisibleCode, encodeInvisibleCode, isClassCode, isClassRequest, newClassCode } from "./classLead";
 
 describe("class lead code", () => {
   it("makes six characters without confusing ones", () => {
@@ -52,6 +52,11 @@ describe("link and greeting", () => {
     const text = decodeURIComponent(link.split("?text=")[1]);
     expect(text.replace(/[\u200b\u200c\u200d]/g, "")).toBe(CLASS_REQUEST_TEXT);
     expect(codeInMessage(text)).toBe("K7M2QX");
+  });
+  it("the wa.me link goes to the number it is given, with the request and the hidden code", () => {
+    const link = buildClassWhatsAppLink("573001112233", "K7M2QX");
+    expect(link.startsWith("https://wa.me/573001112233?text=")).toBe(true);
+    expect(codeInMessage(decodeURIComponent(link.split("?text=")[1]))).toBe("K7M2QX");
   });
   it("the welcome email names what is learned, links the class and escapes the name", () => {
     const mail = classWelcomeEmail("María <b>", "K7M2QX");

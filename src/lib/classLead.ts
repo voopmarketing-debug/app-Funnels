@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { decryptSecret } from "@/lib/crypto";
-import { sendWhatsAppTextMessage } from "@/lib/whatsapp";
+import { sendWhatsAppTextMessage, verifyWabaConnection } from "@/lib/whatsapp";
 import { escapeHtml } from "@/lib/htmlEscape";
 import { CLASS_BONUS_GUIDE_URL, CLASS_BONUS_PROMPT_URL } from "@/lib/landingContent";
 
@@ -54,8 +54,39 @@ export const CLASS_REQUEST_TEXT = "Hola, quiero mi acceso a la clase gratuita";
 /** A message that asks for the class, with or without its hidden code. */
 export const isClassRequest = (text: string) => /acceso a la clase gratuita/i.test(text);
 
+export function buildClassWhatsAppLink(number: string, code: string): string {
+  return `https://wa.me/${number}?text=${encodeURIComponent(CLASS_REQUEST_TEXT + encodeInvisibleCode(code))}`;
+}
+
 export function classWhatsAppLink(code: string): string {
-  return `https://wa.me/${classWhatsAppNumber()}?text=${encodeURIComponent(CLASS_REQUEST_TEXT + encodeInvisibleCode(code))}`;
+  return buildClassWhatsAppLink(classWhatsAppNumber(), code);
+}
+
+let agentNumberCache: { value: string; at: number } | null = null;
+
+/**
+ * The number of our own agent: the WhatsApp connected to the agency's business in the platform (asked to Meta, kept
+ * six hours). Only if that can't be read does it fall back to CLASE_WHATSAPP_NUMBER or the support number.
+ */
+export async function agencyClassWhatsAppNumber(): Promise<string> {
+  if (agentNumberCache && Date.now() - agentNumberCache.at < 6 * 60 * 60 * 1000) return agentNumberCache.value;
+  try {
+    const id = await agencyBusinessId();
+    if (id) {
+      const biz = await prisma.business.findUnique({ where: { id }, select: { wabaPhoneNumberId: true, wabaAccessToken: true } });
+      if (biz?.wabaPhoneNumberId && biz.wabaAccessToken) {
+        const check = await verifyWabaConnection({ phoneNumberId: biz.wabaPhoneNumberId, accessToken: decryptSecret(biz.wabaAccessToken) });
+        const digits = check.ok ? (check.displayPhoneNumber ?? "").replace(/\D/g, "") : "";
+        if (digits.length >= 8) {
+          agentNumberCache = { value: digits, at: Date.now() };
+          return digits;
+        }
+      }
+    }
+  } catch (err) {
+    console.error("[clase] could not read the agent's WhatsApp number:", err instanceof Error ? err.message : err);
+  }
+  return classWhatsAppNumber();
 }
 
 /** The class page; with the person's code when we know it, so their progress is counted. */
@@ -120,8 +151,9 @@ export function classWelcomeEmail(name: string, code: string): { subject: string
 
 /**
  * A first message that carries a class code, sent to the agency's own WhatsApp: links the chat with the form (name,
- * email, tag), greets the person and shares the class link. Returns true when it answered (the AI then stays out of
- * that one message); anything else goes on as usual.
+ * email, tag) and then lets OUR AGENT answer it like any other message: it has the class link in its instructions.
+ * The old automatic greeting with the link only goes out when CLASE_SALUDO_AUTOMATICO=1. Returns true only when that
+ * greeting answered (the AI then stays out of that one message).
  */
 export async function handleClassLeadMessage(params: {
   business: { id: string; wabaPhoneNumberId: string | null; wabaAccessToken: string | null };
@@ -130,6 +162,7 @@ export async function handleClassLeadMessage(params: {
   to: string;
 }): Promise<boolean> {
   const code = codeInMessage(params.text);
+  const autoGreeting = process.env.CLASE_SALUDO_AUTOMATICO === "1";
   if (!(code || isClassRequest(params.text)) || !params.business.wabaPhoneNumberId || !params.business.wabaAccessToken) return false;
   if ((await agencyBusinessId()) !== params.business.id) return false;
   const lead = code ? await prisma.classLead.findUnique({ where: { code } }) : null;
@@ -149,13 +182,14 @@ export async function handleClassLeadMessage(params: {
       },
     });
     // The same message sent twice (an edited retry) is greeted once.
-    if (alreadyGreeted) return true;
+    if (alreadyGreeted) return autoGreeting;
   } else {
-    // Asked for the class without its hidden code (the characters were stripped): still answered, by its words, with the
-    // name WhatsApp shows. Asking a second time goes to the agent as any other message.
+    // Asked for the class without its hidden code (the characters were stripped): tagged by its words. Asking a second
+    // time goes to the agent as any other message.
     if (params.conversation.tags.includes("Clase gratuita")) return false;
     await prisma.conversation.update({ where: { id: params.conversation.id }, data: { tags: [...params.conversation.tags, "Clase gratuita"] } });
   }
+  if (!autoGreeting) return false;
 
   const text = classGreeting(name, lead?.code);
   const { messageId } = await sendWhatsAppTextMessage({
