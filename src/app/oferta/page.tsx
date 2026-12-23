@@ -15,7 +15,6 @@ import {
   IconTooth,
   IconWrench,
 } from "@/components/landing/Icons";
-import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
 import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, BONUSES, FAQ, SEGMENTS, STARTER_POINTS, STEPS } from "@/lib/landingContent";
@@ -159,26 +158,12 @@ export default function OfertaPage() {
       <section id="como-funciona" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <p className="lp-eyebrow text-center">Cómo lo hacemos</p>
         <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Tu sistema de ventas, armado y funcionando</h2>
-        {(LANDING_VIDEOS.como.src || LANDING_VIDEOS.clase.src) && (
-          <div className="mx-auto mt-12 grid max-w-6xl gap-10 md:grid-cols-2 md:gap-8">
-            {LANDING_VIDEOS.como.src && (
-              <div className="flex flex-col">
-                <p className="lp-eyebrow mb-3 text-center">Demostración en vivo</p>
-                <VideoSlot src={LANDING_VIDEOS.como.src} poster={LANDING_VIDEOS.como.poster} title="Así funciona tu sistema de ventas" slot="como" />
-                <div className="mt-6 flex justify-center">
-                  <DemoCta primary where="demo-video" label="Agendar demostración" className="w-full sm:w-auto" />
-                </div>
-              </div>
-            )}
-            {LANDING_VIDEOS.clase.src && (
-              <div className="flex flex-col">
-                <p className="lp-eyebrow mb-3 text-center">Clase gratuita</p>
-                <VideoSlot src={LANDING_VIDEOS.clase.src} poster={LANDING_VIDEOS.clase.poster} title="Mira cómo es la clase" slot="como-clase" />
-                <div className="mt-6 flex justify-center">
-                  <ClassCta primary where="clase-video" label="Ver clase gratuita" className="w-full sm:w-auto" />
-                </div>
-              </div>
-            )}
+        {LANDING_VIDEOS.como.src && (
+          <div className="mx-auto mt-12 max-w-4xl">
+            <VideoSlot src={LANDING_VIDEOS.como.src} poster={LANDING_VIDEOS.como.poster} title="Así funciona tu sistema de ventas" slot="como" />
+            <div className="mt-6 flex justify-center">
+              <DemoCta primary where="demo-video" label="Agendar demostración" className="w-full sm:w-auto" />
+            </div>
           </div>
         )}
         <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
@@ -396,7 +381,6 @@ export default function OfertaPage() {
       </section>
 
       <footer className="relative border-t border-white/10 px-6 py-8 text-center text-sm text-ink-faint">Funnels Labs · Sistemas de ventas con IA</footer>
-      <ClassSignupDialog />
     </main>
   );
 }
