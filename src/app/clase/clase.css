@@ -158,216 +158,202 @@
 }
 
 /* ───────── 1 · Portada ───────── */
-.cz-hero {
-  --cz-hero-h: max(40rem, calc(100svh - 3.5rem));
-  position: relative;
-  overflow: hidden;
-  min-height: var(--cz-hero-h);
-  background:
-    radial-gradient(60% 50% at 50% 100%, rgba(181, 255, 43, 0.22), transparent 70%),
-    radial-gradient(45% 35% at 50% 0%, rgba(181, 255, 43, 0.07), transparent 70%),
-    var(--cz-bg);
+@property --mx {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
 }
 
-/* Fondo de cuadros, siempre a la vista y más marcado hacia el centro */
+@property --my {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 45%;
+}
+
+@property --lv {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.cz-hero {
+  --mx: 50%;
+  --my: 45%;
+  --lv: 0;
+  position: relative;
+  display: flex;
+  min-height: max(34rem, calc(100svh - 3.5rem));
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #030504;
+}
+
+/* La ciudad de noche: una copia oscura y, encima, una copia verde brillante que solo se ve donde está el cursor */
+.cz-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.cz-bg img {
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+.cz-bg .cz-bg-img {
+  filter: brightness(0.6) saturate(0.85);
+}
+
+.cz-bg .cz-bg-lit {
+  filter: brightness(2.1) saturate(2.3) hue-rotate(-28deg) contrast(1.1);
+  opacity: var(--lv);
+  -webkit-mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+}
+
+/* Oscurece los bordes y el pie para que el texto se lea y la portada se funda con lo que sigue */
+.cz-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(3, 5, 4, 0.2), rgba(3, 5, 4, 0.78) 100%),
+    linear-gradient(to bottom, rgba(3, 5, 4, 0.55), transparent 22%, transparent 62%, var(--cz-bg));
+}
+
+/* Fondo de cuadros, siempre a la vista */
 .cz-hero::before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
-  background-image: linear-gradient(rgba(181, 255, 43, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.12) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(181, 255, 43, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.1) 1px, transparent 1px);
   background-size: 48px 48px;
   background-position: center top;
-  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 35%, transparent 100%);
-  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 35%, transparent 100%);
-}
-
-/* Velo abajo para que el texto de abajo se lea sobre tus piernas y el suelo */
-.cz-hero::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 3;
-  height: 26%;
-  pointer-events: none;
-  background: linear-gradient(to top, rgba(5, 6, 5, 0.8), transparent);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
 }
 
 .cz-hero-in {
   position: relative;
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  min-height: var(--cz-hero-h);
-}
-
-/* Arriba: el titular, grande, en la capa de atrás */
-.cz-hero-top {
-  position: relative;
-  z-index: 2;
-  padding-top: clamp(1.6rem, 4.5svh, 3rem);
+  align-items: center;
+  padding-block: clamp(3rem, 9svh, 6rem);
   text-align: center;
 }
 
-.cz-hero .cz-eyebrow {
-  margin-bottom: 0.7rem;
+.cz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.4rem;
+  border: 1px solid rgba(181, 255, 43, 0.4);
+  border-radius: 999px;
+  background: rgba(8, 12, 6, 0.6);
+  padding: 0.4rem 0.95rem 0.4rem 0.5rem;
+  font-family: var(--cz-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+  backdrop-filter: blur(8px);
 }
 
 .cz-hero .cz-h1 {
-  max-width: none;
-  font-size: clamp(1.7rem, 5.1vw, 4.7rem);
-  line-height: 1.14;
-}
-
-.cz-ln {
-  display: inline-block;
-}
-
-/* Tú: de pie y completo en el espacio que deja el titular, sin taparlo */
-.cz-juan {
-  position: relative;
-  z-index: 3;
-  flex: 1 1 0;
-  min-height: 0;
-  margin-top: 0.8rem;
-  padding-bottom: clamp(0.8rem, 3svh, 2rem);
-  filter: drop-shadow(0 0 28px rgba(181, 255, 43, 0.28)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
-}
-
-.cz-juan img {
-  position: absolute;
-  top: 0;
-  bottom: clamp(0.8rem, 3svh, 2rem);
-  left: 50%;
-  translate: -50% 0;
-  display: block;
-  height: calc(100% - clamp(0.8rem, 3svh, 2rem));
-  width: auto;
-}
-
-/* Abajo: la explicación a un lado y el botón al otro, sin tapar tu cara */
-.cz-hero-bottom {
-  position: absolute;
-  z-index: 4;
-  inset-inline: 0;
-  bottom: clamp(1.4rem, 4svh, 2.6rem);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-  padding-inline: 1.25rem;
-  text-align: center;
+  max-width: 60rem;
+  font-size: clamp(1.9rem, 5.6vw, 4.6rem);
+  line-height: 1.1;
+  text-shadow: 0 4px 40px rgba(0, 0, 0, 0.7);
 }
 
 .cz-hero .cz-sub {
-  max-width: 20rem;
-  margin: 0;
-  font-size: 0.9rem;
-}
-
-.cz-hero-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  max-width: 36rem;
+  margin: 1.4rem 0 2rem;
+  font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+  color: rgba(255, 255, 255, 0.78);
 }
 
 .cz-note {
-  margin: 0.8rem 0 0;
+  margin: 0.9rem 0 0;
   font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.6);
 }
 
-/* Celular: el texto y el botón ocupan abajo, así que tú te quedas completo justo encima */
-@media (max-width: 899px) {
-  .cz-juan {
-    padding-bottom: 11.5rem;
-  }
-
-  .cz-juan img {
-    bottom: 11.5rem;
-    height: calc(100% - 11.5rem);
-  }
-}
-
-@media (min-width: 900px) {
-  .cz-hero-bottom {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    max-width: 78rem;
-    margin-inline: auto;
-    padding-inline: 2rem;
-    text-align: left;
-  }
-
-  .cz-hero .cz-sub {
-    max-width: 17rem;
-    font-size: 0.95rem;
-  }
-
-  .cz-hero-cta {
-    align-items: flex-end;
-  }
-}
-
-/* Halo giratorio detrás de ti */
-.cz-halo {
+/* Cuadrícula fina que solo se ve cerca del cursor */
+.cz-spot {
   position: absolute;
-  left: 50%;
-  bottom: -18%;
-  z-index: 1;
-  width: min(120vw, 62rem);
-  aspect-ratio: 1;
-  translate: -50% 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 8%, rgba(181, 255, 43, 0.22) 14%, transparent 28%, rgba(181, 255, 43, 0.14) 48%, transparent 62%, rgba(181, 255, 43, 0.2) 80%, transparent 94%);
-  filter: blur(34px);
-  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
-  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--lv);
+}
+
+.cz-spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(181, 255, 43, 0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.55) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(15rem circle at var(--mx) var(--my), #000, transparent 75%);
+  mask-image: radial-gradient(15rem circle at var(--mx) var(--my), #000, transparent 75%);
+}
+
+/* En celular no hay cursor: la luz verde se pasea sola */
+@media (hover: none) {
+  .cz-hero {
+    --lv: 1;
+    animation: cz-wander 16s ease-in-out infinite;
+  }
+}
+
+@keyframes cz-wander {
+  0%,
+  100% {
+    --mx: 22%;
+    --my: 30%;
+  }
+  25% {
+    --mx: 78%;
+    --my: 40%;
+  }
+  50% {
+    --mx: 60%;
+    --my: 78%;
+  }
+  75% {
+    --mx: 25%;
+    --my: 68%;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cz-hero .cz-eyebrow,
-  .cz-ln,
-  .cz-hero-bottom > * {
+  .cz-pill,
+  .cz-hero .cz-h1,
+  .cz-hero .cz-sub,
+  .cz-hero-in > :nth-child(n + 4) {
     animation: cz-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
 
-  .cz-hero .cz-eyebrow {
-    animation-delay: 0.05s;
+  .cz-hero .cz-h1 {
+    animation-delay: 0.12s;
   }
 
-  .cz-ln-1 {
-    animation-delay: 0.15s;
+  .cz-hero .cz-sub {
+    animation-delay: 0.26s;
   }
 
-  .cz-ln-2 {
-    animation-delay: 0.3s;
+  .cz-hero-in > :nth-child(4) {
+    animation-delay: 0.4s;
   }
 
-  .cz-hero-bottom > :nth-child(1) {
-    animation-delay: 0.7s;
-  }
-
-  .cz-hero-bottom > :nth-child(2) {
-    animation-delay: 0.85s;
-  }
-
-  .cz-juan {
-    animation: cz-juan-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
-  }
-
-  .cz-juan img {
-    animation: cz-float 7s ease-in-out 1.5s infinite;
-  }
-
-  .cz-halo {
-    animation: cz-spin 26s linear infinite;
-  }
-
-  .cz-floor {
-    animation: cz-flow 2.4s linear infinite;
+  .cz-hero-in > :nth-child(5) {
+    animation-delay: 0.5s;
   }
 
   .cz-hero .cz-hl {
@@ -388,39 +374,6 @@
   }
 }
 
-@keyframes cz-juan-in {
-  from {
-    opacity: 0;
-    transform: translateY(60px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes cz-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
-}
-
-@keyframes cz-spin {
-  to {
-    rotate: 360deg;
-  }
-}
-
-@keyframes cz-flow {
-  to {
-    background-position: 0 64px, 0 0;
-  }
-}
-
 @keyframes cz-shine {
   0%,
   35% {
@@ -432,65 +385,212 @@
   }
 }
 
-/* Suelo con perspectiva y chispas, como el horizonte del referente */
-.cz-floor {
-  position: absolute;
-  inset-inline: -20%;
-  bottom: 0;
-  z-index: 1;
-  height: 42%;
-  background-image: linear-gradient(rgba(181, 255, 43, 0.22) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.22) 1px, transparent 1px);
-  background-size: 64px 64px;
-  transform: perspective(520px) rotateX(64deg);
-  transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  opacity: 0.8;
+/* ───────── 2 · Quién enseña ───────── */
+.cz-teach-sec {
+  background: radial-gradient(60% 60% at 25% 50%, rgba(181, 255, 43, 0.1), transparent 70%), var(--cz-bg);
 }
 
-.cz-stars {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
+.cz-teach {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
 }
 
-.cz-stars::before,
-.cz-stars::after {
-  content: "";
+@media (min-width: 900px) {
+  .cz-teach {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+}
+
+.cz-teach-photo {
+  position: relative;
+  width: min(100%, 26rem);
+  margin-inline: auto;
+}
+
+/* Escenario: resplandor, halo que gira y suelo con cuadros; tú de pie, completo */
+.cz-teach-stage {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(181, 255, 43, 0.28);
+  border-radius: 1.8rem;
+  background:
+    radial-gradient(70% 55% at 50% 62%, rgba(181, 255, 43, 0.28), transparent 70%),
+    linear-gradient(180deg, #0a0d09, #050605);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95), 0 0 70px rgba(181, 255, 43, 0.12);
+}
+
+.cz-teach-halo {
   position: absolute;
-  height: 2px;
-  width: 2px;
+  left: 50%;
+  top: 56%;
+  width: 120%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
   border-radius: 50%;
-  background: var(--cz-lime);
-  animation: cz-twinkle 5s ease-in-out infinite;
+  background: conic-gradient(from 0deg, transparent 0 8%, rgba(181, 255, 43, 0.3) 16%, transparent 30%, rgba(181, 255, 43, 0.18) 50%, transparent 66%, rgba(181, 255, 43, 0.26) 82%, transparent 96%);
+  filter: blur(26px);
+  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 66%);
+  mask-image: radial-gradient(circle, #000 20%, transparent 66%);
 }
 
-.cz-stars::before {
-  top: 18%;
-  left: 12%;
-  box-shadow: 8vw 14vh 0 0 rgba(181, 255, 43, 0.8), 22vw -4vh 0 0 rgba(255, 255, 255, 0.6), 62vw 6vh 0 0 rgba(181, 255, 43, 0.7), 78vw 22vh 0 0 rgba(255, 255, 255, 0.5), 86vw 8vh 0 0 rgba(181, 255, 43, 0.8), 4vw 40vh 0 0 rgba(255, 255, 255, 0.45), 70vw 46vh 0 0 rgba(181, 255, 43, 0.6);
+.cz-teach-floor {
+  position: absolute;
+  inset-inline: -25%;
+  bottom: 0;
+  height: 36%;
+  background-image: linear-gradient(rgba(181, 255, 43, 0.3) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.3) 1px, transparent 1px);
+  background-size: 40px 40px;
+  transform: perspective(380px) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 90%);
+  mask-image: linear-gradient(to top, #000, transparent 90%);
 }
 
-.cz-stars::after {
-  top: 30%;
-  left: 30%;
-  animation-delay: 2.4s;
-  box-shadow: 12vw 20vh 0 0 rgba(255, 255, 255, 0.5), 34vw -10vh 0 0 rgba(181, 255, 43, 0.7), 48vw 30vh 0 0 rgba(181, 255, 43, 0.5), 60vw 12vh 0 0 rgba(255, 255, 255, 0.6), -22vw 28vh 0 0 rgba(181, 255, 43, 0.6), -26vw 4vh 0 0 rgba(255, 255, 255, 0.5);
+.cz-teach-stage img {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  display: block;
+  height: 96%;
+  width: auto;
+  filter: drop-shadow(0 0 26px rgba(181, 255, 43, 0.3)) drop-shadow(0 16px 24px rgba(0, 0, 0, 0.6));
 }
 
-@keyframes cz-twinkle {
+/* Tarjetas de cristal sobre las esquinas de la foto */
+.cz-stat {
+  position: absolute;
+  display: grid;
+  gap: 0.2rem;
+  border: 1px solid rgba(181, 255, 43, 0.38);
+  border-radius: 1rem;
+  background: linear-gradient(160deg, rgba(181, 255, 43, 0.14), transparent 65%), rgba(8, 11, 7, 0.82);
+  padding: 0.8rem 1rem;
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.9), 0 0 36px rgba(181, 255, 43, 0.14);
+  backdrop-filter: blur(10px);
+}
+
+.cz-stat small {
+  font-family: var(--cz-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+}
+
+.cz-stat strong {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.cz-stat-a {
+  top: 14%;
+  left: -1.2rem;
+}
+
+.cz-stat-b {
+  bottom: 12%;
+  right: -1.2rem;
+}
+
+@media (max-width: 520px) {
+  .cz-stat {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .cz-stat strong {
+    font-size: 0.86rem;
+  }
+
+  .cz-stat-a {
+    top: 6%;
+    left: -0.3rem;
+    max-width: 8.6rem;
+  }
+
+  .cz-stat-b {
+    right: -0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cz-teach-halo {
+    animation: cz-spin 24s linear infinite;
+  }
+
+  .cz-teach-stage img {
+    animation: cz-bob 7s ease-in-out infinite;
+  }
+
+  .cz-stat-a {
+    animation: cz-bob 6s ease-in-out infinite;
+  }
+
+  .cz-stat-b {
+    animation: cz-bob 7.5s ease-in-out -2s infinite;
+  }
+}
+
+@keyframes cz-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes cz-bob {
   0%,
   100% {
-    opacity: 0.35;
+    transform: translateY(0);
   }
   50% {
-    opacity: 1;
+    transform: translateY(-8px);
   }
 }
 
+.cz-teach-copy {
+  text-align: left;
+}
 
-/* ───────── 2 · Quién enseña ───────── */
+.cz-teach-copy .cz-h2,
+.cz-teach-copy .cz-lead {
+  margin-inline: 0;
+}
+
+.cz-teach-copy .cz-creds {
+  margin-top: 1.8rem;
+}
+
+@media (min-width: 560px) {
+  .cz-teach-copy .cz-creds {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .cz-teach-copy .cz-creds {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 899px) {
+  .cz-teach-copy {
+    text-align: center;
+  }
+
+  .cz-teach-copy .cz-h2,
+  .cz-teach-copy .cz-lead {
+    margin-inline: auto;
+  }
+
+  .cz-teach-copy .cz-creds {
+    text-align: left;
+  }
+}
+
 .cz-creds {
   display: grid;
   gap: 0.75rem;
@@ -498,18 +598,6 @@
   padding: 0;
   list-style: none;
   text-align: left;
-}
-
-@media (min-width: 560px) {
-  .cz-creds {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 960px) {
-  .cz-creds {
-    grid-template-columns: repeat(4, 1fr);
-  }
 }
 
 .cz-creds li {
@@ -878,37 +966,4 @@
   margin-top: 1.6rem;
   font-size: 0.76rem;
   color: rgba(255, 255, 255, 0.35);
-}
-
-/* ───────── Verde que sigue al cursor sobre la portada ───────── */
-.cz-spot {
-  --mx: 50%;
-  --my: 40%;
-  --lv: 0;
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  opacity: var(--lv);
-  mix-blend-mode: screen;
-  background:
-    radial-gradient(26rem circle at var(--mx) var(--my), rgba(181, 255, 43, 0.4), rgba(181, 255, 43, 0.14) 42%, transparent 72%),
-    radial-gradient(7rem circle at var(--mx) var(--my), rgba(220, 255, 140, 0.35), transparent 70%);
-}
-
-/* Cuadrícula fina que solo se ve cerca del cursor */
-.cz-spot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(rgba(181, 255, 43, 0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.5) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(17rem circle at var(--mx) var(--my), #000, transparent 75%);
-  mask-image: radial-gradient(17rem circle at var(--mx) var(--my), #000, transparent 75%);
-}
-
-@media (hover: none) {
-  .cz-spot {
-    display: none;
-  }
 }

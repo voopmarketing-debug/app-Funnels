@@ -3,9 +3,10 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Green light that follows the cursor over the cover: a soft lime glow plus a fine grid that only shows
- * near the pointer. It listens on the parent section and writes straight to CSS variables (no React state),
- * easing toward the pointer so it trails a little. Does nothing for people who prefer reduced motion.
+ * Drives the green that follows the cursor over the cover: the city picture has a bright lime copy that only
+ * shows under the pointer, plus a fine grid. It listens on the parent section and writes --mx / --my / --lv on
+ * it (CSS variables, no React state), easing toward the pointer so it trails a little. Does nothing for people
+ * who prefer reduced motion; on phones the CSS moves the light by itself.
  */
 export function HeroGlow() {
   const ref = useRef<HTMLDivElement>(null);
@@ -28,9 +29,9 @@ export function HeroGlow() {
       x += (tx - x) * 0.14;
       y += (ty - y) * 0.14;
       level += (target - level) * 0.1;
-      el.style.setProperty("--mx", `${(x * 100).toFixed(2)}%`);
-      el.style.setProperty("--my", `${(y * 100).toFixed(2)}%`);
-      el.style.setProperty("--lv", level.toFixed(3));
+      host.style.setProperty("--mx", `${(x * 100).toFixed(2)}%`);
+      host.style.setProperty("--my", `${(y * 100).toFixed(2)}%`);
+      host.style.setProperty("--lv", level.toFixed(3));
       const settled = Math.abs(tx - x) < 0.0005 && Math.abs(ty - y) < 0.0005 && Math.abs(target - level) < 0.004;
       raf = settled ? 0 : requestAnimationFrame(tick);
     };

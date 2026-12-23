@@ -44,51 +44,60 @@ export default function ClasePage() {
         </div>
       </header>
 
-      {/* 1 · Portada: el titular queda detrás de Juan, que se ve completo y de pie sobre el suelo */}
+      {/* 1 · Portada: la ciudad de noche; el verde brillante aparece donde pasa el cursor */}
       <section id="inicio" className="cz-hero">
-        <div className="cz-stars" aria-hidden="true" />
-        <div className="cz-halo" aria-hidden="true" />
+        <div className="cz-bg" aria-hidden="true">
+          <Image src="/landing/city.jpg" alt="" fill priority unoptimized sizes="100vw" className="cz-bg-img" />
+          <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-lit" />
+        </div>
         <HeroGlow />
-        <div className="cz-floor" aria-hidden="true" />
         <div className="cz-wrap cz-hero-in">
-          <div className="cz-hero-top">
-            <p className="cz-eyebrow">Clase gratuita</p>
-            <h1 className="cz-h1">
-              <span className="cz-ln cz-ln-1">Arma el sistema de ventas</span>{" "}
-              <span className="cz-ln cz-ln-2">
-                de tu negocio <span className="cz-hl">en una sola clase</span>
-              </span>
-            </h1>
-          </div>
-          <div className="cz-juan" aria-hidden="true">
-            <Image src="/landing/juan-cut.webp" alt="" width={864} height={1152} priority unoptimized sizes="(min-width:900px) 520px, 86vw" />
-          </div>
-          <div className="cz-hero-bottom">
-            <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
-            <div className="cz-hero-cta">
-              <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-              <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
-            </div>
-          </div>
+          <span className="cz-pill">
+            <FunnelsLogoMark className="h-5 w-5" />
+            Clase gratuita
+          </span>
+          <h1 className="cz-h1">
+            Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
+          </h1>
+          <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
+          <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
+          <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
         </div>
       </section>
 
       {/* 2 · Quién enseña */}
-      <section id="juan" className="cz-sec">
-        <div className="cz-wrap cz-center">
-          <p className="cz-eyebrow">Quién te va a enseñar</p>
-          <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
-          <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. Hoy le meto inteligencia artificial a todos esos procesos para que tu negocio venda sin armar un equipo gigante.</p>
-          <ul className="cz-creds">
-            {FOUNDER.credentials.map((c) => (
-              <li key={c}>
-                <span>
-                  <IconCheck size={14} />
-                </span>
-                {c}
-              </li>
-            ))}
-          </ul>
+      <section id="juan" className="cz-sec cz-teach-sec">
+        <div className="cz-wrap cz-teach">
+          <div className="cz-teach-photo">
+            <div className="cz-teach-stage" aria-hidden="true">
+              <div className="cz-teach-halo" />
+              <div className="cz-teach-floor" />
+              <Image src="/landing/juan-cut.webp" alt="" width={864} height={1152} unoptimized sizes="(min-width:900px) 420px, 80vw" />
+            </div>
+            <aside className="cz-stat cz-stat-a" aria-hidden="true">
+              <small>Presupuesto de pauta</small>
+              <strong>+100 millones</strong>
+            </aside>
+            <aside className="cz-stat cz-stat-b" aria-hidden="true">
+              <small>Growth marketing</small>
+              <strong>Weibook · Bodytech</strong>
+            </aside>
+          </div>
+          <div className="cz-teach-copy">
+            <p className="cz-eyebrow">Quién te va a enseñar</p>
+            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
+            <p className="cz-lead">Soy {FOUNDER.name}, {FOUNDER.role}. Hoy le meto inteligencia artificial a todos esos procesos para que tu negocio venda sin armar un equipo gigante.</p>
+            <ul className="cz-creds">
+              {FOUNDER.credentials.map((c) => (
+                <li key={c}>
+                  <span>
+                    <IconCheck size={14} />
+                  </span>
+                  {c}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
