@@ -749,10 +749,111 @@
   object-position: 0 0;
 }
 
-.cz-chart {
-  display: block;
-  width: 100%;
+/* Tarjeta «Medir y mejorar»: un tablero de campañas de ejemplo, en lugar de una línea sin datos */
+.cz-card-vis:has(.cz-kpi) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.cz-kpi {
+  display: flex;
   height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  text-align: left;
+}
+
+.cz-card .cz-kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.cz-kpi-head em {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.1rem 0.5rem;
+  font-family: var(--cz-mono);
+  font-size: 0.55rem;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.cz-kpi-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.cz-kpi-tiles div {
+  display: grid;
+  gap: 0.1rem;
+  border: 1px solid var(--cz-line);
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.4rem 0.5rem;
+}
+
+.cz-kpi-tiles small {
+  font-size: 0.55rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.cz-kpi-tiles strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--cz-lime);
+}
+
+.cz-kpi-bars {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cz-kpi-bars li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.cz-kpi-bars i {
+  display: block;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(181, 255, 43, 0.35), var(--cz-lime));
+}
+
+.cz-kpi-bars b {
+  font-weight: 600;
+  color: #fff;
+}
+
+.cz-card .cz-kpi-tip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: rgba(181, 255, 43, 0.12);
+  padding: 0.35rem 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--cz-lime);
 }
 
 .cz-card h3 {

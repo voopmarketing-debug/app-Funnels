@@ -133,17 +133,41 @@ export default function ClasePage() {
                     {shot ? (
                       <Image src={shot} alt="" width={2150} height={1450} unoptimized sizes="(min-width:900px) 360px, 90vw" />
                     ) : (
-                      <svg viewBox="0 0 320 180" className="cz-chart">
-                        <defs>
-                          <linearGradient id="cz-fill" x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0" stopColor="#b5ff2b" stopOpacity="0.35" />
-                            <stop offset="1" stopColor="#b5ff2b" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30 L320 180 L0 180 Z" fill="url(#cz-fill)" />
-                        <path d="M0 140 L50 120 L100 128 L150 86 L200 94 L250 52 L320 30" fill="none" stroke="#b5ff2b" strokeWidth="2.5" strokeLinejoin="round" />
-                        <circle cx="320" cy="30" r="4" fill="#b5ff2b" />
-                      </svg>
+                      <div className="cz-kpi">
+                        <p className="cz-kpi-head">
+                          <span>Tus campañas</span>
+                          <em>Datos de ejemplo</em>
+                        </p>
+                        <div className="cz-kpi-tiles">
+                          <div>
+                            <small>Mensajes</small>
+                            <strong>128</strong>
+                          </div>
+                          <div>
+                            <small>Citas</small>
+                            <strong>34</strong>
+                          </div>
+                          <div>
+                            <small>Costo por cita</small>
+                            <strong>$12.400</strong>
+                          </div>
+                        </div>
+                        <ul className="cz-kpi-bars">
+                          <li>
+                            <span>Meta Ads</span>
+                            <i style={{ width: "82%" }} />
+                            <b>21 citas</b>
+                          </li>
+                          <li>
+                            <span>Google Ads</span>
+                            <i style={{ width: "42%" }} />
+                            <b>13 citas</b>
+                          </li>
+                        </ul>
+                        <p className="cz-kpi-tip">
+                          <IconCheck size={13} /> Qué ajustar: más presupuesto a Meta Ads
+                        </p>
+                      </div>
                     )}
                   </div>
                   <h3>{item.title}</h3>
@@ -160,7 +184,9 @@ export default function ClasePage() {
         <div className="cz-wrap cz-center">
           <p className="cz-eyebrow">Bonos incluidos</p>
           <h2 className="cz-h2">
-            Regístrate y llévate <span className="cz-hl">dos bonos gratis</span>
+            Regístrate y llévate
+            <br />
+            <span className="cz-hl">dos bonos gratis</span>
           </h2>
           <p className="cz-lead">Además de la clase, te llegan al correo y por WhatsApp apenas te registras.</p>
           <div className="cz-bonus">
