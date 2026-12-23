@@ -1,0 +1,1347 @@
+/* Landing de la clase (/clase): estructura editorial de infoproducto.
+   Titulares enormes en mayúsculas, secciones que alternan negro, blanco y gris, y la marca de siempre: Inter y verde lima. */
+
+.cz {
+  --cz-ink: #0a0a0a;
+  --cz-lime: #b5ff2b;
+  --cz-lime-dark: #3f6b00;
+  --cz-gray: #f1f2ee;
+  --cz-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cz section[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+.cz-wrap {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .cz-wrap {
+    padding-inline: 2rem;
+  }
+}
+
+/* ───────── Barra superior ───────── */
+.cz-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 5, 5, 0.88);
+  backdrop-filter: blur(14px);
+}
+
+.cz-nav-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 4.25rem;
+}
+
+.cz-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.cz-links {
+  display: none;
+  gap: 1.6rem;
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.cz-links a:hover {
+  color: var(--cz-lime);
+}
+
+@media (min-width: 1040px) {
+  .cz-links {
+    display: flex;
+  }
+}
+
+.cz .cz-nav-cta {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 0.3rem;
+  background: transparent;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.cz .cz-nav-cta:hover {
+  border-color: var(--cz-lime);
+  color: var(--cz-lime);
+}
+
+/* ───────── Tipografía editorial ───────── */
+.cz-h {
+  margin: 0;
+  font-size: clamp(2rem, 5.2vw, 4.1rem);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: #fff;
+}
+
+.cz-h-dark {
+  color: var(--cz-ink);
+}
+
+.cz-h-hero {
+  font-size: clamp(2.3rem, 6.3vw, 5.2rem);
+  max-width: 12.5em;
+}
+
+.cz-h-close {
+  font-size: clamp(2.4rem, 7.4vw, 6rem);
+  max-width: 13em;
+  margin-inline: auto;
+}
+
+.cz-eyebrow {
+  margin: 0 0 1rem;
+  font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+}
+
+.cz-eyebrow-dark {
+  color: var(--cz-lime-dark);
+}
+
+.cz-lead {
+  margin: 1.4rem 0 0;
+  max-width: 40rem;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cz-lead-dark {
+  color: #2b2f33;
+}
+
+.cz-lead-center {
+  margin-inline: auto;
+}
+
+.cz-label {
+  display: block;
+  margin: 1.6rem 0 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+}
+
+.cz-label-dark {
+  color: #33383d;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.cz-label-green {
+  color: var(--cz-lime-dark);
+}
+
+/* ───────── Secciones ───────── */
+.cz-white,
+.cz-gray,
+.cz-dark,
+.cz-black {
+  padding-block: clamp(4rem, 9vw, 7.5rem);
+}
+
+.cz-white {
+  background: #fff;
+  color: var(--cz-ink);
+}
+
+.cz-gray {
+  background: var(--cz-gray);
+  color: var(--cz-ink);
+}
+
+.cz-dark {
+  background: #070807;
+  color: #fff;
+}
+
+.cz-black {
+  background: #000;
+  color: #fff;
+}
+
+.cz-dots {
+  background-image: radial-gradient(60% 50% at 85% 0%, rgba(181, 255, 43, 0.1), transparent 70%), radial-gradient(rgba(255, 255, 255, 0.075) 1px, transparent 1px);
+  background-size: auto, 22px 22px;
+}
+
+.cz-center {
+  text-align: center;
+}
+
+.cz-split {
+  display: grid;
+  gap: 1.5rem 3rem;
+}
+
+.cz-split > .cz-lead {
+  margin-top: 0;
+}
+
+@media (min-width: 900px) {
+  .cz-split {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: end;
+  }
+
+  .cz-split-top {
+    align-items: start;
+  }
+}
+
+.cz-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 2rem;
+}
+
+.cz-btn-row-center {
+  justify-content: center;
+  margin-top: 2.5rem;
+}
+
+.cz-outline {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 0.3rem;
+  padding: 0.95rem 1.5rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.cz-outline:hover {
+  border-color: var(--cz-lime);
+  color: var(--cz-lime);
+}
+
+/* ───────── Portada ───────── */
+.cz-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    radial-gradient(55% 60% at 78% 38%, rgba(181, 255, 43, 0.2), transparent 70%),
+    radial-gradient(50% 40% at 10% 0%, rgba(181, 255, 43, 0.08), transparent 70%),
+    #050605;
+}
+
+.cz-hero-in {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(3rem, 7vw, 6rem);
+  padding-bottom: 2rem;
+}
+
+.cz-hero-copy {
+  max-width: 46rem;
+}
+
+.cz-hero-photo {
+  order: 2;
+  position: relative;
+  width: min(100%, 30rem);
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 24%);
+}
+
+.cz-hero-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1.05;
+  object-fit: cover;
+  object-position: 50% 0;
+  mix-blend-mode: screen;
+}
+
+.cz-hero-cards {
+  display: none;
+}
+
+@media (min-width: 1040px) {
+  .cz-hero {
+    min-height: 46rem;
+    justify-content: center;
+  }
+
+  .cz-hero-copy {
+    max-width: 37rem;
+  }
+
+  .cz-h-hero {
+    font-size: clamp(2.3rem, 4.5vw, 4.3rem);
+  }
+
+  .cz-hero-in {
+    padding-block: 7rem 6rem;
+  }
+
+  .cz-hero-photo {
+    position: absolute;
+    right: clamp(0px, 7vw, 8rem);
+    bottom: 0;
+    width: min(46vw, 680px);
+    margin: 0;
+    order: 0;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 22%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 22%);
+    mask-composite: intersect;
+  }
+
+  .cz-hero-photo img {
+    aspect-ratio: 1 / 1.22;
+  }
+
+  .cz-hero-cards {
+    position: absolute;
+    right: 2rem;
+    top: 50%;
+    z-index: 3;
+    display: flex;
+    width: 19rem;
+    flex-direction: column;
+    gap: 0.9rem;
+    transform: translateY(-48%);
+  }
+}
+
+.cz-glass {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 0.5rem;
+  background: rgba(12, 13, 12, 0.72);
+  padding: 1rem 1.1rem;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8);
+}
+
+.cz-glass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 1rem;
+}
+
+.cz-pill {
+  border: 1px solid rgba(181, 255, 43, 0.6);
+  border-radius: 0.25rem;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--cz-lime);
+  white-space: nowrap;
+}
+
+.cz-glass-sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.cz-glass-quote {
+  margin: 0.8rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 0.8rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.cz-glass .cz-label {
+  margin-top: 0;
+}
+
+.cz-glass-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.6rem 0;
+  font-size: 0.78rem;
+}
+
+.cz-glass-row em {
+  font-style: normal;
+  color: #ff8d7a;
+  white-space: nowrap;
+}
+
+.cz-glass-alert {
+  display: grid;
+  gap: 0.25rem;
+  border-color: rgba(255, 141, 122, 0.45);
+  font-size: 0.85rem;
+}
+
+.cz-glass-alert span {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Formulario en la página (nombre, correo y botón) */
+.cz-form {
+  position: relative;
+  margin-top: 2rem;
+  max-width: 40rem;
+}
+
+.cz-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cz-form-row input {
+  flex: 1 1 11rem;
+  min-width: 0;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 0.3rem;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.9rem 1rem;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.cz-form-row input::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.cz-form-row input:focus {
+  border-color: var(--cz-lime);
+  outline: none;
+}
+
+.cz-form-row button {
+  flex: 1 1 100%;
+  border: 0;
+  border-radius: 0.3rem;
+  background: var(--cz-lime);
+  padding: 0.95rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--cz-ink);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.cz-form-row button:hover:not(:disabled) {
+  background: #cdff6a;
+}
+
+.cz-form-row button:disabled {
+  opacity: 0.6;
+}
+
+@media (min-width: 640px) {
+  .cz-form-row button {
+    flex: 0 0 auto;
+  }
+}
+
+.cz-form-note {
+  margin: 0.8rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.cz-form-error {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+  color: #ff8a7a;
+}
+
+.cz-form-light .cz-form-row input {
+  border-color: #c7cbc2;
+  background: #fff;
+  color: var(--cz-ink);
+}
+
+.cz-form-light .cz-form-row input::placeholder {
+  color: #7a7f77;
+}
+
+.cz-form-light .cz-form-note {
+  color: #4a4f48;
+}
+
+.cz-form-light .cz-form-error {
+  color: #b42318;
+}
+
+.cz-form-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.cz-form-wrap .cz-form {
+  width: 100%;
+  max-width: 44rem;
+}
+
+/* ───────── Por qué confiar: la cifra grande y la lista ───────── */
+.cz-stat-grid {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+@media (min-width: 900px) {
+  .cz-stat-grid {
+    grid-template-columns: 0.95fr 1.05fr;
+  }
+}
+
+.cz-stat-n {
+  margin: 0;
+  font-size: clamp(5rem, 17vw, 11rem);
+  font-weight: 900;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+}
+
+.cz-stat-cap {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+  color: #4a4f48;
+}
+
+.cz-checks {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cz-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.4;
+}
+
+.cz-checks li span {
+  display: inline-flex;
+  height: 1.6rem;
+  width: 1.6rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.25rem;
+  background: var(--cz-ink);
+  color: var(--cz-lime);
+  margin-top: 0.1rem;
+}
+
+/* ───────── Para quién es: pestañas ───────── */
+.cz-niche {
+  margin-top: 3.5rem;
+}
+
+.cz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cz-chip {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.85rem 1.3rem;
+  font-size: 0.95rem;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.cz-chip:hover {
+  border-color: var(--cz-lime);
+}
+
+.cz-chip[aria-selected="true"] {
+  border-color: var(--cz-lime);
+  background: var(--cz-lime);
+  font-weight: 700;
+  color: var(--cz-ink);
+}
+
+.cz-niche-panel {
+  max-width: 40rem;
+  margin-top: 2.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(7, 8, 7, 0.72);
+  padding: clamp(1.4rem, 3vw, 2.2rem);
+  backdrop-filter: blur(6px);
+}
+
+.cz-niche-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 500;
+}
+
+.cz-niche-title span {
+  height: 1px;
+  flex: 1;
+  background: var(--cz-lime);
+  opacity: 0.7;
+}
+
+.cz-niche-panel .cz-label:first-of-type {
+  margin-top: 1.5rem;
+}
+
+.cz-niche-text {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.cz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.cz-tag {
+  border: 1px solid var(--cz-lime);
+  padding: 0.3rem 0.6rem;
+  font-family: var(--cz-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+}
+
+/* ───────── Lo que vas a aprender ───────── */
+.cz-laptop {
+  position: relative;
+  margin-inline: auto;
+  width: min(100%, 36rem);
+  border: 0.55rem solid #101110;
+  border-radius: 0.9rem;
+  background: #101110;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.55);
+}
+
+.cz-laptop::after {
+  content: "";
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  bottom: -1.1rem;
+  height: 0.9rem;
+  border-radius: 0 0 1rem 1rem;
+  background: linear-gradient(#d4d6d0, #b9bcb4);
+}
+
+.cz-laptop img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.3rem;
+}
+
+.cz-track {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 4.5rem;
+  padding: 1.25rem 0.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.cz-track::-webkit-scrollbar {
+  display: none;
+}
+
+.cz-card {
+  position: relative;
+  display: flex;
+  min-height: 17rem;
+  flex: 0 0 min(80vw, 21.5rem);
+  flex-direction: column;
+  scroll-snap-align: start;
+  background: #fff;
+  padding: 1.75rem;
+}
+
+.cz-card h3 {
+  margin: auto 0 0;
+  padding-top: 2.5rem;
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.cz-card p {
+  margin: 0.8rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: #4a4f48;
+}
+
+.cz-card-icon {
+  display: inline-flex;
+  height: 2.9rem;
+  width: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--cz-lime);
+  color: var(--cz-ink);
+}
+
+.cz-br {
+  position: absolute;
+  height: 1.1rem;
+  width: 1.1rem;
+  border: 0 solid var(--cz-ink);
+  opacity: 0.55;
+}
+
+.cz-br-tl {
+  left: -0.4rem;
+  top: -0.4rem;
+  border-width: 2px 0 0 2px;
+}
+
+.cz-br-br {
+  bottom: -0.4rem;
+  right: -0.4rem;
+  border-width: 0 2px 2px 0;
+}
+
+.cz-arrows {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.cz-arrows button {
+  display: inline-flex;
+  height: 2.9rem;
+  width: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--cz-ink);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--cz-ink);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.cz-arrows button:hover {
+  background: var(--cz-lime);
+}
+
+.cz-arrow-prev,
+.cz-arrow-next {
+  display: inline-flex;
+}
+
+.cz-arrow-prev {
+  transform: rotate(-135deg);
+}
+
+.cz-arrow-next {
+  transform: rotate(45deg);
+}
+
+/* ───────── El verdadero problema ───────── */
+.cz-flow {
+  display: grid;
+  gap: 2.5rem;
+  margin-top: 3.5rem;
+  align-items: center;
+}
+
+@media (min-width: 960px) {
+  .cz-flow {
+    grid-template-columns: 1fr 12rem 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.cz-flow .cz-label {
+  margin-top: 0;
+}
+
+.cz-mono-cards {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cz-mono-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.8rem 1rem;
+}
+
+.cz-mono-card div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.cz-mono-card small {
+  font-family: var(--cz-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8c8f88;
+}
+
+.cz-mono-card span {
+  font-family: var(--cz-mono);
+  font-size: 0.82rem;
+  text-transform: uppercase;
+}
+
+.cz-mono-card em {
+  align-self: center;
+  max-width: 7rem;
+  font-family: var(--cz-mono);
+  font-size: 0.66rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-align: right;
+  text-transform: uppercase;
+  color: #ff8d7a;
+}
+
+.cz-hub {
+  position: relative;
+  display: flex;
+  height: 9rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.cz-hub-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 8rem;
+  width: 8rem;
+  border-radius: 1.6rem;
+  transform: rotate(45deg);
+  border: 1px solid rgba(181, 255, 43, 0.55);
+  background: radial-gradient(circle at 30% 30%, rgba(181, 255, 43, 0.3), rgba(181, 255, 43, 0.04) 70%);
+  box-shadow: 0 0 60px rgba(181, 255, 43, 0.35), inset 0 0 30px rgba(181, 255, 43, 0.15);
+}
+
+.cz-hub-logo {
+  position: relative;
+  height: 3.6rem;
+  width: 3.6rem;
+}
+
+.cz-out-card {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #101110;
+  padding: 1rem 1.2rem;
+}
+
+.cz-out-title {
+  margin: 0 0 0.4rem;
+  font-family: var(--cz-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8c8f88;
+}
+
+.cz-out-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.85rem 0;
+  font-size: 1rem;
+}
+
+.cz-out-row em {
+  font-family: var(--cz-mono);
+  font-size: 0.72rem;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+  text-align: right;
+}
+
+.cz-sub {
+  margin-top: 5rem;
+}
+
+.cz-cases {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .cz-cases {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.cz-case {
+  background: #131413;
+  padding: 2rem;
+  min-height: 15rem;
+}
+
+.cz-case h3 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.4vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.cz-case p {
+  margin: 1rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+/* ───────── Míralo tú mismo: monitor ───────── */
+.cz-monitor {
+  margin: 3.5rem auto 0;
+  width: min(100%, 58rem);
+}
+
+.cz-monitor-screen {
+  border: 0.75rem solid #0f100f;
+  border-radius: 1rem;
+  background: #0f100f;
+  box-shadow: 0 40px 90px -35px rgba(0, 0, 0, 0.6);
+}
+
+.cz-monitor .lp-vframe {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+}
+
+.cz-monitor-stand {
+  display: block;
+  margin: 0 auto;
+  height: 3.6rem;
+  width: 8rem;
+  background: linear-gradient(#d3d5cf, #b3b6ae);
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+
+.cz-monitor-stand::after {
+  content: "";
+  display: block;
+}
+
+/* ───────── Lo que te cuesta: el teléfono con la calculadora ───────── */
+.cz-phone {
+  position: relative;
+  margin: 3.5rem auto 0;
+  width: min(100%, 30rem);
+  overflow: hidden;
+  border: 0.7rem solid var(--cz-ink);
+  border-radius: 2.6rem;
+  background: #fff;
+  text-align: left;
+  box-shadow: 0 40px 90px -35px rgba(0, 0, 0, 0.55);
+}
+
+.cz-phone-notch {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 1.3rem;
+  width: 7.5rem;
+  transform: translateX(-50%);
+  border-radius: 0 0 1rem 1rem;
+  background: var(--cz-ink);
+}
+
+.cz-calc-in {
+  padding: 2.6rem 1.5rem 1.5rem;
+}
+
+.cz-calc-in .cz-label {
+  margin: 1.4rem 0 0.7rem;
+}
+
+.cz-calc-in .cz-label:first-child {
+  margin-top: 0;
+}
+
+.cz-calc-in .cz-opts + .cz-label,
+.cz-calc-in .cz-slider-row + .cz-label {
+  margin-top: 1.5rem;
+}
+
+.cz-slider-row {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.cz-mono {
+  font-family: var(--cz-mono);
+  font-size: 0.85rem;
+  text-align: right;
+  color: #33383d;
+}
+
+.cz-range {
+  width: 100%;
+  height: 0.4rem;
+  appearance: none;
+  border-radius: 0.2rem;
+  background: linear-gradient(to right, var(--cz-lime) var(--p, 0%), #dfe2da var(--p, 0%));
+}
+
+.cz-range::-webkit-slider-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  appearance: none;
+  border-radius: 0.1rem;
+  background: var(--cz-ink);
+  cursor: pointer;
+}
+
+.cz-range::-moz-range-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  border: 0;
+  border-radius: 0.1rem;
+  background: var(--cz-ink);
+  cursor: pointer;
+}
+
+.cz-opts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5rem;
+}
+
+.cz-opts button {
+  border: 1px solid var(--cz-ink);
+  background: #fff;
+  padding: 0.65rem 0.4rem;
+  font-family: var(--cz-mono);
+  font-size: 0.85rem;
+  color: var(--cz-ink);
+  cursor: pointer;
+}
+
+.cz-opts button[aria-pressed="true"] {
+  background: var(--cz-lime);
+  font-weight: 700;
+}
+
+.cz-money {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--cz-ink);
+  padding: 0.6rem 0.9rem;
+  font-family: var(--cz-mono);
+}
+
+.cz-money input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--cz-ink);
+}
+
+.cz-money input:focus {
+  outline: none;
+}
+
+.cz-calc-out {
+  background: var(--cz-gray);
+  padding: 1.6rem 1.5rem 1.8rem;
+}
+
+.cz-calc-out .cz-label {
+  margin-top: 0;
+}
+
+.cz-big {
+  margin: 0.4rem 0 0;
+  font-size: clamp(2.4rem, 11vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+
+.cz-calc-line {
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: #33383d;
+}
+
+.cz-callout {
+  margin: 1.2rem 0;
+  background: #e2f3b8;
+  padding: 1rem 1.1rem;
+  font-size: 0.98rem;
+  line-height: 1.45;
+}
+
+.cz-callout .cz-label {
+  margin: 0 0 0.3rem;
+}
+
+.cz-callout p {
+  margin: 0;
+}
+
+.cz-fine {
+  margin: 1.1rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #6a6f67;
+}
+
+/* ───────── Pasos ───────── */
+.cz-steps {
+  position: relative;
+  display: grid;
+  gap: 2.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cz-steps::before {
+  content: "";
+  position: absolute;
+  left: 1.5rem;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  width: 1px;
+  background: rgba(181, 255, 43, 0.45);
+}
+
+.cz-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1.4rem;
+}
+
+.cz-step-n {
+  display: grid;
+  height: 3rem;
+  width: 3rem;
+  place-items: center;
+  background: var(--cz-lime);
+  font-family: var(--cz-mono);
+  font-weight: 700;
+  color: var(--cz-ink);
+}
+
+.cz-steps h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.cz-steps p {
+  margin: 0.5rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+/* ───────── Bonos ───────── */
+.cz-bonus {
+  display: grid;
+  gap: 1rem;
+  margin: 3rem auto 0;
+  max-width: 46rem;
+  text-align: left;
+}
+
+@media (min-width: 700px) {
+  .cz-bonus {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cz-bonus div {
+  background: #fff;
+  padding: 1.5rem;
+}
+
+.cz-bonus span {
+  display: inline-block;
+  background: var(--cz-ink);
+  padding: 0.15rem 0.6rem;
+  font-family: var(--cz-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cz-lime);
+}
+
+.cz-bonus h3 {
+  margin: 0.9rem 0 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cz-bonus p {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #4a4f48;
+}
+
+/* ───────── Quién enseña ───────── */
+.cz-juan {
+  display: grid;
+  gap: 2.5rem 4rem;
+  align-items: center;
+}
+
+@media (min-width: 900px) {
+  .cz-juan {
+    grid-template-columns: 26rem 1fr;
+  }
+}
+
+.cz-juan-photo {
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: #050605;
+}
+
+.cz-juan-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cz-story {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.6rem;
+  max-width: 38rem;
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: #2b2f33;
+}
+
+.cz-story p {
+  margin: 0;
+}
+
+/* ───────── Pie ───────── */
+.cz-footer {
+  background: #050505;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-block: 3.5rem 2rem;
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.cz-footer-in {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 800px) {
+  .cz-footer-in {
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+}
+
+.cz-footer p {
+  margin: 0.9rem 0 0;
+  max-width: 22rem;
+  line-height: 1.5;
+}
+
+.cz-footer .cz-label {
+  margin: 0 0 0.8rem;
+}
+
+.cz-footer a:not(.cz-brand) {
+  display: block;
+  padding: 0.25rem 0;
+}
+
+.cz-footer a:not(.cz-brand):hover {
+  color: var(--cz-lime);
+}
+
+.cz-footer .cz-copy {
+  margin-top: 2.5rem;
+  max-width: none;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.45);
+}

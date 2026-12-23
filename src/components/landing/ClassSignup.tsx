@@ -5,6 +5,65 @@ import { IconArrow } from "./Icons";
 
 const OPEN_EVENT = "open-class-signup";
 
+/** Registers the lead and returns the WhatsApp link to go to, or an error message. */
+async function registerForClass(nombre: string, correo: string, website: string): Promise<{ url: string } | { error: string }> {
+  try {
+    const res = await fetch("/api/clase/registro", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nombre, correo, website_url: website }),
+    });
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+    if (!res.ok || !json?.ok || !json.url) return { error: json?.error ?? "No pudimos registrarte. Intenta de nuevo." };
+    (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "class_signup" });
+    return { url: json.url };
+  } catch {
+    return { error: "No pudimos registrarte. Revisa tu conexión e intenta de nuevo." };
+  }
+}
+
+/** The same registration, open on the page (name + email + button) instead of inside the dialog. */
+export function ClassInlineForm({ where, light = false }: { where: string; light?: boolean }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setBusy(true);
+    const result = await registerForClass(name, email, String(new FormData(e.currentTarget).get("website_url") ?? ""));
+    if ("error" in result) {
+      setError(result.error);
+      setBusy(false);
+      return;
+    }
+    window.location.assign(result.url);
+  }
+
+  return (
+    <form onSubmit={submit} data-cta={where} className={`cz-form ${light ? "cz-form-light" : ""}`}>
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <input type="text" name="website_url" tabIndex={-1} autoComplete="off" />
+      </div>
+      <div className="cz-form-row">
+        <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} autoComplete="name" placeholder="Tu nombre" aria-label="Tu nombre" />
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={160} autoComplete="email" inputMode="email" placeholder="Tu correo" aria-label="Tu correo" />
+        <button type="submit" disabled={busy}>
+          {busy ? "Registrándote…" : "Registrarme a la clase"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="cz-form-error">
+          {error}
+        </p>
+      )}
+      <p className="cz-form-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
+    </form>
+  );
+}
+
 /** A button that opens the registration for the free class (there is one dialog per page, see ClassSignupDialog). */
 export function ClassCta({ where, label = "Ver clase gratuita", primary = false, small = false, className = "" }: { where: string; label?: React.ReactNode; primary?: boolean; small?: boolean; className?: string }) {
   const open = () => window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: { where } }));
@@ -46,25 +105,13 @@ export function ClassSignupDialog() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const form = new FormData(e.currentTarget);
-    try {
-      const res = await fetch("/api/clase/registro", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre: name, correo: email, website_url: String(form.get("website_url") ?? "") }),
-      });
-      const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
-      if (!res.ok || !json?.ok || !json.url) {
-        setError(json?.error ?? "No pudimos registrarte. Intenta de nuevo.");
-        setBusy(false);
-        return;
-      }
-      (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "class_signup" });
-      window.location.assign(json.url);
-    } catch {
-      setError("No pudimos registrarte. Revisa tu conexión e intenta de nuevo.");
+    const result = await registerForClass(name, email, String(new FormData(e.currentTarget).get("website_url") ?? ""));
+    if ("error" in result) {
+      setError(result.error);
       setBusy(false);
+      return;
     }
+    window.location.assign(result.url);
   }
 
   const field = "w-full rounded-xl border border-white/15 bg-white/[0.05] px-4 py-3 text-base text-white placeholder:text-white/40 focus:border-[var(--accent)] focus:outline-none";
