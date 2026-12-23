@@ -126,15 +126,22 @@ export default function ClasePage() {
         </div>
       </section>
 
-      <section id="quien-soy" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Quién te va a enseñar</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">{FOUNDER.name}, {FOUNDER.role}</h2>
-        <div className="lp-panel mt-12 grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-12">
-          <div className="flex flex-col gap-6">
-            {FOUNDER.photo && <Image src={FOUNDER.photo} alt={`${FOUNDER.name}, ${FOUNDER.role}`} width={864} height={1152} unoptimized loading="lazy" className="mx-auto h-auto w-full max-w-sm rounded-2xl" />}
-            <ul className="space-y-3">
+      <section id="quien-soy" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="lp-founder">
+          {FOUNDER.photo && (
+            <div className="lp-founder-photo" aria-hidden="true">
+              <Image src={FOUNDER.photo} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" unoptimized className="object-cover" />
+            </div>
+          )}
+          <div className="lp-founder-body">
+            <p className="lp-eyebrow">Quién te va a enseñar</p>
+            <h2 className="lp-h2 lp-rise mt-3 !text-[clamp(2.2rem,6vw,3.6rem)]">
+              <span className="text-[var(--accent)]">{FOUNDER.name}</span>
+              <span className="block text-[0.5em] font-semibold leading-tight text-white/80">{FOUNDER.role}</span>
+            </h2>
+            <ul className="mt-7 space-y-3">
               {FOUNDER.credentials.map((c) => (
-                <li key={c} className="flex items-start gap-3 text-base font-semibold leading-snug text-white">
+                <li key={c} className="flex items-start gap-3 text-base font-semibold leading-snug text-white sm:text-lg">
                   <span className="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[rgba(181,255,43,0.15)] text-[var(--accent)]">
                     <IconCheck size={14} />
                   </span>
@@ -142,14 +149,12 @@ export default function ClasePage() {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="space-y-5 text-base leading-relaxed text-ink-muted sm:text-lg">
-            {FOUNDER.story.map((paragraph, i) => (
-              <p key={i} className={i === 0 ? "text-white/90" : ""}>
-                {paragraph}
-              </p>
-            ))}
-            <div className="pt-2">
+            <div className="mt-7 space-y-4 text-base leading-relaxed text-white/70 sm:text-[1.05rem]">
+              {FOUNDER.story.map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+            <div className="mt-8">
               <ClassCta primary where="clase-juan" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
             </div>
           </div>

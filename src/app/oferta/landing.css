@@ -926,3 +926,67 @@
     transform: translateY(18px);
   }
 }
+
+/* ───────── Quién te va a enseñar: la foto ocupa el bloque ───────── */
+.lp-founder {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #060706;
+  box-shadow: 0 30px 90px -40px rgba(0, 0, 0, 0.9);
+}
+
+.lp-founder-photo {
+  position: relative;
+  height: 26rem;
+}
+
+.lp-founder-photo img {
+  object-position: 50% 8%;
+}
+
+.lp-founder-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(6, 7, 6, 0) 50%, #060706 100%);
+}
+
+.lp-founder-body {
+  position: relative;
+  z-index: 2;
+  padding: 0 1.4rem 2rem;
+  margin-top: -3.5rem;
+}
+
+@media (min-width: 1024px) {
+  .lp-founder {
+    min-height: 40rem;
+    display: flex;
+    align-items: center;
+  }
+
+  .lp-founder-photo {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 52%;
+    height: auto;
+  }
+
+  .lp-founder-photo img {
+    object-position: 50% 6%;
+  }
+
+  .lp-founder-photo::after {
+    background:
+      linear-gradient(to right, #060706 0%, rgba(6, 7, 6, 0) 40%),
+      linear-gradient(to top, #060706 0%, rgba(6, 7, 6, 0) 14%);
+  }
+
+  .lp-founder-body {
+    width: 56%;
+    padding: 3.5rem 0 3.5rem 3.5rem;
+    margin-top: 0;
+  }
+}
