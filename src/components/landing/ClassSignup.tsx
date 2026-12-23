@@ -59,7 +59,7 @@ export function ClassInlineForm({ where, light = false }: { where: string; light
           {error}
         </p>
       )}
-      <p className="cz-form-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
+      <p className="cz-form-note">Solo tu nombre y tu correo.</p>
     </form>
   );
 }

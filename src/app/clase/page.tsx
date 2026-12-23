@@ -71,7 +71,7 @@ export default function ClasePage() {
           </h1>
           <p className="cz-sub">En una clase gratis te muestro, dentro de la plataforma y paso a paso, cómo armar el sistema que contesta a tus clientes, agenda y les hace seguimiento <strong>aunque tú no estés</strong>. Sales sabiendo qué montar en tu negocio.</p>
           <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-          <p className="cz-note">Gratis · solo tu nombre y tu correo · sin tarjeta</p>
+          <p className="cz-note">Gratis · solo tu nombre y tu correo</p>
         </div>
       </section>
 
@@ -239,7 +239,7 @@ export default function ClasePage() {
             <FunnelsLogoMark className="h-7 w-7 flex-none" />
             <span>Funnels Labs</span>
           </a>
-          <p>Sistemas de ventas con IA para negocios que venden por WhatsApp.</p>
+          <p>Sistemas de ventas con IA para negocios</p>
           <Link href="/login">Iniciar sesión</Link>
         </div>
         <p className="cz-wrap cz-copy">© {new Date().getFullYear()} Funnels Labs</p>

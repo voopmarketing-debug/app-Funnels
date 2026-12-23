@@ -2,7 +2,7 @@
 
 /** «Qué pasa al registrarte»: the three real steps, in order. */
 export const REGISTER_STEPS = [
-  { title: "Te registras", text: "Con tu nombre y tu correo. Sin tarjeta." },
+  { title: "Te registras", text: "Con tu nombre y tu correo." },
   { title: "Recibes tu clase y tus bonos", text: "Te llegan al correo y por WhatsApp: el link de la clase, la guía de 12 skills y el prompt maestro." },
   { title: "La ves cuando quieras", text: "Y si al terminar quieres armar tu sistema, ahí mismo eliges tu plan." },
 ];
