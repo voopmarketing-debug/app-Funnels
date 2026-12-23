@@ -169,6 +169,20 @@
     var(--cz-bg);
 }
 
+/* Fondo de cuadros, siempre a la vista y más marcado hacia el centro */
+.cz-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(181, 255, 43, 0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(181, 255, 43, 0.12) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 35%, transparent 100%);
+}
+
 /* Velo abajo para que el texto de abajo se lea sobre tus piernas y el suelo */
 .cz-hero::after {
   content: "";
@@ -176,13 +190,15 @@
   inset-inline: 0;
   bottom: 0;
   z-index: 3;
-  height: 34%;
+  height: 26%;
   pointer-events: none;
-  background: linear-gradient(to top, rgba(5, 6, 5, 0.92), transparent);
+  background: linear-gradient(to top, rgba(5, 6, 5, 0.8), transparent);
 }
 
 .cz-hero-in {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: var(--cz-hero-h);
 }
 
@@ -208,22 +224,26 @@
   display: inline-block;
 }
 
-/* Tú: de pie, completo, delante del titular */
+/* Tú: de pie y completo en el espacio que deja el titular, sin taparlo */
 .cz-juan {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  left: 50%;
-  bottom: clamp(0.8rem, 3svh, 2rem);
-  height: calc(100% - clamp(7.5rem, 17svh, 10rem));
-  aspect-ratio: 864 / 1152;
-  transform: translateX(-50%);
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: 0.8rem;
+  padding-bottom: clamp(0.8rem, 3svh, 2rem);
   filter: drop-shadow(0 0 28px rgba(181, 255, 43, 0.28)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
 }
 
 .cz-juan img {
+  position: absolute;
+  top: 0;
+  bottom: clamp(0.8rem, 3svh, 2rem);
+  left: 50%;
+  translate: -50% 0;
   display: block;
-  height: 100%;
-  width: 100%;
+  height: calc(100% - clamp(0.8rem, 3svh, 2rem));
+  width: auto;
 }
 
 /* Abajo: la explicación a un lado y el botón al otro, sin tapar tu cara */
@@ -261,8 +281,12 @@
 /* Celular: el texto y el botón ocupan abajo, así que tú te quedas completo justo encima */
 @media (max-width: 899px) {
   .cz-juan {
+    padding-bottom: 11.5rem;
+  }
+
+  .cz-juan img {
     bottom: 11.5rem;
-    height: calc(100% - 11.5rem - 8.2rem);
+    height: calc(100% - 11.5rem);
   }
 }
 
@@ -367,11 +391,11 @@
 @keyframes cz-juan-in {
   from {
     opacity: 0;
-    transform: translateX(-50%) translateY(60px) scale(0.96);
+    transform: translateY(60px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateX(-50%);
+    transform: none;
   }
 }
 
@@ -421,7 +445,7 @@
   transform-origin: 50% 100%;
   -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
   mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .cz-stars {
