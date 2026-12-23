@@ -26,10 +26,10 @@ describe("codeInMessage", () => {
 });
 
 describe("link and greeting", () => {
-  it("builds a wa.me link with the first name and the code", () => {
+  it("builds a wa.me link that asks for access and carries the code", () => {
     const link = classWhatsAppLink("María Pérez", "K7M2QX");
     expect(link.startsWith("https://wa.me/")).toBe(true);
-    expect(decodeURIComponent(link)).toContain("soy María.");
+    expect(decodeURIComponent(link)).toContain("quiero mi acceso a la clase gratuita");
     expect(decodeURIComponent(link)).toContain("K7M2QX");
   });
   it("the welcome email names what is learned, links the class and escapes the name", () => {

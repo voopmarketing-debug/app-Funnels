@@ -24,9 +24,9 @@ export function newClassCode(random: () => number = Math.random): string {
 
 export const isClassCode = (v: unknown): v is string => typeof v === "string" && /^[A-HJ-NP-Z2-9]{6}$/.test(v);
 
-export function classWhatsAppLink(name: string, code: string): string {
-  const first = name.trim().split(/\s+/)[0] ?? "";
-  const text = `Hola, soy ${first}. Quiero ver la clase gratuita. Mi código: ${code}`;
+export function classWhatsAppLink(_name: string, code: string): string {
+  // The code is how the chat is matched with the form; the rest is what the person is asking for, in their own words.
+  const text = `Hola, quiero mi acceso a la clase gratuita. Mi código: ${code}`;
   return `https://wa.me/${classWhatsAppNumber()}?text=${encodeURIComponent(text)}`;
 }
 
@@ -54,19 +54,10 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || "";
 export function classGreeting(name: string, code: string): string {
   const first = firstName(name);
   return [
-    `Hola${first ? ` ${first}` : ""} 👋`,
-    "",
-    "¿Cuántas veces te escribió un cliente y, cuando por fin le respondiste, ya le había comprado a otro?",
-    "",
-    "En esta clase quiero enseñarte cómo tener un sistema de ventas que venda por ti: que atienda a tus clientes a cualquier hora, y que te diga qué necesitan y qué puedes mejorar.",
-    "",
-    "Lo vas a ver funcionando, paso a paso, dentro de la plataforma:",
-    ...CLASS_LESSONS.map((item) => `✅ ${item}`),
-    "",
-    "Mira tu clase aquí:",
+    `¡Hola${first ? ` ${first}` : ""}! 🙌 Aquí tienes tu clase:`,
     classWatchUrl(code),
     "",
-    "Tu negocio puede vender mientras tú descansas. Empieza hoy.",
+    "Quedo atento: cuando la veas, cuéntame qué te pareció y te ayudo a armar el sistema de ventas de tu negocio.",
   ].join("\n");
 }
 
