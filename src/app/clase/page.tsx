@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import { IconCheck, IconGlobe, IconSpark } from "@/components/landing/Icons";
 import { ClassCta, ClassInlineForm, ClassSignupDialog } from "@/components/landing/ClassSignup";
-import { CityCanvas } from "@/components/landing/clase/CityCanvas";
+import { HeroGlow } from "@/components/landing/clase/HeroGlow";
 import { CLASS_BONUSES, CLASS_LEARN_DETAIL, FOUNDER } from "@/lib/landingContent";
 import { LEARN_VISUALS, REGISTER_STEPS } from "@/lib/claseContent";
 import "../oferta/landing.css";
@@ -44,11 +44,16 @@ export default function ClasePage() {
         </div>
       </header>
 
-      {/* 1 · Portada: la ciudad de noche dibujada con código; el verde brillante sigue al cursor */}
+      {/* 1 · Portada: la ciudad de noche; el verde brillante aparece donde pasa el cursor */}
       <section id="inicio" className="cz-hero">
         <div className="cz-bg" aria-hidden="true">
-          <CityCanvas />
+          <Image src="/landing/city.jpg" alt="" fill priority unoptimized sizes="100vw" className="cz-bg-img" />
+          <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-amb" />
+          <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-lit" />
+          <div className="cz-fog cz-fog-a" />
+          <div className="cz-fog cz-fog-b" />
         </div>
+        <HeroGlow />
         <div className="cz-wrap cz-hero-in">
           <span className="cz-pill">
             <FunnelsLogoMark className="h-5 w-5" />
