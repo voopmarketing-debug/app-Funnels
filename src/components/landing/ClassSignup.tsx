@@ -107,7 +107,7 @@ export function ClassSignupDialog() {
           </p>
         )}
         <button type="submit" disabled={busy} className="lp-btn w-full justify-center disabled:opacity-60">
-          {busy ? "Abriendo WhatsApp…" : "Ir a WhatsApp"}
+          {busy ? "Registrándote…" : "Registrarme a la clase ahora"}
           <span className="lp-btn-arrow">
             <IconArrow size={18} />
           </span>
