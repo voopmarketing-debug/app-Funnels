@@ -43,24 +43,31 @@ export default function ClasePage() {
         </div>
       </header>
 
-      {/* 1 · Portada */}
+      {/* 1 · Portada: el titular queda detrás de Juan, que se ve completo y de pie sobre el suelo */}
       <section id="inicio" className="cz-hero">
         <div className="cz-stars" aria-hidden="true" />
+        <div className="cz-halo" aria-hidden="true" />
         <div className="cz-floor" aria-hidden="true" />
-        <div className="cz-wrap cz-hero-copy">
-          <span className="cz-badge" aria-hidden="true">
-            <FunnelsLogoMark className="h-8 w-8" />
-          </span>
-          <p className="cz-eyebrow">Clase gratuita</p>
-          <h1 className="cz-h1">
-            Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
-          </h1>
-          <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
-          <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-          <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
-        </div>
-        <div className="cz-juan" aria-hidden="true">
-          <Image src={FOUNDER.photo} alt="" width={864} height={1152} priority unoptimized sizes="(min-width:900px) 460px, 86vw" />
+        <div className="cz-wrap cz-hero-in">
+          <div className="cz-hero-top">
+            <p className="cz-eyebrow">Clase gratuita</p>
+            <h1 className="cz-h1">
+              <span className="cz-ln cz-ln-1">Arma el sistema de ventas</span>{" "}
+              <span className="cz-ln cz-ln-2">
+                de tu negocio <span className="cz-hl">en una sola clase</span>
+              </span>
+            </h1>
+          </div>
+          <div className="cz-juan" aria-hidden="true">
+            <Image src="/landing/juan-cut.webp" alt="" width={864} height={1152} priority unoptimized sizes="(min-width:900px) 520px, 86vw" />
+          </div>
+          <div className="cz-hero-bottom">
+            <p className="cz-sub">Te enseño a montar el sistema que contesta, agenda y hace seguimiento por ti. Dentro de la plataforma, funcionando.</p>
+            <div className="cz-hero-cta">
+              <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
+              <p className="cz-note">Solo tu nombre y tu correo. Sin tarjeta.</p>
+            </div>
+          </div>
         </div>
       </section>
 

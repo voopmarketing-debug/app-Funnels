@@ -159,72 +159,212 @@
 
 /* ───────── 1 · Portada ───────── */
 .cz-hero {
+  --cz-hero-h: max(40rem, calc(100svh - 3.5rem));
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   overflow: hidden;
+  min-height: var(--cz-hero-h);
   background:
-    radial-gradient(60% 50% at 50% 100%, rgba(181, 255, 43, 0.2), transparent 70%),
+    radial-gradient(60% 50% at 50% 100%, rgba(181, 255, 43, 0.22), transparent 70%),
     radial-gradient(45% 35% at 50% 0%, rgba(181, 255, 43, 0.07), transparent 70%),
     var(--cz-bg);
 }
 
-.cz-hero-copy {
-  position: relative;
+/* Velo abajo para que el texto de abajo se lea sobre tus piernas y el suelo */
+.cz-hero::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: clamp(2.6rem, 6vw, 4.6rem);
+  height: 34%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 6, 5, 0.92), transparent);
+}
+
+.cz-hero-in {
+  position: relative;
+  min-height: var(--cz-hero-h);
+}
+
+/* Arriba: el titular, grande, en la capa de atrás */
+.cz-hero-top {
+  position: relative;
+  z-index: 2;
+  padding-top: clamp(1.6rem, 4.5svh, 3rem);
   text-align: center;
 }
 
-.cz-badge {
-  display: inline-flex;
-  height: 3.4rem;
-  width: 3.4rem;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.1rem;
-  border: 1px solid rgba(181, 255, 43, 0.35);
-  border-radius: 1rem;
-  background: rgba(181, 255, 43, 0.08);
-  box-shadow: 0 0 40px rgba(181, 255, 43, 0.25);
-}
-
 .cz-hero .cz-eyebrow {
-  margin-bottom: 0.8rem;
+  margin-bottom: 0.7rem;
 }
 
-.cz-hero .cz-sub {
-  margin-bottom: 1.8rem;
+.cz-hero .cz-h1 {
+  max-width: none;
+  font-size: clamp(1.7rem, 5.1vw, 4.7rem);
+  line-height: 1.02;
 }
 
-.cz-note {
-  margin: 0.9rem 0 0;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.5);
+.cz-ln {
+  display: inline-block;
 }
 
-/* Tú, de pie, saliendo del resplandor: la foto se funde con el fondo, sin borde */
+/* Tú: de pie, completo, delante del titular */
 .cz-juan {
-  position: relative;
-  z-index: 2;
-  width: min(88vw, 480px);
-  margin-top: -0.5rem;
-  mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%), linear-gradient(to bottom, #000 80%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: radial-gradient(ellipse 50% 60% at 50% 44%, #000 48%, transparent 100%), linear-gradient(to bottom, #000 80%, transparent 100%);
-  mask-composite: intersect;
-  animation: cz-float 7s ease-in-out infinite;
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 0;
+  height: calc(100% - clamp(6.5rem, 15svh, 8.5rem));
+  aspect-ratio: 864 / 1152;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 28px rgba(181, 255, 43, 0.28)) drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
 }
 
 .cz-juan img {
   display: block;
+  height: 100%;
   width: 100%;
-  height: auto;
+}
+
+/* Abajo: la explicación a un lado y el botón al otro, sin tapar tu cara */
+.cz-hero-bottom {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  bottom: clamp(1.4rem, 4svh, 2.6rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  padding-inline: 1.25rem;
+  text-align: center;
+}
+
+.cz-hero .cz-sub {
+  max-width: 20rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.cz-hero-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cz-note {
+  margin: 0.8rem 0 0;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+@media (min-width: 900px) {
+  .cz-hero-bottom {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    max-width: 78rem;
+    margin-inline: auto;
+    padding-inline: 2rem;
+    text-align: left;
+  }
+
+  .cz-hero .cz-sub {
+    max-width: 17rem;
+    font-size: 0.95rem;
+  }
+
+  .cz-hero-cta {
+    align-items: flex-end;
+  }
+}
+
+/* Halo giratorio detrás de ti */
+.cz-halo {
+  position: absolute;
+  left: 50%;
+  bottom: -18%;
+  z-index: 1;
+  width: min(120vw, 62rem);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 8%, rgba(181, 255, 43, 0.22) 14%, transparent 28%, rgba(181, 255, 43, 0.14) 48%, transparent 62%, rgba(181, 255, 43, 0.2) 80%, transparent 94%);
+  filter: blur(34px);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cz-hero .cz-eyebrow,
+  .cz-ln,
+  .cz-hero-bottom > * {
+    animation: cz-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .cz-hero .cz-eyebrow {
+    animation-delay: 0.05s;
+  }
+
+  .cz-ln-1 {
+    animation-delay: 0.15s;
+  }
+
+  .cz-ln-2 {
+    animation-delay: 0.3s;
+  }
+
+  .cz-hero-bottom > :nth-child(1) {
+    animation-delay: 0.7s;
+  }
+
+  .cz-hero-bottom > :nth-child(2) {
+    animation-delay: 0.85s;
+  }
+
+  .cz-juan {
+    animation: cz-juan-in 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+  }
+
+  .cz-juan img {
+    animation: cz-float 7s ease-in-out 1.5s infinite;
+  }
+
+  .cz-halo {
+    animation: cz-spin 26s linear infinite;
+  }
+
+  .cz-floor {
+    animation: cz-flow 2.4s linear infinite;
+  }
+
+  .cz-hero .cz-hl {
+    background-image: linear-gradient(100deg, var(--cz-lime) 40%, #e4ff9a 50%, var(--cz-lime) 60%);
+    background-size: 250% 100%;
+    animation: cz-shine 4.5s ease-in-out 1.4s infinite;
+  }
+}
+
+@keyframes cz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cz-juan-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(60px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes cz-float {
@@ -233,7 +373,30 @@
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes cz-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes cz-flow {
+  to {
+    background-position: 0 64px, 0 0;
+  }
+}
+
+@keyframes cz-shine {
+  0%,
+  35% {
+    background-position: 100% 0;
+  }
+  65%,
+  100% {
+    background-position: 0 0;
   }
 }
 
@@ -294,13 +457,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cz-juan,
-  .cz-stars::before,
-  .cz-stars::after {
-    animation: none;
-  }
-}
 
 /* ───────── 2 · Quién enseña ───────── */
 .cz-creds {
