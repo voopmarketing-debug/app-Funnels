@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import { IconCheck, IconGlobe, IconSpark } from "@/components/landing/Icons";
 import { ClassCta, ClassInlineForm, ClassSignupDialog } from "@/components/landing/ClassSignup";
+import { HeroGlow } from "@/components/landing/clase/HeroGlow";
 import { CLASS_BONUSES, CLASS_LEARN_DETAIL, FOUNDER } from "@/lib/landingContent";
 import { LEARN_VISUALS, REGISTER_STEPS } from "@/lib/claseContent";
 import "../oferta/landing.css";
@@ -47,6 +48,7 @@ export default function ClasePage() {
       <section id="inicio" className="cz-hero">
         <div className="cz-stars" aria-hidden="true" />
         <div className="cz-halo" aria-hidden="true" />
+        <HeroGlow />
         <div className="cz-floor" aria-hidden="true" />
         <div className="cz-wrap cz-hero-in">
           <div className="cz-hero-top">
