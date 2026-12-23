@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { IconCheck, IconChat, IconGlobe, IconMegaphone, IconScale, IconShare, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
+import { IconCheck, IconColumns, IconGlobe, IconMegaphone, IconMoon, IconRepeat, IconScale, IconSpark, IconStar, IconTooth, IconWrench } from "@/components/landing/Icons";
 import { ClassCta, ClassSignupDialog } from "@/components/landing/ClassSignup";
 import { Spotlight } from "@/components/landing/Spotlight";
 import { VideoSlot } from "@/components/landing/VideoSlot";
-import { AUDIENCE_LINE, CLASS_BONUSES, CLASS_LEARN, CLASS_STEPS, FOUNDER, SEGMENTS } from "@/lib/landingContent";
+import { AUDIENCE_LINE, CLASS_BONUSES, CLASS_DETAILS, CLASS_LEARN, CLASS_LEARN_DETAIL, FOUNDER, SEGMENTS } from "@/lib/landingContent";
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "../oferta/landing.css";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphone];
-const STEP_ICONS = [IconChat, IconShare, IconSpark];
+const LEARN_ICONS = [IconMoon, IconGlobe, IconColumns, IconSpark, IconRepeat, IconMegaphone];
 const BONUS_ICONS = [IconSpark, IconGlobe];
 const FEATURES_LINE = ["Contesta todo el día", "Agenda tus citas", "CRM por etapas", "Difusiones por WhatsApp", "Páginas web con IA", "Instagram y Messenger", "Un asistente que te ayuda"];
 
@@ -63,10 +63,39 @@ export default function ClasePage() {
             <ClassCta primary where="clase-hero" label="Ver clase gratuita" className="w-full sm:w-auto" />
           </div>
         </div>
-        <div className="lp-robot" aria-hidden="true">
+        <div className="lp-robot lp-person" aria-hidden="true">
           <div className="lp-robot-move">
-            <Image src="/landing/hero-robot.jpg" alt="" width={1100} height={1370} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
-            <span className="lp-robot-glow" />
+            <Image src={FOUNDER.photo} alt="" width={864} height={1152} priority unoptimized sizes="(min-width:1024px) 46vw, 100vw" className="block h-auto w-full" />
+          </div>
+        </div>
+      </section>
+
+      <section id="quien-soy" className="relative mx-auto max-w-6xl px-4 pb-6 pt-10 sm:px-6 sm:pt-16">
+        <div className="lp-expert lp-rise">
+          <div className="lp-expert-body">
+            <p className="lp-eyebrow">Quién te va a enseñar</p>
+            <h2 className="lp-h2 mt-3 !text-[clamp(1.7rem,4.2vw,2.6rem)]">
+              <span className="text-[var(--accent)]">{FOUNDER.name}</span>, {FOUNDER.role}
+            </h2>
+            <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+              {FOUNDER.credentials.map((c) => (
+                <li key={c} className="flex items-start gap-3 text-[0.95rem] font-semibold leading-snug text-white">
+                  <span className="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[rgba(181,255,43,0.15)] text-[var(--accent)]">
+                    <IconCheck size={14} />
+                  </span>
+                  {c}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 space-y-3 text-base leading-relaxed text-white/70">
+              {FOUNDER.story.slice(1).map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </div>
+          </div>
+          <div className="lp-expert-photo" aria-hidden="true">
+            <span className="lp-expert-block" />
+            <Image src={FOUNDER.photo} alt="" width={864} height={1152} unoptimized className="relative h-full w-full rounded-2xl object-cover" />
           </div>
         </div>
       </section>
@@ -99,65 +128,52 @@ export default function ClasePage() {
         </div>
       </section>
 
-      <section id="clase" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Lo que vas a ver</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl whitespace-nowrap text-center !text-[clamp(1.3rem,5.4vw,2.6rem)]">Lo que te llevas de la clase</h2>
-        {v.src && (
-          <div className="mx-auto mt-12 max-w-4xl">
+      {v.src && (
+        <section id="clase" className="relative mx-auto max-w-6xl px-6 pb-6 pt-4 sm:pt-10">
+          <div className="mx-auto max-w-4xl">
             <VideoSlot src={v.src} poster={v.poster} title="Mira cómo es la clase" slot="clase-promo" />
           </div>
-        )}
-        <Spotlight className="lp-steps mt-14 grid gap-6 md:grid-cols-3">
-          {CLASS_STEPS.map((s, i) => {
-            const Icon = STEP_ICONS[i];
+        </section>
+      )}
+
+      <section id="aprender" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <h2 className="lp-h2 lp-rise text-center">
+          Lo que vas a <span className="lp-lime">aprender</span>
+        </h2>
+        <Spotlight className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {CLASS_LEARN_DETAIL.map((item, i) => {
+            const Icon = LEARN_ICONS[i];
             return (
-              <div key={s.n} className="lp-card lp-rise p-7 text-center" style={{ "--i": i } as React.CSSProperties}>
-                <span className="lp-icon mx-auto">
+              <div key={item.title} className="lp-card lp-rise p-6" style={{ "--i": i } as React.CSSProperties}>
+                <span className="lp-icon">
                   <Icon />
                 </span>
-                <p className="mt-5 text-xl font-bold tracking-tight text-white">{s.title}</p>
-                <p className="mt-3 text-sm leading-relaxed text-ink-muted">{s.text}</p>
+                <p className="mt-5 text-lg font-bold leading-snug tracking-tight text-white">{item.title}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.text}</p>
               </div>
             );
           })}
         </Spotlight>
         <div className="mt-12 flex justify-center">
-          <ClassCta primary where="clase-pasos" label="Ver clase gratuita" className="w-full sm:w-auto" />
+          <ClassCta primary where="clase-aprender" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
         </div>
       </section>
 
-      <section id="quien-soy" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        <div className="lp-founder">
-          {FOUNDER.photo && (
-            <div className="lp-founder-photo" aria-hidden="true">
-              <Image src={FOUNDER.photo} alt="" fill sizes="(min-width: 1024px) 640px, 100vw" unoptimized className="object-cover" />
-            </div>
-          )}
-          <div className="lp-founder-body">
-            <p className="lp-eyebrow">Quién te va a enseñar</p>
-            <h2 className="lp-h2 lp-rise mt-3 !text-[clamp(2.2rem,6vw,3.6rem)]">
-              <span className="text-[var(--accent)]">{FOUNDER.name}</span>
-              <span className="block text-[0.5em] font-semibold leading-tight text-white/80">{FOUNDER.role}</span>
-            </h2>
-            <ul className="mt-7 space-y-3">
-              {FOUNDER.credentials.map((c) => (
-                <li key={c} className="flex items-start gap-3 text-base font-semibold leading-snug text-white sm:text-lg">
-                  <span className="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[rgba(181,255,43,0.15)] text-[var(--accent)]">
-                    <IconCheck size={14} />
-                  </span>
-                  {c}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-7 space-y-4 text-base leading-relaxed text-white/70 sm:text-[1.05rem]">
-              {FOUNDER.story.map((paragraph, i) => (
-                <p key={i}>{paragraph}</p>
-              ))}
-            </div>
-            <div className="mt-8">
-              <ClassCta primary where="clase-juan" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
-            </div>
-          </div>
+      <section id="detalles" className="relative mx-auto max-w-6xl px-6 py-16 sm:py-24">
+        <h2 className="lp-h2 lp-rise text-center">
+          Detalles de <span className="lp-lime">la clase</span>
+        </h2>
+        <ol className="lp-details mt-12">
+          {CLASS_DETAILS.map((d, i) => (
+            <li key={d.title} className="lp-rise" style={{ "--i": i } as React.CSSProperties}>
+              <span className="lp-details-n">{i + 1}</span>
+              <p className="mt-4 text-base font-bold tracking-tight text-white">{d.title}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{d.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-12 flex justify-center">
+          <ClassCta primary where="clase-detalles" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
         </div>
       </section>
 
@@ -178,27 +194,38 @@ export default function ClasePage() {
         </Spotlight>
       </section>
 
-      <section id="bonos" className="relative mx-auto max-w-5xl px-6 py-16 sm:py-24">
-        <p className="lp-eyebrow text-center">Bonos</p>
-        <h2 className="lp-h2 lp-rise mx-auto mt-3 max-w-3xl text-center">Al registrarte recibes dos bonos</h2>
-        <Spotlight className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-2">
-          {CLASS_BONUSES.map((b, i) => {
-            const Icon = BONUS_ICONS[i];
-            return (
-              <div key={b.title} className="lp-card lp-rise flex gap-4 p-5" style={{ "--i": i } as React.CSSProperties}>
-                <span className="inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-[var(--accent)]">
+      <section id="bonos" className="relative mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-24">
+        <div className="lp-offer lp-rise">
+          <div className="lp-offer-art" aria-hidden="true">
+            {CLASS_BONUSES.map((b, i) => {
+              const Icon = BONUS_ICONS[i];
+              return (
+                <div key={b.title} className={`lp-offer-card ${i === 0 ? "lp-offer-card-a" : "lp-offer-card-b"}`}>
+                  <span className="lp-offer-chip">Bono {i + 1}</span>
                   <Icon />
-                </span>
-                <div>
-                  <p className="text-base font-bold leading-snug tracking-tight text-white">{b.title}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">{b.text}</p>
+                  <p>{b.title}</p>
                 </div>
-              </div>
-            );
-          })}
-        </Spotlight>
-        <div className="mt-10 flex justify-center">
-          <ClassCta primary where="clase-bonos" label="Registrarme a la clase ahora" className="w-full sm:w-auto" />
+              );
+            })}
+          </div>
+          <div className="lp-offer-body">
+            <FunnelsLogoMark className="h-9 w-9" />
+            <p className="lp-eyebrow mt-5">Regístrate hoy</p>
+            <p className="mt-2 text-3xl font-extrabold leading-tight tracking-tight text-[var(--accent)] sm:text-4xl">Clase gratuita + 2 bonos</p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted">Solo con tu nombre y tu correo. Sin tarjeta.</p>
+            <ul className="mt-5 space-y-2 text-left text-sm font-semibold text-white">
+              {CLASS_BONUSES.map((b) => (
+                <li key={b.title} className="flex items-start gap-2.5">
+                  <IconCheck size={16} className="mt-0.5 flex-none text-[var(--accent)]" />
+                  {b.title}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7">
+              <ClassCta primary where="clase-bonos" label="Registrarme a la clase ahora" className="w-full" />
+            </div>
+            <p className="mt-5 text-base font-bold leading-snug text-white">Empieza hoy y sal con tu sistema de ventas listo.</p>
+          </div>
         </div>
       </section>
 

@@ -927,66 +927,210 @@
   }
 }
 
-/* ───────── Quién te va a enseñar: la foto ocupa el bloque ───────── */
-.lp-founder {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: #060706;
-  box-shadow: 0 30px 90px -40px rgba(0, 0, 0, 0.9);
+/* ───────── Clase: Juan en la portada ───────── */
+.lp-person {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 20%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to bottom, transparent 0, #000 20%);
+  mask-composite: intersect;
 }
 
-.lp-founder-photo {
-  position: relative;
-  height: 26rem;
+@media (max-width: 1023px) {
+  .lp-person {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+  }
 }
 
-.lp-founder-photo img {
-  object-position: 50% 8%;
-}
-
-.lp-founder-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgba(6, 7, 6, 0) 50%, #060706 100%);
-}
-
-.lp-founder-body {
-  position: relative;
-  z-index: 2;
-  padding: 0 1.4rem 2rem;
-  margin-top: -3.5rem;
+.lp-person img {
+  transform: none;
+  aspect-ratio: 1 / 1.12;
+  object-fit: cover;
+  object-position: 50% 0;
 }
 
 @media (min-width: 1024px) {
-  .lp-founder {
-    min-height: 40rem;
-    display: flex;
+  .lp-person {
+    width: min(56vw, 780px);
+    bottom: 0;
+  }
+}
+
+/* ───────── Clase: tarjeta de quién enseña (texto + foto con bloque de color) ───────── */
+.lp-expert {
+  position: relative;
+  display: grid;
+  gap: 2rem;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 1.5rem;
+  background:
+    radial-gradient(60% 90% at 100% 0%, rgba(var(--glow-accent), 0.12), transparent 65%),
+    linear-gradient(180deg, #0f1011, #0a0b0b);
+}
+
+.lp-expert-photo {
+  position: relative;
+  width: min(100%, 17rem);
+  aspect-ratio: 4 / 5;
+  margin: 0 auto;
+}
+
+.lp-expert-block {
+  position: absolute;
+  inset: 14% -7% -7% 14%;
+  border-radius: 1rem;
+  background: var(--accent);
+}
+
+@media (min-width: 900px) {
+  .lp-expert {
+    grid-template-columns: minmax(0, 1fr) 17rem;
     align-items: center;
+    gap: 3rem;
+    padding: 2.5rem 3rem;
   }
 
-  .lp-founder-photo {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 52%;
-    height: auto;
+  .lp-expert-photo {
+    margin: 0;
+  }
+}
+
+/* ───────── Clase: detalles numerados ───────── */
+.lp-details {
+  display: grid;
+  gap: 1.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-details li {
+  text-align: center;
+}
+
+.lp-details-n {
+  display: inline-flex;
+  height: 2.25rem;
+  width: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid rgba(var(--glow-accent), 0.7);
+  color: var(--accent);
+  font-weight: 800;
+}
+
+@media (min-width: 640px) {
+  .lp-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .lp-details {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+/* ───────── Clase: tarjeta de la oferta ───────── */
+.lp-offer {
+  display: grid;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0c0d0e;
+}
+
+.lp-offer-art {
+  position: relative;
+  min-height: 17rem;
+  background:
+    radial-gradient(70% 80% at 30% 30%, rgba(var(--glow-accent), 0.22), transparent 70%),
+    #121314;
+}
+
+.lp-offer-card {
+  position: absolute;
+  display: flex;
+  width: 52%;
+  min-width: 9.5rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  border-radius: 1rem;
+  padding: 1rem 1.1rem 1.2rem;
+  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+}
+
+.lp-offer-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lp-offer-card svg {
+  height: 1.6rem;
+  width: 1.6rem;
+}
+
+.lp-offer-chip {
+  align-self: flex-start;
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lp-offer-card-a {
+  left: 8%;
+  top: 12%;
+  transform: rotate(-7deg);
+  background: var(--accent);
+  color: #0a0b0b;
+}
+
+.lp-offer-card-a .lp-offer-chip {
+  background: #0a0b0b;
+  color: var(--accent);
+}
+
+.lp-offer-card-b {
+  right: 8%;
+  bottom: 10%;
+  transform: rotate(5deg);
+  background: #1b1d1f;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+.lp-offer-card-b svg {
+  color: var(--accent);
+}
+
+.lp-offer-card-b .lp-offer-chip {
+  background: rgba(var(--glow-accent), 0.18);
+  color: var(--accent);
+}
+
+.lp-offer-body {
+  padding: 2rem 1.5rem 2.25rem;
+}
+
+@media (min-width: 860px) {
+  .lp-offer {
+    grid-template-columns: 1.05fr 1fr;
   }
 
-  .lp-founder-photo img {
-    object-position: 50% 6%;
+  .lp-offer-art {
+    min-height: 26rem;
   }
 
-  .lp-founder-photo::after {
-    background:
-      linear-gradient(to right, #060706 0%, rgba(6, 7, 6, 0) 40%),
-      linear-gradient(to top, #060706 0%, rgba(6, 7, 6, 0) 14%);
-  }
-
-  .lp-founder-body {
-    width: 56%;
-    padding: 3.5rem 0 3.5rem 3.5rem;
-    margin-top: 0;
+  .lp-offer-body {
+    padding: 2.75rem 2.5rem;
   }
 }

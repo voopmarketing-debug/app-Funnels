@@ -182,3 +182,22 @@ export const CLASS_BONUSES = [
   { title: "Guía de 10 skills para tu negocio", text: "Listas para pegar en Claude y mejorar tus ventas, tu servicio al cliente y tus anuncios." },
   { title: "Prompt maestro para tu página web", text: "Elige tu nicho y Claude crea una página realista, con animaciones y lista para vender." },
 ];
+
+/** The class, point by point: same six topics as the cover chips (CLASS_LEARN), each with a line that says what it is. */
+export const CLASS_LEARN_DETAIL = [
+  { title: "Vender 24/7 con tu agente", text: "Un agente de ventas que contesta a cualquier hora, con el tono de tu negocio." },
+  { title: "Crear tu sitio web", text: "Tu página lista para recibir clientes, hecha con inteligencia artificial." },
+  { title: "Organizar tus clientes en un CRM", text: "Cada cliente en su etapa, para saber a quién escribirle hoy." },
+  { title: "Tener tu asistente personalizado", text: "Un asistente que te ayuda con las tareas del día a día de tu negocio." },
+  { title: "Automatizar flujos que atraen clientes", text: "Respuestas y mensajes automáticos que atraen y atienden clientes." },
+  { title: "Medir y mejorar tus campañas", text: "Qué medir en tus anuncios y qué ajustar para mejorar los resultados." },
+];
+
+/** «Detalles de la clase»: only what is true of how the class works today. */
+export const CLASS_DETAILS = [
+  { title: "Formato", text: "Clase en video, lista para ver cuando quieras." },
+  { title: "Acceso", text: "Te llega al correo y por WhatsApp apenas te registras." },
+  { title: "Qué necesitas", text: "Solo tu celular o tu computador con internet." },
+  { title: "Qué recibes", text: "La clase y dos bonos: la guía de skills y el prompt maestro." },
+  { title: "Después", text: "Si quieres, al terminar eliges el plan para armar tu sistema." },
+];
