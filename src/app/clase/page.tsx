@@ -69,7 +69,14 @@ export default function ClasePage() {
           <h1 className="cz-h1">
             Arma el sistema de ventas de tu negocio <span className="cz-hl">en una sola clase</span>
           </h1>
-          <p className="cz-sub">En una clase gratis te muestro, paso a paso, cómo armar el sistema de ventas de tu negocio con IA: contesta a tus clientes, agenda citas y les hace seguimiento <strong>aunque tú no estés</strong>. También creas tu sitio web y mucho más. Sales con un <strong>sistema listo para usar</strong>.</p>
+          <p className="cz-sub">
+            <span className="cz-sub-long">
+              En una clase gratis te muestro, paso a paso, cómo armar el sistema de ventas de tu negocio con IA: contesta a tus clientes, agenda citas y les hace seguimiento <strong>aunque tú no estés</strong>. También creas tu sitio web y mucho más. Sales con un <strong>sistema listo para usar</strong>.
+            </span>
+            <span className="cz-sub-short">
+              Te muestro cómo armar tu sistema de ventas con IA: contesta, agenda y hace seguimiento <strong>aunque no estés</strong>. Sales con todo <strong>listo para usar</strong>.
+            </span>
+          </p>
           <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
           <p className="cz-note">Gratis · solo tu nombre y tu correo</p>
         </div>
@@ -90,7 +97,7 @@ export default function ClasePage() {
               </ul>
             </div>
             <aside className="cz-stat cz-stat-a" aria-hidden="true">
-              <small>Ha manejado en pauta</small>
+              <small>He manejado en pauta</small>
               <strong>+100 millones</strong>
             </aside>
             <aside className="cz-stat cz-stat-b" aria-hidden="true">
@@ -100,9 +107,9 @@ export default function ClasePage() {
           </div>
           <div className="cz-teach-copy">
             <p className="cz-eyebrow">Quién te va a enseñar</p>
-            <h2 className="cz-h2">Aprende de quien ya manejó más de 100 millones en pauta</h2>
+            <h2 className="cz-h2">He manejado más de 100 millones en pauta. Ahora te enseño a no perder ventas</h2>
             <p className="cz-lead">
-              Soy {FOUNDER.name}, {FOUNDER.role}. Tus clientes escriben y <strong>nadie contesta a tiempo</strong>. Con nuestra plataforma eso se acaba: tu agente de IA responde, agenda y hace seguimiento por ti, las 24 horas.
+              Soy {FOUNDER.name}, {FOUNDER.role}. En Weibook y Bodytech vi cómo se pierden ventas porque <strong>nadie contesta a tiempo</strong>. Por eso creé una plataforma donde un agente de IA responde, agenda y hace seguimiento por ti, las 24 horas.
             </p>
             <ul className="cz-fix">
               {FIXES.map(([pain, fix]) => (

@@ -302,11 +302,12 @@
 }
 
 .cz-hero .cz-sub {
-  max-width: 40rem;
+  max-width: min(100%, 60rem);
   font-weight: 500;
   text-wrap: balance;
   margin: 1.4rem 0 2rem;
-  font-size: clamp(0.95rem, 1.6vw, 1.1rem);
+  font-size: clamp(0.86rem, 1.5vw, 1.1rem);
+  line-height: 1.5;
   color: rgba(255, 255, 255, 0.88);
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
 }
@@ -1198,4 +1199,19 @@
 
 .cz-teach-copy .cz-lead {
   max-width: 34rem;
+}
+
+/* Descripción de la portada: completa en pantallas anchas, más corta en el celular para que no pase de tres renglones */
+.cz-sub-short {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .cz-sub-long {
+    display: none;
+  }
+
+  .cz-sub-short {
+    display: inline;
+  }
 }
