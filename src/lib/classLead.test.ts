@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classGreeting, classWelcomeEmail, classWhatsAppLink, codeInMessage, isClassCode, newClassCode } from "./classLead";
+import { CLASS_REQUEST_TEXT, classGreeting, classWelcomeEmail, classWhatsAppLink, codeInMessage, decodeInvisibleCode, encodeInvisibleCode, isClassCode, isClassRequest, newClassCode } from "./classLead";
 
 describe("class lead code", () => {
   it("makes six characters without confusing ones", () => {
@@ -25,12 +25,33 @@ describe("codeInMessage", () => {
   });
 });
 
+describe("hidden code", () => {
+  it("is invisible and comes back out of the message", () => {
+    const hidden = encodeInvisibleCode("K7M2QX");
+    expect(hidden.replace(/[\u200b\u200c\u200d]/g, "")).toBe("");
+    expect(decodeInvisibleCode(CLASS_REQUEST_TEXT + hidden)).toBe("K7M2QX");
+    expect(codeInMessage(CLASS_REQUEST_TEXT + hidden)).toBe("K7M2QX");
+  });
+  it("works for every code", () => {
+    for (let i = 0; i < 100; i++) {
+      const code = newClassCode();
+      expect(codeInMessage("x" + encodeInvisibleCode(code))).toBe(code);
+    }
+  });
+  it("a message without it is still recognised as asking for the class", () => {
+    expect(codeInMessage(CLASS_REQUEST_TEXT)).toBeNull();
+    expect(isClassRequest(CLASS_REQUEST_TEXT)).toBe(true);
+    expect(isClassRequest("Hola, ¿cuánto cuesta?")).toBe(false);
+  });
+});
+
 describe("link and greeting", () => {
-  it("builds a wa.me link that asks for access and carries the code", () => {
-    const link = classWhatsAppLink("María Pérez", "K7M2QX");
+  it("builds a wa.me link that shows only the request, with the code hidden in it", () => {
+    const link = classWhatsAppLink("K7M2QX");
     expect(link.startsWith("https://wa.me/")).toBe(true);
-    expect(decodeURIComponent(link)).toContain("quiero mi acceso a la clase gratuita");
-    expect(decodeURIComponent(link)).toContain("K7M2QX");
+    const text = decodeURIComponent(link.split("?text=")[1]);
+    expect(text.replace(/[\u200b\u200c\u200d]/g, "")).toBe(CLASS_REQUEST_TEXT);
+    expect(codeInMessage(text)).toBe("K7M2QX");
   });
   it("the welcome email names what is learned, links the class and escapes the name", () => {
     const mail = classWelcomeEmail("María <b>", "K7M2QX");
@@ -46,5 +67,10 @@ describe("link and greeting", () => {
     expect(text).toContain("María");
     expect(text).not.toContain("Pérez");
     expect(text).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
+  });
+  it("without a code it shares the plain class link", () => {
+    const text = classGreeting("", null);
+    expect(text).toContain("https://funnelslabs.app/clase/ver");
+    expect(text).not.toContain("?c=");
   });
 });

@@ -54,5 +54,5 @@ export async function POST(req: Request) {
       await sendPushToBusiness(businessId, { title: `Nuevo registro a la clase · ${lead.name}`, body: lead.email, url: `/dashboard/businesses/${businessId}/crm`, tag: `clase-${lead.id}` }).catch((err) => console.error("[push] class signup push failed", err));
     }
   }
-  return Response.json({ ok: true, url: classWhatsAppLink(lead.name, lead.code) });
+  return Response.json({ ok: true, url: classWhatsAppLink(lead.code) });
 }

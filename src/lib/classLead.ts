@@ -24,16 +24,46 @@ export function newClassCode(random: () => number = Math.random): string {
 
 export const isClassCode = (v: unknown): v is string => typeof v === "string" && /^[A-HJ-NP-Z2-9]{6}$/.test(v);
 
-export function classWhatsAppLink(_name: string, code: string): string {
-  // The code is how the chat is matched with the form; the rest is what the person is asking for, in their own words.
-  const text = `Hola, quiero mi acceso a la clase gratuita. Mi código: ${code}`;
-  return `https://wa.me/${classWhatsAppNumber()}?text=${encodeURIComponent(text)}`;
+// The code travels INSIDE the prefilled message as invisible characters (zero-width), so the person sees only
+// "Hola, quiero mi acceso a la clase gratuita" and we still know which form it came from. If WhatsApp or the person
+// strips them, the message is still recognised by its words (see handleClassLeadMessage).
+const ZERO = "\u200b";
+const ONE = "\u200c";
+const MARK = "\u200d";
+
+export function encodeInvisibleCode(code: string): string {
+  const bits = Array.from(code).map((ch) => CODE_ALPHABET.indexOf(ch).toString(2).padStart(5, "0")).join("");
+  return MARK + Array.from(bits, (b) => (b === "1" ? ONE : ZERO)).join("");
 }
 
-export const classWatchUrl = (code: string) => `${CLASS_ORIGIN}/clase/ver?c=${code}`;
+export function decodeInvisibleCode(text: string): string | null {
+  const m = new RegExp(`${MARK}([${ZERO}${ONE}]{30})`).exec(text);
+  if (!m) return null;
+  let code = "";
+  for (let i = 0; i < 30; i += 5) {
+    const idx = parseInt(Array.from(m[1].slice(i, i + 5), (c) => (c === ONE ? "1" : "0")).join(""), 2);
+    if (idx >= CODE_ALPHABET.length) return null;
+    code += CODE_ALPHABET[idx];
+  }
+  return code;
+}
 
-/** The code inside a WhatsApp message ("... Mi código: K7M2QX"), or null. */
+export const CLASS_REQUEST_TEXT = "Hola, quiero mi acceso a la clase gratuita";
+
+/** A message that asks for the class, with or without its hidden code. */
+export const isClassRequest = (text: string) => /acceso a la clase gratuita/i.test(text);
+
+export function classWhatsAppLink(code: string): string {
+  return `https://wa.me/${classWhatsAppNumber()}?text=${encodeURIComponent(CLASS_REQUEST_TEXT + encodeInvisibleCode(code))}`;
+}
+
+/** The class page; with the person's code when we know it, so their progress is counted. */
+export const classWatchUrl = (code?: string | null) => (code ? `${CLASS_ORIGIN}/clase/ver?c=${code}` : `${CLASS_ORIGIN}/clase/ver`);
+
+/** The person's code inside a WhatsApp message: hidden in the text, or written out ("... código: K7M2QX") by an older link. */
 export function codeInMessage(text: string): string | null {
+  const hidden = decodeInvisibleCode(text);
+  if (hidden && isClassCode(hidden)) return hidden;
   const m = /c[oó]digo\s*[:\-]?\s*([A-Za-z0-9]{6})\b/i.exec(text);
   const code = m?.[1].toUpperCase();
   return code && isClassCode(code) ? code : null;
@@ -51,7 +81,7 @@ const CLASS_LESSONS = [
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || "";
 
-export function classGreeting(name: string, code: string): string {
+export function classGreeting(name: string, code?: string | null): string {
   const first = firstName(name);
   return [
     `¡Hola${first ? ` ${first}` : ""}! 🙌 Aquí tienes tu clase:`,
@@ -92,26 +122,34 @@ export async function handleClassLeadMessage(params: {
   to: string;
 }): Promise<boolean> {
   const code = codeInMessage(params.text);
-  if (!code || !params.business.wabaPhoneNumberId || !params.business.wabaAccessToken) return false;
+  if (!(code || isClassRequest(params.text)) || !params.business.wabaPhoneNumberId || !params.business.wabaAccessToken) return false;
   if ((await agencyBusinessId()) !== params.business.id) return false;
-  const lead = await prisma.classLead.findUnique({ where: { code } });
-  if (!lead) return false;
+  const lead = code ? await prisma.classLead.findUnique({ where: { code } }) : null;
 
-  const alreadyGreeted = lead.conversationId === params.conversation.id;
-  await prisma.classLead.update({ where: { id: lead.id }, data: { conversationId: params.conversation.id } });
-  await prisma.conversation.update({
-    where: { id: params.conversation.id },
-    data: {
-      customerName: lead.name,
-      customerEmail: lead.email,
-      tags: Array.from(new Set([...params.conversation.tags, "Clase gratuita"])),
-      notes: [params.conversation.notes, `Se registró para la clase gratuita (${lead.email}).`].filter(Boolean).join("\n\n"),
-    },
-  });
-  // The same message sent twice (an edited retry) is greeted once.
-  if (alreadyGreeted) return true;
+  let name = params.conversation.customerName ?? "";
+  if (lead) {
+    name = lead.name;
+    const alreadyGreeted = lead.conversationId === params.conversation.id;
+    await prisma.classLead.update({ where: { id: lead.id }, data: { conversationId: params.conversation.id } });
+    await prisma.conversation.update({
+      where: { id: params.conversation.id },
+      data: {
+        customerName: lead.name,
+        customerEmail: lead.email,
+        tags: Array.from(new Set([...params.conversation.tags, "Clase gratuita"])),
+        notes: [params.conversation.notes, `Se registró para la clase gratuita (${lead.email}).`].filter(Boolean).join("\n\n"),
+      },
+    });
+    // The same message sent twice (an edited retry) is greeted once.
+    if (alreadyGreeted) return true;
+  } else {
+    // Asked for the class without its hidden code (the characters were stripped): still answered, by its words, with the
+    // name WhatsApp shows. Asking a second time goes to the agent as any other message.
+    if (params.conversation.tags.includes("Clase gratuita")) return false;
+    await prisma.conversation.update({ where: { id: params.conversation.id }, data: { tags: [...params.conversation.tags, "Clase gratuita"] } });
+  }
 
-  const text = classGreeting(lead.name, lead.code);
+  const text = classGreeting(name, lead?.code);
   const { messageId } = await sendWhatsAppTextMessage({
     phoneNumberId: params.business.wabaPhoneNumberId,
     accessToken: decryptSecret(params.business.wabaAccessToken),
