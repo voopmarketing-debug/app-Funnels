@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function ClaseVerPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  const { c } = await searchParams;
+export default async function ClaseVerPage({ searchParams }: { searchParams: Promise<{ c?: string; planes?: string }> }) {
+  const { c, planes } = await searchParams;
   const code = typeof c === "string" && isClassCode(c.toUpperCase()) ? c.toUpperCase() : null;
   const v = LANDING_VIDEOS.claseVer;
   return (
@@ -28,7 +28,7 @@ export default async function ClaseVerPage({ searchParams }: { searchParams: Pro
       <section className="relative mx-auto max-w-6xl px-6 pb-24 pt-10 sm:pt-16">
         <p className="lp-eyebrow text-center">Clase gratuita</p>
         <h1 className="lp-h2 mx-auto mt-3 mb-10 max-w-3xl text-center">Cómo armar el sistema de ventas de tu negocio</h1>
-        <ClassWatch src={v.src} poster={v.poster} code={code} gateSeconds={CLASS_GATE_SECONDS} starterPoints={STARTER_POINTS} agendaUrl={AGENDA_CALL_URL} priceStarter="$97" pricePro="$297" />
+        <ClassWatch src={v.src} poster={v.poster} code={code} gateSeconds={CLASS_GATE_SECONDS} starterPoints={STARTER_POINTS} agendaUrl={AGENDA_CALL_URL} priceStarter="$97" pricePro="$297" preview={planes === "1"} />
       </section>
     </main>
   );

@@ -3,8 +3,8 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { IconArrow, IconCheck } from "./Icons";
 import { ClassPlayer } from "./ClassPlayer";
-import { Spotlight } from "./Spotlight";
 import { videoSource } from "@/lib/landingVideos";
+import { Spotlight } from "./Spotlight";
 
 const UNLOCK_KEY = "fl-class-unlocked";
 const UNLOCK_EVENT = "fl-class-unlocked-change";
@@ -14,10 +14,10 @@ const STARTER_URL = "https://agente.funnelslabs.app/register";
  * The class page: the video first. After `gateSeconds` of it watched, the plans appear below it (and stay once seen);
  * the Starter button goes straight to creating the account, where the trial is activated.
  */
-export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agendaUrl, priceStarter, pricePro }: { src: string; poster?: string; code: string | null; gateSeconds: number; starterPoints: string[]; agendaUrl: string; priceStarter: string; pricePro: string }) {
+export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agendaUrl, priceStarter, pricePro, preview = false }: { src: string; poster?: string; code: string | null; gateSeconds: number; starterPoints: string[]; agendaUrl: string; priceStarter: string; pricePro: string; preview?: boolean }) {
   const hasVideo = !!videoSource(src);
   const [seconds, setSeconds] = useState(0);
-  // A video shorter than the usual minutes opens the plans a few seconds before it ends.
+  // A video shorter than the usual minutes opens the plans a few seconds before it ends (never the case for the real class).
   const [duration, setDuration] = useState(0);
   const gate = duration > 0 ? Math.max(5, Math.min(gateSeconds, Math.floor(duration) - 3)) : gateSeconds;
   // Once seen, the plans stay open on later visits (kept in this browser). Server render: closed.
@@ -40,8 +40,8 @@ export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agen
     () => false,
   );
   const [reached, setReached] = useState(false);
-  // Without a video yet (placeholder), the plans are shown so the page is never a dead end.
-  const unlocked = !hasVideo || seen || reached;
+  // The plans only appear after the class has been watched (or once seen before). `?planes=1` opens them for the team to review.
+  const unlocked = seen || reached || preview;
 
   const onGate = useCallback(() => {
     setReached(true);
@@ -62,7 +62,7 @@ export function ClassWatch({ src, poster, code, gateSeconds, starterPoints, agen
     <>
       <div className="mx-auto max-w-4xl">
         <ClassPlayer src={src} poster={poster} title="Clase gratuita: tu sistema de ventas" code={code} gateSeconds={gate} onSeconds={setSeconds} onGate={onGate} onDuration={setDuration} />
-        {!unlocked && (
+        {!unlocked && hasVideo && (
           <p className="mt-5 text-center text-sm text-ink-muted" aria-live="polite">
             Sigue viendo: los planes aparecen en <span className="font-semibold text-white">{mm}:{ss}</span>
           </p>

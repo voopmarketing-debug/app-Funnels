@@ -7,8 +7,8 @@ import { escapeHtml } from "@/lib/htmlEscape";
 // The free class: /clase (name + email) → a WhatsApp chat with the agency's agent → /clase/ver (the class).
 // The person's code travels in the WhatsApp message, which is how the chat is matched with the form.
 
-/** Seconds of the class that open the plans below the video. */
-export const CLASS_GATE_SECONDS = 180;
+/** Seconds of the class that must be watched before the plans appear below the video (5 minutes). */
+export const CLASS_GATE_SECONDS = 300;
 export const CLASS_ORIGIN = "https://funnelslabs.app";
 /** The WhatsApp the registration sends people to: the agent's number (CLASE_WHATSAPP_NUMBER), else the support one. */
 export function classWhatsAppNumber(): string {
