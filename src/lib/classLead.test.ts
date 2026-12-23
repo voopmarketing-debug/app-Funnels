@@ -34,9 +34,11 @@ describe("link and greeting", () => {
   });
   it("the welcome email names what is learned, links the class and escapes the name", () => {
     const mail = classWelcomeEmail("María <b>", "K7M2QX");
-    expect(mail.subject).toContain("María");
+    expect(mail.subject).toBe("María, quiero enseñarte a vender sin estar pegado al celular");
+    expect(classWelcomeEmail("", "K7M2QX").subject).toBe("Quiero enseñarte a vender sin estar pegado al celular");
     expect(mail.html).toContain("https://funnelslabs.app/clase/ver?c=K7M2QX");
-    expect(mail.html).toContain("Medir y mejorar tus campañas");
+    expect(mail.html).toContain("Cómo medir tus campañas y saber qué mejorar");
+    expect(mail.html).toContain("Ver mi clase ahora");
     expect(mail.html).not.toContain("<b>");
   });
   it("greets by first name and shares the class link", () => {

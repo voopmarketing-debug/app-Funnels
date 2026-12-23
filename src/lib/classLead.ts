@@ -3,7 +3,6 @@ import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { decryptSecret } from "@/lib/crypto";
 import { sendWhatsAppTextMessage } from "@/lib/whatsapp";
 import { escapeHtml } from "@/lib/htmlEscape";
-import { CLASS_LEARN } from "@/lib/landingContent";
 
 // The free class: /clase (name + email) → a WhatsApp chat with the agency's agent → /clase/ver (the class).
 // The person's code travels in the WhatsApp message, which is how the chat is matched with the form.
@@ -40,34 +39,54 @@ export function codeInMessage(text: string): string | null {
   return code && isClassCode(code) ? code : null;
 }
 
+/** What the class shows, worded as lessons ("Cómo ...") for the email and the WhatsApp greeting. */
+const CLASS_LESSONS = [
+  "Cómo vender 24/7 con tu agente, incluso cuando duermes",
+  "Cómo crear tu sitio web",
+  "Cómo tener a todos tus clientes organizados en tu CRM",
+  "Cómo tener tu asistente personalizado",
+  "Cómo automatizar flujos que atraen más clientes",
+  "Cómo medir tus campañas y saber qué mejorar",
+];
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || "";
+
 export function classGreeting(name: string, code: string): string {
-  const first = name.trim().split(/\s+/)[0] || "";
+  const first = firstName(name);
   return [
-    `¡Perfecto${first ? `, ${first}` : ""}! 🙌 Tu clase gratuita ya está lista.`,
+    `Hola${first ? ` ${first}` : ""} 👋`,
     "",
-    "En ella aprendes a armar el sistema de ventas de tu negocio:",
-    ...CLASS_LEARN.map((item) => `✅ ${item}`),
+    "¿Cuántas veces te escribió un cliente y, cuando por fin le respondiste, ya le había comprado a otro?",
     "",
-    "Mira la clase aquí cuando quieras:",
+    "En esta clase quiero enseñarte cómo tener un sistema de ventas que venda por ti: que atienda a tus clientes a cualquier hora, y que te diga qué necesitan y qué puedes mejorar.",
+    "",
+    "Lo vas a ver funcionando, paso a paso, dentro de la plataforma:",
+    ...CLASS_LESSONS.map((item) => `✅ ${item}`),
+    "",
+    "Mira tu clase aquí:",
     classWatchUrl(code),
     "",
-    "Cuando la veas, cuéntame qué te pareció y te ayudo con lo que necesites.",
+    "Tu negocio puede vender mientras tú descansas. Empieza hoy.",
   ].join("\n");
 }
 
-/** The email that goes out the moment someone leaves their name and email: what the class covers and the link. */
+/** The email that goes out the moment someone leaves their name and email: the experience of the class and the link. */
 export function classWelcomeEmail(name: string, code: string): { subject: string; html: string } {
-  const first = name.trim().split(/\s+/)[0] || "";
+  const first = firstName(name);
   const url = classWatchUrl(code);
-  const items = CLASS_LEARN.map((item) => `<li style="margin:0 0 8px">${escapeHtml(item)}</li>`).join("");
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111">
-<h2 style="margin:0 0 12px;font-size:22px">¡Perfecto${first ? `, ${escapeHtml(first)}` : ""}! Tu clase gratuita está lista</h2>
-<p style="margin:0 0 16px;font-size:16px;line-height:1.5">En una sola clase aprendes a armar el sistema de ventas de tu negocio:</p>
-<ul style="margin:0 0 20px;padding-left:20px;font-size:16px;line-height:1.5">${items}</ul>
-<p style="margin:0 0 24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#b5ff2b;color:#0a0a0a;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px;font-size:16px">Ver la clase gratuita</a></p>
-<p style="margin:0;font-size:13px;color:#666;line-height:1.5">Si el botón no abre, copia este link: ${escapeHtml(url)}<br>Funnels Labs · Sistemas de ventas con IA</p>
+  const items = CLASS_LESSONS.map((item) => `<li style="margin:0 0 8px">${escapeHtml(item)}</li>`).join("");
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111;font-size:16px;line-height:1.55">
+<p style="margin:0 0 16px">Hola${first ? ` ${escapeHtml(first)}` : ""},</p>
+<p style="margin:0 0 16px">¿Cuántas veces te escribió un cliente y, cuando por fin le respondiste, ya le había comprado a otro?</p>
+<p style="margin:0 0 16px">En esta clase quiero enseñarte cómo tener un sistema de ventas que venda por ti: que atienda a tus clientes a cualquier hora, y que te diga qué necesitan y qué puedes mejorar.</p>
+<p style="margin:0 0 8px">Lo vas a ver funcionando, paso a paso, dentro de la plataforma:</p>
+<ul style="margin:0 0 24px;padding-left:20px">${items}</ul>
+<p style="margin:0 0 24px"><a href="${escapeHtml(url)}" style="display:inline-block;background:#b5ff2b;color:#0a0a0a;font-weight:700;text-decoration:none;padding:14px 26px;border-radius:999px">Ver mi clase ahora</a></p>
+<p style="margin:0 0 16px">Tu negocio puede vender mientras tú descansas. Empieza hoy.</p>
+<p style="margin:0 0 24px">Un abrazo,<br>Funnels Labs</p>
+<p style="margin:0;font-size:13px;color:#666">Si el botón no abre, copia este link: ${escapeHtml(url)}</p>
 </div>`;
-  return { subject: `${first ? `${first}, tu` : "Tu"} clase gratuita está lista`, html };
+  return { subject: `${first ? `${first}, quiero` : "Quiero"} enseñarte a vender sin estar pegado al celular`, html };
 }
 
 /**
