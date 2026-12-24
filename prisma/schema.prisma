@@ -1381,3 +1381,14 @@ model SavedPageTemplate {
 
   @@index([businessId])
 }
+
+// The picture a page or a template shows in the "Sitio web" wall when someone uploaded one of their own.
+// Without a row, a template shows its picture from public/plantillas and a page shows itself.
+model PageCover {
+  // "template:<id>" (the agency's, for every account), "saved:<id>" or "page:<websiteId>".
+  key       String   @id
+  url       String
+  // Height / width.
+  ratio     Float
+  updatedAt DateTime @updatedAt
+}

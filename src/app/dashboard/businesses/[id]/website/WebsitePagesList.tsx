@@ -1,17 +1,18 @@
 "use client";
 
 import { fromPanelUrl } from "@/lib/panelBackLink";
-import { useRef, useState, useTransition, type RefObject } from "react";
+import { useId, useRef, useState, useTransition, type RefObject } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createAgendaPage, deleteWebsitePage, renameWebsitePage } from "@/lib/actions";
 import { AGENDA_STYLES, type AgendaStyle } from "@/lib/agendaStyles";
 import { Icon } from "@/components/Icon";
 import { MoreMenu } from "@/app/dashboard/MoreMenu";
+import { CoverOptions, type Covers } from "./covers";
 import { StyleCard } from "./[websiteId]/AgendaEditor";
 import { askConfirm } from "@/components/ConfirmHost";
 
-type Page = {
+export type SitePage = {
   id: string;
   pageType: string;
   name: string;
@@ -30,7 +31,8 @@ type Page = {
 const n0 = (n: number) => n.toLocaleString("es-CO");
 
 /** "Tus páginas": each one as a window with its visits and what it brought. */
-export function WebsitePagesList({ businessId, pages, publicUrlBase }: { businessId: string; pages: Page[]; publicUrlBase: string }) {
+export function WebsitePagesList({ businessId, pages, publicUrlBase, covers, search = true }: { businessId: string; pages: SitePage[]; publicUrlBase: string; covers: Covers; /** False where the screen already has a search box. */ search?: boolean }) {
+  const searchId = useId();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "published" | "draft" | "agenda">("all");
   const [all, setAll] = useState(false);
@@ -62,16 +64,20 @@ export function WebsitePagesList({ businessId, pages, publicUrlBase }: { busines
               </button>
             ))}
           </div>
-          <label className="pn-busca sm:ml-auto">
-            <Icon name="search" size={16} />
-            <input id="pages-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar página" aria-label="Buscar página" />
-          </label>
+          {search && (
+            <label className="pn-busca sm:ml-auto">
+              <Icon name="search" size={16} />
+              <input id={searchId} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar página" aria-label="Buscar página" />
+            </label>
+          )}
         </div>
       )}
       {shown.length > 0 ? (
         <ul className="sw-paginas">
           {shown.map((page) => (
-            <PageCard key={page.id} businessId={businessId} page={page} publicUrl={`${publicUrlBase}/${page.slug}`} />
+            <li key={page.id}>
+              <PageCard businessId={businessId} page={page} publicUrl={`${publicUrlBase}/${page.slug}`} cover={covers[`page:${page.id}`]} />
+            </li>
           ))}
         </ul>
       ) : (
@@ -86,13 +92,15 @@ export function WebsitePagesList({ businessId, pages, publicUrlBase }: { busines
   );
 }
 
-function PageCard({ businessId, page, publicUrl }: { businessId: string; page: Page; publicUrl: string }) {
+/** One of your pages as a pin: it shows itself (or the picture you gave it), and under it its name and what it brought. */
+export function PageCard({ businessId, page, publicUrl, cover }: { businessId: string; page: SitePage; publicUrl: string; cover?: Covers[string] }) {
   const router = useRouter();
   const [isDeleting, startTransition] = useTransition();
   const [isRenaming, startRenaming] = useTransition();
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(page.name);
   const [renameError, setRenameError] = useState<string | null>(null);
+  const [coverError, setCoverError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const editHref = `/dashboard/businesses/${businessId}/website/${page.id}`;
@@ -125,15 +133,21 @@ function PageCard({ businessId, page, publicUrl }: { businessId: string; page: P
   }
 
   return (
-    <li className="pn-card sw-pagina" data-borrando={isDeleting || undefined}>
-      <Link href={editHref} className="sw-foto" aria-label={`Editar ${page.name}`}>
-        {/* Live scaled-down render of the real page: the iframe renders at 4x the box size then is scaled to 25%, so it
-            always fills the box whatever the card's width. ?preview=1 keeps this thumbnail from counting as a real visit
-            every time the owner opens this list (see app/sitio/[slug]/route.ts). */}
-        <iframe src={`${publicUrl}?preview=1`} loading="lazy" tabIndex={-1} title={page.name} />
-        <span className="pn-btn sw-editar" data-tono="blanco">
-          Editar
+    <div className="sw-pin" data-borrando={isDeleting || undefined}>
+      <Link href={editHref} className="sw-foto" aria-label={`Editar ${page.name}`} style={cover && { aspectRatio: 1 / cover.ratio }}>
+        {cover ? (
+          // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
+          <img src={cover.url} alt="" loading="lazy" />
+        ) : (
+          /* Live scaled-down render of the real page: the iframe renders at 4x the box size then is scaled to 25%, so it
+             always fills the box whatever the card's width. ?preview=1 keeps this thumbnail from counting as a real visit
+             every time the owner opens this list (see app/sitio/[slug]/route.ts). */
+          <iframe src={`${publicUrl}?preview=1`} loading="lazy" tabIndex={-1} title={page.name} />
+        )}
+        <span className="sw-estado" data-tono={page.published ? "lima" : undefined}>
+          {page.published ? "Publicada" : "Borrador"}
         </span>
+        <span className="sw-usar">Editar</span>
       </Link>
       <div className="sw-pie">
         {isEditingName ? (
@@ -157,31 +171,6 @@ function PageCard({ businessId, page, publicUrl }: { businessId: string; page: P
         ) : (
           <h3 title={page.name}>{page.name}</h3>
         )}
-        <span className="pn-chip" data-tono={page.published ? "lima" : undefined}>
-          {page.published ? "Publicada" : "Borrador"}
-        </span>
-      </div>
-      {renameError && <p className="px-2 text-sm text-error">{renameError}</p>}
-      <div className="sw-numeros">
-        <p>
-          <span>
-            <b>{n0(page.viewCount)}</b> {page.viewCount === 1 ? "visita" : "visitas"}
-          </span>
-          {isAgenda ? (
-            <span>
-              <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "cita" : "citas"}
-            </span>
-          ) : (
-            <span>
-              <b>{n0(page.whatsappClicks)}</b> a WhatsApp
-            </span>
-          )}
-          {!isAgenda && page.leadCount > 0 && (
-            <span>
-              <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "registro" : "registros"}
-            </span>
-          )}
-        </p>
         <MoreMenu label={`Opciones de ${page.name}`} small>
           <p className="max-w-64 px-3 py-2 text-sm text-ink-muted">
             <span className="block truncate text-ink">{address.replace(/^https?:\/\//, "")}</span>
@@ -208,6 +197,7 @@ function PageCard({ businessId, page, publicUrl }: { businessId: string; page: P
           <button type="button" className="pn-op" data-cierra="" onClick={startEditingName}>
             <Icon name="paperclip" /> Cambiar nombre
           </button>
+          <CoverOptions businessId={businessId} coverKey={`page:${page.id}`} custom={!!cover} onError={setCoverError} />
           {/* Shortcut to the Meta Pixel / Google tag settings, which live in the editor (Ajustes) and were easy to miss. */}
           <Link href={`${editHref}?tab=ajustes#pixel`} className="pn-op">
             <Icon name="megaphone" /> {page.hasTracking ? "Píxel activo" : "Poner píxel de anuncios"}
@@ -231,7 +221,29 @@ function PageCard({ businessId, page, publicUrl }: { businessId: string; page: P
           </button>
         </MoreMenu>
       </div>
-    </li>
+      {(renameError || coverError) && <p className="px-1 text-sm text-error">{renameError ?? coverError}</p>}
+      <div className="sw-numeros">
+        <p>
+          <span>
+            <b>{n0(page.viewCount)}</b> {page.viewCount === 1 ? "visita" : "visitas"}
+          </span>
+          {isAgenda ? (
+            <span>
+              <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "cita" : "citas"}
+            </span>
+          ) : (
+            <span>
+              <b>{n0(page.whatsappClicks)}</b> a WhatsApp
+            </span>
+          )}
+          {!isAgenda && page.leadCount > 0 && (
+            <span>
+              <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "registro" : "registros"}
+            </span>
+          )}
+        </p>
+      </div>
+    </div>
   );
 }
 

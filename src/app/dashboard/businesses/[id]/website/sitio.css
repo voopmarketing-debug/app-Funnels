@@ -1,72 +1,306 @@
-/* Sitio web: your pages as windows, then the templates. */
+/* Sitio web: a wall of pictures with your pages and the templates. */
+
+/* ── Buscador y categorías ── */
+.sw-barra {
+  position: sticky;
+  z-index: 6;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: -0.75rem -0.4rem 0;
+  padding: 0.75rem 0.4rem 0.6rem;
+  background: linear-gradient(var(--background) 82%, transparent);
+}
+.sw-buscador {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  height: 3.5rem;
+  align-items: center;
+  gap: 0.85rem;
+  border-radius: 1.15rem;
+  padding: 0 0.5rem 0 1.25rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.sw-buscador:focus-within {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.sw-buscador input {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  background: none;
+  outline: none;
+  color: inherit;
+  font-size: 1.12rem;
+}
+.sw-buscador input::placeholder {
+  color: #5a6057;
+}
+.sw-buscador input::-webkit-search-cancel-button {
+  display: none;
+}
+.sw-borrar {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 99px;
+}
+.sw-borrar:hover {
+  background: rgba(11, 13, 11, 0.1);
+}
+.sw-buscador select {
+  height: 2.5rem;
+  flex: none;
+  border-left: 1.5px solid rgba(11, 13, 11, 0.16);
+  padding: 0 2.4rem 0 1.25rem;
+  background-color: transparent;
+  outline: none;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sw-buscador select:focus-visible {
+  text-decoration: underline;
+}
+.sw-buscador option {
+  background: #fff;
+  color: #0b0d0b;
+}
+.sw-nueva {
+  height: 3.5rem !important;
+  border-radius: 1.15rem !important;
+  padding-inline: 1.35rem !important;
+}
+.sw-categorias {
+  position: relative;
+  min-width: 0;
+}
+.sw-mas {
+  position: absolute;
+  top: 0;
+  right: -0.25rem;
+  display: grid;
+  width: 6rem;
+  height: 3.6rem;
+  place-items: center end;
+  background: linear-gradient(90deg, transparent, var(--background) 55%);
+}
+.sw-mas > svg {
+  box-sizing: content-box;
+  border-radius: 99px;
+  padding: 0.6rem;
+  background: var(--surface-3);
+}
+.sw-chips {
+  display: flex;
+  overflow-x: auto;
+  gap: 0.7rem;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  scrollbar-width: none;
+}
+.sw-chip {
+  display: flex;
+  height: 3.6rem;
+  flex: none;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  color: #0b0d0b;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.sw-chip > span {
+  display: grid;
+  width: 3.6rem;
+  height: 100%;
+  place-items: center;
+  background: rgba(11, 13, 11, 0.09) 50% 4% / 125%;
+}
+.sw-chip > b {
+  padding: 0 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.sw-chip:hover {
+  opacity: 0.86;
+}
+.sw-chip[aria-current="true"] {
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4.5px var(--accent);
+}
+
+/* Seen from any point of the wall: it stays right under the search box. */
+.sw-aviso {
+  position: sticky;
+  z-index: 5;
+  top: 4.75rem;
+}
+
+/* ── El muro ── */
+.sw-muro {
+  display: grid;
+  align-items: start;
+  gap: 1.25rem;
+}
+.sw-muro > ul {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.35rem;
+}
 .sw-paginas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
+  gap: 1.35rem 1.25rem;
 }
-.sw-pagina,
-.sw-plantillas > li {
-  display: flex;
+.sw-pin {
+  position: relative;
   min-width: 0;
-  flex-direction: column;
-  padding: 0.6rem;
 }
-.sw-pagina[data-borrando] {
+.sw-pin[data-borrando] {
   opacity: 0.5;
 }
-.sw-foto,
-.sw-muestra {
+.sw-foto {
   position: relative;
   display: block;
   width: 100%;
   overflow: hidden;
-  border-radius: 1.2rem;
+  border-radius: 1.4rem;
+  aspect-ratio: 1;
   background: #fff;
 }
-.sw-foto {
-  aspect-ratio: 16 / 10.5;
+.sw-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* The picture of a template is the whole page: pointing at it goes down the page. */
+.sw-foto img[data-larga] {
+  transition: object-position 0.6s ease;
 }
 .sw-foto iframe {
+  pointer-events: none;
+}
+.sw-foto > iframe {
   position: absolute;
   top: 0;
   left: 0;
   width: 400%;
   height: 400%;
   border: 0;
-  pointer-events: none;
   transform: scale(0.25);
   transform-origin: top left;
 }
-.sw-editar {
+.sw-foto::after {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
+  background: rgba(11, 13, 11, 0.38);
+  content: "";
   opacity: 0;
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
-  transform: translate(-50%, -40%);
-  transition:
-    opacity 0.18s ease,
-    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+  transition: opacity 0.18s ease;
 }
-:is(.sw-foto, .sw-muestra):is(:hover, :focus-visible) .sw-editar {
+.sw-abrir {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.4rem;
+}
+.sw-abrir:focus-visible,
+.sw-foto:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.sw-usar {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  right: 0.75rem;
+  border-radius: 1rem;
+  padding: 0.7rem 1.1rem;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.sw-usar:focus-visible {
   opacity: 1;
-  transform: translate(-50%, -50%);
+}
+.sw-estado {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 0.75rem;
+  border-radius: 99px;
+  padding: 0.25rem 0.7rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.sw-estado[data-tono="lima"] {
+  background: var(--accent);
+}
+@media (hover: hover) {
+  .sw-foto:hover::after,
+  .sw-foto:hover .sw-usar {
+    opacity: 1;
+  }
+  .sw-foto:hover img[data-larga] {
+    object-position: bottom;
+    transition: object-position 5s linear 0.35s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-foto:hover img[data-larga] {
+    object-position: top;
+  }
 }
 .sw-pie {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.85rem 0.5rem 0;
+  gap: 0.5rem;
+  padding: 0.55rem 0.15rem 0 0.45rem;
+}
+.sw-pie > div:first-child:not(.pn-mas) {
+  min-width: 0;
 }
 .sw-pie h3 {
   overflow: hidden;
   min-width: 0;
-  font-size: 1.2rem;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.sw-pie > h3 {
+  padding-top: 0.25rem;
+}
+.sw-pie small {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+.sw-pie .pn-mas > .pn-btn:not(:hover, [aria-expanded="true"]) {
+  background: none;
+}
+.sw-subir {
+  cursor: pointer;
+}
+.sw-subir:focus-within {
+  outline: 2px solid var(--accent);
 }
 .sw-nombre-campo {
   min-width: 0;
@@ -79,17 +313,13 @@
   outline: 2px solid var(--accent);
 }
 .sw-numeros {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-top: auto;
-  padding: 0.5rem 0.35rem 0.25rem 0.5rem;
+  padding: 0 0.45rem;
+  font-size: 0.93rem;
 }
 .sw-numeros p {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.15rem 1.1rem;
+  gap: 0 0.9rem;
   color: var(--ink-muted);
 }
 .sw-numeros > p b {
@@ -104,58 +334,6 @@
 }
 .sw-desliza > * {
   flex: none;
-}
-.sw-nichos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-.sw-nichos button {
-  height: 2.3rem;
-  border-radius: 99px;
-  padding: 0 0.95rem;
-  background: var(--surface-2);
-  color: var(--ink);
-  font-size: 0.88rem;
-  transition: background-color 0.15s ease;
-}
-.sw-nichos button:hover {
-  background: var(--surface-3);
-}
-.sw-nichos button[aria-current="true"] {
-  background: #e4e7e0;
-  color: #0b0d0b;
-  font-weight: 600;
-}
-.sw-plantillas {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-.sw-plantilla-pie {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.7rem 0.15rem 0.1rem 0.4rem;
-}
-.sw-plantilla-pie b {
-  grid-column: 1 / -1;
-  align-self: start;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-}
-.sw-plantilla-pie small {
-  overflow: hidden;
-  color: var(--ink-muted);
-  font-size: 0.88rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sw-plantilla-pie > .pn-btn:last-child {
-  grid-column: 3;
 }
 .sw-crear[open] {
   display: grid;
@@ -188,14 +366,7 @@
 }
 @media (min-width: 640px) {
   .sw-paginas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1100px) {
-  .sw-paginas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .sw-plantillas {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   }
 }

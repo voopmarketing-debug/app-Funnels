@@ -1,19 +1,36 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
 import { createBlankWebsite, createWebsiteFromSavedTemplate, createWebsiteFromTemplate, deleteSavedPageTemplate } from "@/lib/actions";
 import type { TemplateCard } from "@/lib/websiteNicheTemplates";
 import { DevicePreviewFrame } from "@/components/DevicePreviewFrame";
-import { Icon } from "@/components/Icon";
+import { Icon, type IconName } from "@/components/Icon";
 import { EmptyState } from "@/app/dashboard/EmptyState";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
 import { PageHead } from "@/app/dashboard/PageHead";
-import { AgendaDialog, WebsitePagesList } from "./WebsitePagesList";
+import { AgendaDialog, PageCard, WebsitePagesList } from "./WebsitePagesList";
+import { CoverOptions, type Covers } from "./covers";
+import { Muro, type Pin } from "./Muro";
 import "./sitio.css";
 import { ScaledPagePreview } from "@/components/ScaledPagePreview";
 import { HtmlUploadDialog } from "./HtmlUploadDialog";
 
-const PAGE = 10;
+/** How tall the picture of a template shows (height / width), so the wall is uneven. Its image is a page of 1 x 2. */
+const TALL = [1.5, 0.78, 1.9, 1.12, 0.78, 1.6, 1.25];
+/** The soft color of each chip, in the tone of its kind of business (lib/nicheTemplates/skins.ts). */
+const CHIP: Record<string, string> = {
+  embudos: "#cdbdf7",
+  contadores: "#b9e6dc",
+  esteticas: "#f8cfe0",
+  odontologos: "#bfe3f6",
+  abogados: "#ecd6a8",
+  psicologos: "#cbe5d5",
+  veterinarias: "#fcd5ac",
+  gimnasios: "#d3f58a",
+  inmobiliarias: "#c6d3fb",
+};
+const pictureOf = (id: string) => `/plantillas/${id}.webp`;
 const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 type Tone = "all" | "light" | "dark";
@@ -22,9 +39,9 @@ type Tone = "all" | "light" | "dark";
 export type SavedTemplateCard = { id: string; name: string; createdAt: string; own: boolean; owner: string };
 
 /**
- * "Sitio web": the account's pages first, with their visits, and the template library under them. "Ver" shows a template
- * in full; "Usar" creates the page at once, with no AI and no cost, and opens the builder to edit it. On a phone only the
- * pages show: the builder is for the computer.
+ * "Sitio web": a wall of pictures. A search box, the kinds of business as chips, and then the account's pages followed by
+ * every template. Pressing a template shows it in full; "Usar" creates the page at once, with no AI and no cost, and opens
+ * the builder. On a phone only the account's pages show: the builder is for the computer.
  */
 export function TemplateLibrary({
   businessId,
@@ -34,21 +51,22 @@ export function TemplateLibrary({
   needsWhatsapp,
   pagesList,
   summary,
+  covers,
 }: {
   businessId: string;
   cards: TemplateCard[];
   savedTemplates: SavedTemplateCard[];
   isAdmin: boolean;
   needsWhatsapp: boolean;
-  pagesList: ComponentProps<typeof WebsitePagesList>;
+  pagesList: Omit<ComponentProps<typeof WebsitePagesList>, "covers">;
   /** "1.152 visitas · 154 clics a WhatsApp": every page together. */
   summary: string;
+  covers: Covers;
 }) {
   const router = useRouter();
   const [niche, setNiche] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [tone, setTone] = useState<Tone>("all");
-  const [page, setPage] = useState(0);
   const [big, setBig] = useState<TemplateCard | null>(null);
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [busy, setBusy] = useState<TemplateCard | null>(null);
@@ -63,6 +81,18 @@ export function TemplateLibrary({
   const mine = savedTemplates.filter((t) => t.own);
   const others = savedTemplates.filter((t) => !t.own);
 
+  // The kinds of business take turns, each starting at a different template, so neighbours never look alike. The ones with
+  // a picture of their own go first.
+  const ordered = useMemo(() => {
+    const groups = new Map<string, TemplateCard[]>();
+    for (const c of cards) groups.set(c.nicheId, [...(groups.get(c.nicheId) ?? []), c]);
+    const lists = [...groups.values()];
+    const out: TemplateCard[] = [];
+    for (let i = 0; i < Math.max(...lists.map((l) => l.length)); i++) lists.forEach((l, j) => i < l.length && out.push(l[(i + j * 5) % l.length]));
+    const own = (c: TemplateCard) => Number(!!covers[`template:${c.id}`]);
+    return out.sort((a, b) => own(b) - own(a));
+  }, [cards, covers]);
+
   const niches = useMemo(() => {
     const seen = new Map<string, { id: string; name: string; short: string; count: number }>();
     for (const c of cards) {
@@ -75,18 +105,15 @@ export function TemplateLibrary({
 
   const shown = useMemo(() => {
     const q = plain(query.trim());
-    return cards.filter((c) => {
+    return ordered.filter((c) => {
       if (niche !== "all" && c.nicheId !== niche) return false;
       if (tone === "dark" && !c.dark) return false;
       if (tone === "light" && c.dark) return false;
       if (q && !plain(`${c.nicheName} ${c.name} ${c.heading} ${c.strategy} ${c.eyebrow}`).includes(q)) return false;
       return true;
     });
-  }, [cards, niche, query, tone]);
+  }, [ordered, niche, query, tone]);
 
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
-  const current = Math.min(page, pages - 1);
-  const visible = shown.slice(current * PAGE, current * PAGE + PAGE);
   const digits = whatsapp.replace(/\D/g, "");
   const whatsappMissing = needsWhatsapp && (digits.length < 8 || digits.length > 15);
   const previewSrc = (id: string) => `/dashboard/businesses/${businessId}/website/muestra?template=${id}`;
@@ -193,24 +220,109 @@ export function TemplateLibrary({
 
   const chooseTemplate = () => {
     newRef.current?.close();
-    document.getElementById("plantillas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setNiche("all");
+    document.getElementById("template-search")?.focus();
   };
   const bigIndex = big ? shown.findIndex((c) => c.id === big.id) : -1;
+  const q = plain(query.trim());
+  const saved = (niche === "others" ? others : mine).filter((t) => !q || plain(`${t.name} ${t.owner}`).includes(q));
+  const isLibrary = niche !== "pages" && niche !== "mine" && niche !== "others";
+
+  const pins: Pin[] = [];
+  if (niche === "all" && tone === "all") {
+    const pages = pagesList.pages.filter((p) => !q || plain(`${p.name} ${p.slug} ${p.templateLabel ?? ""}`).includes(q));
+    for (const p of q ? pages : pages.slice(0, 5)) {
+      const cover = covers[`page:${p.id}`];
+      pins.push({ key: p.id, height: (cover?.ratio ?? 1) + 0.38, node: <PageCard businessId={businessId} page={p} publicUrl={`${pagesList.publicUrlBase}/${p.slug}`} cover={cover} /> });
+    }
+  }
+  if (isLibrary)
+    shown.forEach((card, i) => {
+      const cover = covers[`template:${card.id}`];
+      const ratio = cover?.ratio ?? TALL[i % TALL.length];
+      pins.push({
+        key: card.id,
+        height: ratio + 0.28,
+        node: (
+          <div className="sw-pin" title={card.strategy}>
+            <div className="sw-foto" style={{ aspectRatio: 1 / ratio, background: card.colors.bg }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- already at the size of a pin */}
+              <img src={cover?.url ?? pictureOf(card.id)} alt="" loading={i < 12 ? "eager" : "lazy"} data-larga={cover ? undefined : ""} />
+              <button type="button" className="sw-abrir" onClick={() => setBig(card)} aria-label={`Ver ${card.nicheName}, ${card.name}`} />
+              <button type="button" className="sw-usar" onClick={() => publish(card)}>
+                Usar
+              </button>
+            </div>
+            <PinFoot title={card.name} sub={card.nicheShort}>
+              <button type="button" className="pn-op" data-cierra="" onClick={() => setBig(card)}>
+                <Icon name="eye" /> Ver completa
+              </button>
+              <button type="button" className="pn-op" data-cierra="" onClick={() => publish(card)}>
+                <Icon name="plus" /> Usar esta plantilla
+              </button>
+              {isAdmin && <CoverOptions businessId={businessId} coverKey={`template:${card.id}`} custom={!!cover} onError={setError} />}
+            </PinFoot>
+          </div>
+        ),
+      });
+    });
+  if (niche === "mine" || niche === "others")
+    for (const t of saved) {
+      const cover = covers[`saved:${t.id}`];
+      pins.push({
+        key: t.id,
+        height: (cover?.ratio ?? 1.3) + 0.28,
+        node: (
+          <div className="sw-pin">
+            <div className="sw-foto" style={{ aspectRatio: 1 / (cover?.ratio ?? 1.3) }}>
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
+                <img src={cover.url} alt="" loading="lazy" />
+              ) : (
+                <ScaledPagePreview src={`/dashboard/businesses/${businessId}/website/muestra?saved=${t.id}`} aspect={1.3} title={`Plantilla guardada: ${t.name}`} />
+              )}
+              <button type="button" className="sw-abrir" disabled={!!savedBusy} onClick={() => openSaved(t)} aria-label={`Usar ${t.name}`} />
+              <button type="button" className="sw-usar" disabled={!!savedBusy} onClick={() => openSaved(t)}>
+                {savedBusy === t.id ? "Abriendo…" : "Usar"}
+              </button>
+            </div>
+            <PinFoot title={t.name} sub={niche === "others" ? t.owner : "Mi plantilla"}>
+              <button type="button" className="pn-op" data-cierra="" onClick={() => openSaved(t)}>
+                <Icon name="plus" /> Usar esta plantilla
+              </button>
+              {(t.own || isAdmin) && (
+                <>
+                  <CoverOptions businessId={businessId} coverKey={`saved:${t.id}`} custom={!!cover} onError={setError} />
+                  <button type="button" className="pn-op" data-tono="coral" data-cierra="" onClick={() => removeSaved(t)}>
+                    <Icon name="trash" /> Quitar
+                  </button>
+                </>
+              )}
+            </PinFoot>
+          </div>
+        ),
+      });
+    }
+
+  const chips: { id: string; label: string; color: string; picture?: string; icon?: IconName }[] = [
+    { id: "all", label: "Todo", color: "#e4e7e0" },
+    ...(pagesList.pages.length ? [{ id: "pages", label: `Tus páginas ${pagesList.pages.length}`, color: "#b5ff2b", icon: "briefcase" as const }] : []),
+    ...niches.map((n) => {
+      const first = ordered.find((c) => c.nicheId === n.id)!;
+      return { id: n.id, label: n.short, color: CHIP[n.id] ?? "#e4e7e0", picture: covers[`template:${first.id}`]?.url ?? pictureOf(first.id) };
+    }),
+    { id: "mine", label: `Mis plantillas${mine.length ? ` ${mine.length}` : ""}`, color: "#ffffff", icon: "star" },
+    ...(isAdmin ? [{ id: "others", label: `De clientes${others.length ? ` ${others.length}` : ""}`, color: "#ffffff", icon: "person" as const }] : []),
+  ];
+
+  const newAgenda = (
+    <button type="button" onClick={() => agendaRef.current?.showModal()} className="pn-btn pn-btn-lima">
+      <Icon name="plus" /> Agenda
+    </button>
+  );
 
   return (
     <div className="pn-pagina">
-      <PageHead title="Sitio web" sub={summary || undefined}>
-        <button type="button" onClick={() => setHtmlOpen(true)} className="pn-btn max-md:!hidden">
-          <Icon name="arrowUp" /> Subir HTML
-        </button>
-        <button type="button" onClick={() => newRef.current?.showModal()} className="pn-btn pn-btn-lima max-md:!hidden">
-          <Icon name="plus" /> Crear página
-        </button>
-        <button type="button" onClick={() => agendaRef.current?.showModal()} className="pn-btn pn-btn-lima md:!hidden">
-          <Icon name="plus" /> Agenda
-        </button>
-      </PageHead>
-
       <dialog ref={newRef} className="pn-dialogo sw-crear" aria-label="Crear página" onClick={(e) => e.target === e.currentTarget && newRef.current?.close()}>
         <h2>¿Qué quieres crear?</h2>
         <button type="button" onClick={chooseTemplate} className="pn-card pn-lima">
@@ -242,27 +354,70 @@ export function TemplateLibrary({
           <b>En blanco</b>
           <span>Agregas los bloques tú.</span>
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            newRef.current?.close();
+            setHtmlOpen(true);
+          }}
+          className="pn-card pn-blanco"
+        >
+          <Icon name="arrowUp" size={24} />
+          <b>Subir mi HTML</b>
+          <span>Traes una página que ya tienes.</span>
+        </button>
       </dialog>
       <AgendaDialog businessId={businessId} dialogRef={agendaRef} />
 
-      {pagesList.pages.length > 0 ? (
-        <WebsitePagesList {...pagesList} />
-      ) : (
-        <EmptyState
-          scene="sitio"
-          title="Tu primera página"
-          actions={
-            <button type="button" onClick={chooseTemplate} className="pn-btn pn-btn-lima max-md:!hidden">
-              Elegir una plantilla
-            </button>
-          }
-        >
-          <span className="max-md:hidden">Elige una plantilla para tu negocio, cámbiale los textos y publícala.</span>
-          <span className="md:hidden">Para crear y editar páginas, entra desde un computador.</span>
-        </EmptyState>
-      )}
+      <div className="grid min-w-0 gap-3 md:hidden">
+        <PageHead title="Sitio web" sub={summary || undefined}>
+          {newAgenda}
+        </PageHead>
+        {pagesList.pages.length > 0 ? (
+          <WebsitePagesList {...pagesList} covers={covers} />
+        ) : (
+          <EmptyState scene="sitio" title="Tu primera página">
+            Para crear y editar páginas, entra desde un computador.
+          </EmptyState>
+        )}
+      </div>
 
-      <div id="plantillas" className="grid min-w-0 scroll-mt-6 gap-3 pt-2 max-md:hidden">
+      <div className="grid min-w-0 gap-4 max-md:hidden">
+      <h1 className="sr-only">Sitio web</h1>
+      <div className="sw-barra">
+        <div className="sw-buscador">
+          <Icon name="search" size={20} />
+          <input id="template-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Busca una página o una plantilla" aria-label="Buscar página o plantilla" />
+          {query && (
+            <button type="button" className="sw-borrar" onClick={() => setQuery("")} aria-label="Borrar la búsqueda">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          )}
+          <select value={tone} onChange={(e) => setTone(e.target.value as Tone)} aria-label="Color de las plantillas">
+            <option value="all">Todas las plantillas</option>
+            <option value="light">Plantillas claras</option>
+            <option value="dark">Plantillas oscuras</option>
+          </select>
+        </div>
+        <button type="button" onClick={() => newRef.current?.showModal()} className="pn-btn pn-btn-lima sw-nueva">
+          <Icon name="plus" /> Crear página
+        </button>
+      </div>
+      <Categories>
+        {chips.map((c) => (
+          <button key={c.id} type="button" className="sw-chip" aria-current={niche === c.id} onClick={() => setNiche(c.id)} style={{ background: c.color }}>
+            {c.picture && <span style={{ backgroundImage: `url("${c.picture}")` }} />}
+            {c.icon && (
+              <span>
+                <Icon name={c.icon} size={22} />
+              </span>
+            )}
+            <b>{c.label}</b>
+          </button>
+        ))}
+      </Categories>
       {needsWhatsapp && (
         <label className="pn-card block max-w-xl space-y-1.5">
           <span className="pn-t block">¿A qué WhatsApp te van a escribir tus clientes?</span>
@@ -280,116 +435,23 @@ export function TemplateLibrary({
         </label>
       )}
 
-      {error && <p className="pn-card pn-coral">{error}</p>}
-
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-2xl font-semibold tracking-tight">Empieza con una plantilla</h2>
-        <label className="pn-busca">
-          <Icon name="search" size={16} />
-          <input
-            id="template-search"
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(0);
-            }}
-            placeholder="Buscar plantilla"
-            aria-label="Buscar plantilla"
-          />
-        </label>
-        <div className="fl-seg" role="radiogroup" aria-label="Color de fondo">
-          {([["all", "Todas"], ["light", "Claras"], ["dark", "Oscuras"]] as const).map(([key, text]) => (
-            <button key={key} type="button" role="radio" aria-checked={tone === key} onClick={() => { setTone(key); setPage(0); }} className="fl-seg-item">
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
-      <nav aria-label="Tipos de negocio" className="sw-nichos">
-        {[{ id: "all", label: "Todas" }, ...niches.map((n) => ({ id: n.id, label: n.short })), { id: "mine", label: `Mis plantillas${mine.length ? ` ${mine.length}` : ""}` }, ...(isAdmin ? [{ id: "others", label: `De clientes${others.length ? ` ${others.length}` : ""}` }] : [])].map((n) => (
-          <button
-            key={n.id}
-            type="button"
-            aria-current={niche === n.id}
-            onClick={() => {
-              setNiche(n.id);
-              setPage(0);
-            }}
-          >
-            {n.label}
-          </button>
-        ))}
-      </nav>
-
-      {niche === "mine" || niche === "others" ? (
-        (niche === "mine" ? mine : others).length === 0 ? (
-          <div className="pn-card py-8 text-center">
-            <p className="pn-t">{niche === "mine" ? "Aún no tienes plantillas guardadas" : "Los clientes aún no guardan plantillas"}</p>
-            {niche === "mine" && <p className="mt-1 text-ink-muted">Abre una página con tu código HTML y usa Ajustes, Guardar como plantilla.</p>}
-          </div>
-        ) : (
-          <ul className="sw-plantillas">
-            {(niche === "mine" ? mine : others).map((t) => (
-              <li key={t.id} className="pn-card">
-                <div className="sw-muestra">
-                  <ScaledPagePreview src={`/dashboard/businesses/${businessId}/website/muestra?saved=${t.id}`} aspect={0.72} title={`Plantilla guardada: ${t.name}`} />
-                </div>
-                <div className="sw-plantilla-pie">
-                  <b>{t.name}</b>
-                  <small>{niche === "others" ? t.owner : "Mi plantilla"}</small>
-                  {(t.own || isAdmin) && (
-                    <button type="button" disabled={!!savedBusy} onClick={() => removeSaved(t)} className="pn-btn" data-chico="" data-solo="" aria-label={`Quitar ${t.name}`} title="Quitar">
-                      <Icon name="trash" />
-                    </button>
-                  )}
-                  <button type="button" disabled={!!savedBusy} onClick={() => openSaved(t)} className="pn-btn" data-chico="">
-                    {savedBusy === t.id ? "Abriendo…" : "Usar"}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )
-      ) : shown.length === 0 ? (
-        <div className="pn-card py-8 text-center">
-          <p className="pn-t">No encontramos plantillas con eso</p>
-          <p className="mt-1 text-ink-muted">Prueba con otra palabra o cambia el filtro.</p>
-        </div>
-      ) : (
-        <ul className="sw-plantillas">
-          {visible.map((card) => (
-            <li key={card.id} className="pn-card" title={card.strategy}>
-              <button type="button" onClick={() => setBig(card)} className="sw-muestra" aria-label={`Ver ${card.nicheName}, ${card.name}`}>
-                <ScaledPagePreview src={previewSrc(card.id)} aspect={0.72} title={`Plantilla: ${card.nicheName}, ${label(card)}`} />
-                <span className="pn-btn sw-editar" data-tono="blanco">
-                  Ver
-                </span>
-              </button>
-              <div className="sw-plantilla-pie">
-                <b>{card.name}</b>
-                <small>{card.nicheShort}</small>
-                <button type="button" onClick={() => publish(card)} className="pn-btn" data-chico="">
-                  Usar
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      {error && (
+        <p role="alert" className="pn-card pn-coral sw-aviso">
+          {error}
+        </p>
       )}
 
-      {pages > 1 && niche !== "mine" && niche !== "others" && (
-        <nav aria-label="Páginas de plantillas" className="flex items-center justify-center gap-3 pt-1">
-          <button type="button" disabled={current === 0} aria-label="Anterior" onClick={() => { setPage(current - 1); document.getElementById("plantillas")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="pn-btn" data-solo="">
-            ‹
-          </button>
-          <p className="text-sm tabular-nums text-ink-muted">
-            <strong className="text-ink">{current + 1}</strong> / {pages}
-          </p>
-          <button type="button" disabled={current >= pages - 1} aria-label="Siguiente" onClick={() => { setPage(current + 1); document.getElementById("plantillas")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} className="pn-btn pn-btn-lima" data-solo="">
-            ›
-          </button>
-        </nav>
+      {niche === "pages" ? (
+        <>
+          {summary && <p className="text-lg text-ink-muted">{summary}</p>}
+          <WebsitePagesList {...pagesList} pages={q ? pagesList.pages.filter((p) => plain(`${p.name} ${p.slug} ${p.templateLabel ?? ""}`).includes(q)) : pagesList.pages} covers={covers} search={false} />
+        </>
+      ) : pins.length > 0 ? (
+        <Muro key={niche} pins={pins} label="Páginas y plantillas" />
+      ) : (
+        <EmptyState scene="sitio" title={niche === "mine" && !q ? "Aún no tienes plantillas guardadas" : niche === "others" && !q ? "Los clientes aún no guardan plantillas" : "No encontramos nada con eso"}>
+          {niche === "mine" && !q ? "Abre una página con tu código HTML y usa Ajustes, Guardar como plantilla." : niche === "others" && !q ? undefined : "Prueba con otra palabra o elige otra categoría."}
+        </EmptyState>
       )}
       </div>
 
@@ -428,6 +490,51 @@ export function TemplateLibrary({
             <DevicePreviewFrame key={big.id} src={previewSrc(big.id)} device={device} />
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function PinFoot({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
+  return (
+    <div className="sw-pie">
+      <div>
+        <h3 title={title}>{title}</h3>
+        <small>{sub}</small>
+      </div>
+      <MoreMenu label={`Opciones de ${title}`} small>
+        {children}
+      </MoreMenu>
+    </div>
+  );
+}
+
+/** The row of chips. When it does not fit, an arrow slides it: not everyone has a wheel that goes sideways. */
+function Categories({ children }: { children: ReactNode }) {
+  const row = useRef<HTMLElement>(null);
+  const [more, setMore] = useState(false);
+  const check = () => {
+    const el = row.current;
+    if (el) setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className="sw-categorias">
+      <nav ref={row} aria-label="Categorías" className="sw-chips" onScroll={check}>
+        {children}
+      </nav>
+      {more && (
+        <button type="button" className="sw-mas" aria-label="Ver más categorías" onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: "smooth" })}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
       )}
     </div>
   );

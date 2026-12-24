@@ -82,6 +82,9 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
     [totalLeads + totalAppointments, "registro", "registros"],
   ];
   const summary = totals.filter(([n]) => n > 0).map(([n, one, many]) => `${n.toLocaleString("es-CO")} ${n === 1 ? one : many}`).join(" · ");
+  const covers = await prisma.pageCover.findMany({
+    where: { OR: [{ key: { startsWith: "template:" } }, { key: { in: [...websites.map((w) => `page:${w.id}`), ...savedRows.map((t) => `saved:${t.id}`)] } }] },
+  });
   const appHost = process.env.APP_HOST ?? "agente.funnelslabs.app";
 
   // Every button on a page leads to WhatsApp: without a connected line or a phone on the owner's
@@ -96,6 +99,7 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
       isAdmin={admin}
       needsWhatsapp={!hasWhatsapp}
       summary={summary}
+      covers={Object.fromEntries(covers.map((c) => [c.key, { url: c.url, ratio: c.ratio }]))}
       pagesList={{ businessId: id, pages, publicUrlBase: `https://${appHost}/sitio` }}
     />
   );
