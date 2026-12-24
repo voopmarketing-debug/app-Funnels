@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -63,7 +63,7 @@ const EXAMPLE: AutoReplyInput = {
 };
 
 const fieldBase =
-  "rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
+  "rounded-xl border border-border bg-background px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none";
 const field = `w-full ${fieldBase}`;
 
 function TargetThumb({ t, size }: { t: PostTarget; size: string }) {
@@ -210,8 +210,8 @@ export function RuleForm({
   return (
     <div className="space-y-4">
       {!rule && (
-        <button type="button" onClick={useExample} className="text-sm font-semibold text-accent hover:underline">
-          <IconText text="✨ Llenar con un ejemplo" />
+        <button type="button" onClick={useExample} className="pn-btn" data-chico="">
+          <Icon name="sparkles" /> Llenar con un ejemplo
         </button>
       )}
       <div className="grid gap-4 md:grid-cols-2">
@@ -330,10 +330,10 @@ export function RuleForm({
             )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div role="radiogroup" aria-label="Qué publicaciones mostrar" className="fl-seg">
-                <button type="button" role="radio" aria-checked={onlyVideos} onClick={() => setOnlyVideos(true)} className="fl-seg-item px-3 py-1 text-xs">
+                <button type="button" role="radio" aria-checked={onlyVideos} onClick={() => setOnlyVideos(true)} className="fl-seg-item">
                   Solo videos
                 </button>
-                <button type="button" role="radio" aria-checked={!onlyVideos} onClick={() => setOnlyVideos(false)} className="fl-seg-item px-3 py-1 text-xs">
+                <button type="button" role="radio" aria-checked={!onlyVideos} onClick={() => setOnlyVideos(false)} className="fl-seg-item">
                   Todas
                 </button>
               </div>
@@ -442,14 +442,14 @@ export function RuleForm({
 
       {error && <p className="text-sm text-error">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onDone} className="rounded-lg px-4 py-2 text-sm font-semibold text-ink-muted hover:text-ink">
+        <button type="button" onClick={onDone} className="pn-btn">
           Cancelar
         </button>
         <button
           type="button"
           disabled={pending}
           onClick={save}
-          className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+          className="pn-btn pn-btn-lima"
         >
           {pending ? "Guardando…" : rule ? "Guardar cambios" : "Crear regla"}
         </button>
@@ -467,7 +467,7 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink">Tus reglas</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Tus reglas</h2>
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2">
             {rules.some((r) => r.enabled) && (
@@ -481,14 +481,14 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                     router.refresh();
                   })
                 }
-                className="rounded-lg border border-border-strong px-3 py-2 text-sm font-semibold text-ink transition hover:border-accent disabled:opacity-60"
+                className="pn-btn"
               >
-                {pending ? "Revisando…" : "↻ Revisar comentarios ahora"}
+                {pending ? "Revisando…" : "Revisar ahora"}
               </button>
             )}
             {editing !== "new" && (
-              <button type="button" onClick={() => setEditing("new")} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
-                + Nueva regla
+              <button type="button" onClick={() => setEditing("new")} className="pn-btn pn-btn-lima">
+                <Icon name="plus" /> Nueva regla
               </button>
             )}
           </div>
@@ -497,32 +497,32 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
       {checked && <p className="text-sm text-ink-muted">{checked}</p>}
 
       {editing === "new" && (
-        <section className="fl-card-hero space-y-1 p-5">
-          <h3 className="text-base font-semibold text-ink">Nueva respuesta automática</h3>
+        <section className="pn-card space-y-3">
+          <h3 className="pn-t">Nueva respuesta automática</h3>
           <RuleForm businessId={businessId} rule={null} preset={preset} hasIg={hasIg} onDone={() => setEditing(null)} />
         </section>
       )}
 
       {rules.length === 0 && editing !== "new" && (
-        <p className="fl-card p-6 text-center text-sm text-ink-muted">Aún no tienes reglas. Crea la primera y la plataforma empezará a responder sola.</p>
+        <p className="pn-card text-center text-ink-muted">Aún no tienes reglas. Crea la primera y la plataforma empezará a responder sola.</p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="grid min-w-0 gap-2.5">
         {rules.map((r) => (
-          <li key={r.id} className={`fl-card space-y-3 p-4 ${r.enabled ? "" : "opacity-70"}`}>
+          <li key={r.id} className={`pn-card space-y-3 ${r.enabled ? "" : "opacity-70"}`}>
             {editing === r.id ? (
               <RuleForm businessId={businessId} rule={r} hasIg={hasIg} onDone={() => setEditing(null)} />
             ) : (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1.5">
-                    <p className="font-semibold text-ink">
+                    <p className="text-lg font-semibold tracking-tight text-ink">
                       {r.name}{" "}
-                      <span className="text-xs font-normal text-ink-muted">· {r.networks.map((n) => NETWORK_LABEL[n]).join(" y ")}</span>
+                      <span className="text-sm font-normal tracking-normal text-ink-muted">· {r.networks.map((n) => NETWORK_LABEL[n]).join(" y ")}</span>
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {r.keywords.map((k) => (
-                        <span key={k} className="rounded-md bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
+                        <span key={k} className="pn-chip" data-tono="lima">
                           {k}
                         </span>
                       ))}
@@ -535,7 +535,7 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                         role="radio"
                         aria-checked={r.enabled}
                         onClick={() => start(async () => { await setCommentAutoReplyEnabled(businessId, r.id, true); router.refresh(); })}
-                        className="fl-seg-item px-3 py-1 text-xs"
+                        className="fl-seg-item"
                       >
                         Activa
                       </button>
@@ -544,14 +544,14 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                         role="radio"
                         aria-checked={!r.enabled}
                         onClick={() => start(async () => { await setCommentAutoReplyEnabled(businessId, r.id, false); router.refresh(); })}
-                        className="fl-seg-item px-3 py-1 text-xs"
+                        className="fl-seg-item"
                       >
                         Pausada
                       </button>
                     </div>
                   )}
                 </div>
-                <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                <p className="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
                   {r.postTargets.length === 0 ? (
                     "Responde en todas las publicaciones"
                   ) : (
@@ -567,15 +567,15 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                   )}
                 </p>
                 <div className="grid gap-2 md:grid-cols-2">
-                  <div className="rounded-xl border border-border bg-surface-2/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                      <IconText text={`💬 Responde en público${r.publicReplies.length > 1 ? ` · ${r.publicReplies.length} versiones` : ""}`} />
+                  <div className="rounded-2xl bg-surface-2 p-3.5">
+                    <p className="flex items-center gap-1.5 text-sm text-ink-muted">
+                      <Icon name="chat" /> {`Responde en público${r.publicReplies.length > 1 ? ` · ${r.publicReplies.length} versiones` : ""}`}
                     </p>
-                    <p className="mt-1 text-sm text-ink">{r.publicReplies[0] ?? <span className="text-ink-muted">No responde en público</span>}</p>
+                    <p className="mt-1 text-base text-ink">{r.publicReplies[0] ?? <span className="text-ink-muted">No responde en público</span>}</p>
                   </div>
-                  <div className="rounded-xl border border-border bg-surface-2/50 p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint"><IconText text="✉️ Mensaje privado" /></p>
-                    <p className="mt-1 text-sm text-ink">{r.privateMessage ?? <span className="text-ink-muted">No envía mensaje privado</span>}</p>
+                  <div className="rounded-2xl bg-surface-2 p-3.5">
+                    <p className="flex items-center gap-1.5 text-sm text-ink-muted"><Icon name="mail" /> Mensaje privado</p>
+                    <p className="mt-1 text-base text-ink">{r.privateMessage ?? <span className="text-ink-muted">No envía mensaje privado</span>}</p>
                     {r.privateMessage && r.flowSteps.length > 0 && (
                       <p className="mt-1.5 text-xs font-semibold text-accent">{r.flowSteps.length + 1} mensajes en la conversación</p>
                     )}
@@ -591,12 +591,12 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-sm text-ink-muted">
                     {r.replyCount > 0 ? `Respondió ${r.replyCount} comentario${r.replyCount === 1 ? "" : "s"}${r.lastTriggeredLabel ? ` · último ${r.lastTriggeredLabel}` : ""}` : "Todavía no ha respondido ningún comentario"}
                   </p>
                   {canEdit && (
-                    <div className="flex gap-1">
-                      <button type="button" onClick={() => setEditing(r.id)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => setEditing(r.id)} className="pn-btn" data-chico="">
                         Editar
                       </button>
                       <button
@@ -609,7 +609,7 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                             router.refresh();
                           })
                         }
-                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-60"
+                        className="pn-btn" data-chico=""
                       >
                         Duplicar
                       </button>
@@ -622,7 +622,7 @@ export function AutoReplyManager({ businessId, rules, hasIg, canEdit, preset, ed
                             router.refresh();
                           });
                         }}
-                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:bg-surface-2 hover:text-error"
+                        className="pn-btn" data-chico=""
                       >
                         Borrar
                       </button>

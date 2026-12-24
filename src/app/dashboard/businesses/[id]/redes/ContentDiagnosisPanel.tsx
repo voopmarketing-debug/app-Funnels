@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { generateContentDiagnosis } from "@/lib/socialActions";
 import type { AdIdea, AdsDiagnosis, ContentDiagnosis, ContentIdea } from "@/lib/contentDiagnosis";
@@ -41,7 +41,7 @@ function CopyButton({ text }: { text: string }) {
           setCopied(false);
         }
       }}
-      className="rounded-md border border-border px-2 py-1 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink"
+      className="pn-btn" data-chico=""
     >
       {copied ? "¡Copiado!" : "Copiar"}
     </button>
@@ -56,25 +56,25 @@ function adsVerdict(score: number) {
 
 function AdIdeaCard({ idea }: { idea: AdIdea }) {
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
-      <span className="w-fit rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{idea.formato}</span>
-      <h4 className="text-[15px] font-semibold leading-snug text-ink">{idea.titulo}</h4>
+    <article className="flex min-w-0 flex-col gap-3 rounded-3xl bg-surface-2 p-4">
+      <span className="w-fit pn-chip" data-tono="lima">{idea.formato}</span>
+      <h4 className="text-lg font-semibold leading-snug tracking-tight text-ink">{idea.titulo}</h4>
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Empieza con</p>
+        <p className="text-sm text-ink-muted">Empieza con</p>
         <p className="text-sm font-medium leading-relaxed text-ink">“{idea.gancho}”</p>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Muéstraselo a</p>
+        <p className="text-sm text-ink-muted">Muéstraselo a</p>
         <p className="text-sm leading-relaxed text-ink-muted">{idea.publico}</p>
       </div>
-      <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
+      <div className="space-y-2 rounded-2xl bg-surface p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Texto del anuncio</p>
+          <p className="text-sm text-ink-muted">Texto del anuncio</p>
           <CopyButton text={idea.texto} />
         </div>
         <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{idea.texto}</p>
       </div>
-      <p className="mt-auto text-xs leading-relaxed text-ink-muted">
+      <p className="mt-auto text-sm leading-relaxed text-ink-muted">
         <span className="font-semibold text-ink">Por qué:</span> {idea.porque}
       </p>
     </article>
@@ -101,20 +101,20 @@ function AdsDiagnosisView({ a, generatedAt }: { a: AdsDiagnosis; generatedAt: st
 
       <div className="grid gap-3 md:grid-cols-2">
         {first && (
-          <div className="flex gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
-            <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">1</span>
+          <div className="pn-card pn-lima flex gap-3">
+            <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[#0b0d0b] text-xs font-bold text-white">1</span>
             <div className="min-w-0 space-y-1">
-              <p className="text-xs font-bold uppercase tracking-wide text-accent">Empieza por aquí</p>
+              <p className="text-sm font-semibold">Empieza por aquí</p>
               <p className="break-words text-xs font-semibold text-ink-muted [overflow-wrap:anywhere]">{first.campana}</p>
               <p className="text-[15px] font-medium leading-relaxed text-ink">{first.accion}</p>
               <p className="text-sm leading-relaxed text-ink-muted">{first.porque}</p>
             </div>
           </div>
         )}
-        <div className="flex gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
-          <span className="mt-0.5 text-lg" aria-hidden="true"><IconText text="💰" /></span>
+        <div className="pn-card pn-gris flex gap-3">
+          <Icon name="money" size={22} />
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Dónde poner tu dinero</p>
+            <p className="text-sm text-ink-muted">Dónde poner tu dinero</p>
             <p className="mt-0.5 text-[15px] leading-relaxed text-ink">{a.presupuesto}</p>
           </div>
         </div>
@@ -152,31 +152,31 @@ function AdsDiagnosisView({ a, generatedAt }: { a: AdsDiagnosis; generatedAt: st
 
 function IdeaCard({ idea }: { idea: ContentIdea }) {
   return (
-    <article className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
+    <article className="flex min-w-0 flex-col gap-3 rounded-3xl bg-surface-2 p-4">
       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-ink-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: NETWORK_STYLE[idea.red] }} />
           {idea.red === "Ambas" ? "Facebook e Instagram" : idea.red}
         </span>
-        <span className="rounded-full bg-accent/15 px-2 py-0.5 text-accent">{idea.formato}</span>
+        <span className="pn-chip" data-tono="lima">{idea.formato}</span>
       </div>
-      <h4 className="text-[15px] font-semibold leading-snug text-ink">{idea.titulo}</h4>
+      <h4 className="text-lg font-semibold leading-snug tracking-tight text-ink">{idea.titulo}</h4>
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Empieza con</p>
+        <p className="text-sm text-ink-muted">Empieza con</p>
         <p className="text-sm font-medium leading-relaxed text-ink">“{idea.gancho}”</p>
       </div>
       <div className="space-y-1">
-        <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Qué mostrar</p>
+        <p className="text-sm text-ink-muted">Qué mostrar</p>
         <p className="text-sm leading-relaxed text-ink-muted">{idea.desarrollo}</p>
       </div>
-      <div className="space-y-2 rounded-xl border border-border bg-surface p-3">
+      <div className="space-y-2 rounded-2xl bg-surface p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Texto para publicar</p>
+          <p className="text-sm text-ink-muted">Texto para publicar</p>
           <CopyButton text={idea.texto} />
         </div>
         <p className="whitespace-pre-line text-sm leading-relaxed text-ink">{idea.texto}</p>
       </div>
-      <p className="mt-auto text-xs leading-relaxed text-ink-muted">
+      <p className="mt-auto text-sm leading-relaxed text-ink-muted">
         <span className="font-semibold text-ink">Por qué:</span> {idea.porque}
       </p>
     </article>
@@ -213,11 +213,12 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
   const list = d ? (tab === "todo" ? d.recomendaciones.slice(1) : tab === "good" ? d.funciona : d.noFunciona) : [];
 
   return (
-    <section className="fl-ai-frame rounded-[1.35rem] p-[1.5px]">
-      <div className="space-y-5 rounded-[1.3rem] bg-surface p-4 md:p-5">
+    <section className="pn-card grid gap-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white">✦</span>
+            <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-accent text-accent-ink">
+              <Icon name="sparkles" size={20} />
+            </span>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold leading-tight text-ink">Diagnóstico con IA</h2>
               <p className="max-w-xl text-sm text-ink-muted">Revisa tus publicaciones y tus anuncios reales y te dice qué hacer.</p>
@@ -227,7 +228,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
             type="button"
             onClick={generate}
             disabled={isPending}
-            className="flex flex-none items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+            className="pn-btn pn-btn-lima"
           >
             {isPending && <span className="h-2 w-2 animate-pulse rounded-full bg-accent-ink" />}
             {isPending ? "Analizando…" : current ? "Actualizar" : "Analizar con IA"}
@@ -236,7 +237,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
 
         {isPending && (
           <p className="flex items-center gap-2 text-sm text-ink-muted">
-            <span className="fl-ai-badge h-2 w-2 animate-ping rounded-full" />
+            <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
             Revisando tus publicaciones y tus anuncios y preparando ideas. Tarda hasta un minuto.
           </p>
         )}
@@ -244,14 +245,8 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
         {!current && !notice && !isPending && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             <span className="mr-1 text-sm font-semibold text-ink">En un minuto sabrás:</span>
-            {[
-              ["📝", "Qué publicaciones gustan"],
-              ["🕒", "Cuándo publicar"],
-              ["📣", "Qué cambiar en tus campañas"],
-              ["💡", "Ideas listas para copiar"],
-            ].map(([icon, text]) => (
-              <span key={text} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2/60 px-3 py-1 text-xs font-semibold text-ink">
-                <span aria-hidden="true"><IconText text={icon} /></span>
+            {["Qué publicaciones gustan", "Cuándo publicar", "Qué cambiar en tus campañas", "Ideas listas para copiar"].map((text) => (
+              <span key={text} className="pn-chip">
                 {text}
               </span>
             ))}
@@ -262,12 +257,12 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
           <div role="tablist" aria-label="Qué diagnóstico ver" className="fl-seg grid w-full grid-cols-2 sm:w-auto sm:inline-grid">
             {(
               [
-                ["contenido", "📝 Publicaciones"],
-                ["anuncios", "📣 Anuncios"],
+                ["contenido", "Publicaciones"],
+                ["anuncios", "Anuncios"],
               ] as const
             ).map(([key, label]) => (
               <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className="fl-seg-item px-4">
-                <IconText text={label} />
+                {label}
               </button>
             ))}
           </div>
@@ -292,18 +287,18 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
 
             <div className="grid gap-3 md:grid-cols-2">
               {d.recomendaciones[0] && (
-                <div className="flex gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
-                  <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">1</span>
+                <div className="pn-card pn-lima flex gap-3">
+                  <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-[#0b0d0b] text-xs font-bold text-white">1</span>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wide text-accent">Empieza por aquí</p>
+                    <p className="text-sm font-semibold">Empieza por aquí</p>
                     <p className="mt-0.5 text-[15px] font-medium leading-relaxed text-ink">{d.recomendaciones[0]}</p>
                   </div>
                 </div>
               )}
-              <div className="flex gap-3 rounded-2xl border border-border bg-surface-2/50 p-4">
-                <span className="mt-0.5 text-lg" aria-hidden="true"><IconText text="🕒" /></span>
+              <div className="pn-card pn-gris flex gap-3">
+                <Icon name="clock" size={22} />
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Cuándo publicar</p>
+                  <p className="text-sm text-ink-muted">Cuándo publicar</p>
                   <p className="mt-0.5 text-[15px] leading-relaxed text-ink">{d.cuandoPublicar}</p>
                 </div>
               </div>
@@ -337,7 +332,7 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
                     ) : tab === "bad" ? (
                       <span className="mt-2 h-2 w-2 flex-none rounded-full bg-error" />
                     ) : (
-                      <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#b5ff2b]/15 text-[11px] font-bold text-[var(--status-good)]">✓</span>
+                      <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#b5ff2b]/15 text-[11px] font-bold text-[var(--status-good)]"><Icon name="check" size={12} /></span>
                     )}
                     <span>{item}</span>
                   </li>
@@ -359,7 +354,6 @@ export function ContentDiagnosisPanel({ businessId, initial }: { businessId: str
             </div>
           </>
         )}
-      </div>
     </section>
   );
 }

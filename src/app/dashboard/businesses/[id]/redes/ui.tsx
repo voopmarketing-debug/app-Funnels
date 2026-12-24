@@ -36,7 +36,7 @@ export function Section({ title, subtitle, children, aside }: { title: string; s
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-ink">{title}</h2>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">{title}</h2>
           {subtitle && <p className="max-w-2xl text-sm text-ink-muted">{subtitle}</p>}
         </div>
         {aside}
@@ -63,8 +63,8 @@ export function SectionSkeleton({ title }: { title: string }) {
 
 export function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="fl-card min-w-0 p-4 md:p-5">
-      <h3 className="text-sm font-semibold text-ink">{title}</h3>
+    <div className="pn-card min-w-0">
+      <h3 className="pn-t">{title}</h3>
       {subtitle ? <p className="mb-4 mt-0.5 text-xs text-ink-muted">{subtitle}</p> : <div className="mb-3" />}
       {children}
     </div>
@@ -73,7 +73,7 @@ export function ChartCard({ title, subtitle, children }: { title: string; subtit
 
 export function SectionError({ error }: { error: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4 text-sm text-ink-muted">
+    <div className="pn-card text-ink-muted">
       No pudimos traer estos datos de Meta: <span className="text-ink">{error}</span>
     </div>
   );

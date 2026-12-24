@@ -1,8 +1,10 @@
-import Link from "next/link";
+import "../productos/productos.css";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { daysOfStockLeft } from "@/lib/inventory";
+import { PageHead } from "@/app/dashboard/PageHead";
+import { CatalogTabs } from "../productos/CatalogTabs";
 import { InventoryList, type InventoryRow } from "./InventoryList";
 
 function thirtyDaysAgo(): Date {
@@ -15,7 +17,7 @@ export default async function InventoryPage({ params }: { params: Promise<{ id: 
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
     where: { userId_businessId: { userId: session.user.id, businessId: id } },
-    include: { business: { select: { name: true } } },
+    select: { id: true },
   });
   if (!membership) notFound();
 
@@ -43,39 +45,32 @@ export default async function InventoryPage({ params }: { params: Promise<{ id: 
   const low = tracked.filter((r) => r.stock > 0 && r.stock <= r.lowStockAt).length;
   const units = tracked.reduce((sum, r) => sum + r.stock, 0);
 
-  const tiles = [
-    { label: "Con inventario", value: tracked.length, hint: `de ${rows.length} productos`, tone: "text-ink" },
-    { label: "Unidades disponibles", value: units, hint: "sumando todos", tone: "text-ink" },
-    { label: "Por agotarse", value: low, hint: "llegaron a tu aviso", tone: low ? "text-[var(--status-warn)]" : "text-ink" },
-    { label: "Agotados", value: soldOut, hint: "no se ofrecen", tone: soldOut ? "text-error" : "text-ink" },
-  ];
-
   return (
-    <div className="mx-auto max-w-[120rem] space-y-6">
-      <div>
-        <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← {membership.business.name}
-        </Link>
-        <h1 className="mt-1 text-xl font-bold">Inventario</h1>
-        <p className="max-w-prose text-sm text-ink-muted">
-          Cada venta que registras en el CRM descuenta unidades. Te avisamos cuando algo se esté acabando, y lo agotado no se ofrece
-          ni en tu web ni por tu agente. Si vendes también por fuera (tienda física, otra app), usa <strong className="text-ink">Ajustar</strong>.
-        </p>
-      </div>
+    <div className="pn-pagina">
+      <PageHead title="Productos y servicios">
+        <CatalogTabs businessId={id} active="inventario" />
+      </PageHead>
 
-      {rows.length > 0 && (
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {tiles.map((t) => (
-            <div key={t.label} className="fl-card p-4">
-              <dt className="text-xs font-medium text-ink-muted">{t.label}</dt>
-              <dd className={`fl-mono mt-1 text-2xl font-bold tabular-nums ${t.tone}`}>{t.value.toLocaleString("es-CO")}</dd>
-              <dd className="text-[11px] text-ink-faint">{t.hint}</dd>
-            </div>
-          ))}
-        </dl>
+      {tracked.length > 0 && (
+        <section className="pn-rejilla" aria-label="Resumen del inventario">
+          <Tile label="Unidades disponibles" value={units} hint="sumando todos" tone="lima" />
+          <Tile label="Con inventario" value={tracked.length} hint={`de ${rows.length} productos`} tone="gris" />
+          <Tile label="Por agotarse" value={low} hint="llegaron a tu aviso" tone={low ? "coral" : undefined} />
+          <Tile label="Agotados" value={soldOut} hint="tu agente no los ofrece" tone={soldOut ? "coral" : undefined} />
+        </section>
       )}
 
       <InventoryList businessId={id} rows={rows} />
+    </div>
+  );
+}
+
+function Tile({ label, value, hint, tone }: { label: string; value: number; hint: string; tone?: "lima" | "gris" | "coral" }) {
+  return (
+    <div className={`pn-card pn-dato ${tone ? `pn-${tone}` : ""}`}>
+      <p className="pn-dato-t">{label}</p>
+      <p className="pn-dato-n">{value.toLocaleString("es-CO")}</p>
+      <p className="pn-dato-p">{hint}</p>
     </div>
   );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Icon } from "@/components/Icon";
 import type { CampaignOutcome, CampaignTip, CampaignVerdict } from "@/lib/adsAdvice";
 import { moneyFormatter, shortDate } from "./format";
-import { Pager, downloadCsv, toolbarButton, toolbarInput, usePaged } from "./tables";
+import { Pager, downloadCsv, usePaged } from "./tables";
 
-// Every campaign on one line a business owner can read in five seconds: is it
-// worth it (the verdict), what did it cost and what came back. The technical
-// numbers and the advice wait when the row is opened.
+// Every campaign on one line a business owner can read in five seconds: is it worth it, what did it cost, what came
+// back and what to do. The technical numbers and the advice wait when the row is opened.
 
 export type CampaignCard = {
   id: string;
@@ -31,12 +31,12 @@ export type CampaignCard = {
   updatedAt: string | null;
 };
 
-const VERDICT_STYLE: Record<CampaignVerdict, { bg: string; fg: string; dot: string }> = {
-  escalar: { bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "#b5ff2b" },
-  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#b5ff2b" },
-  optimizar: { bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "#e4e7e0" },
-  pausar: { bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "#ff6b4a" },
-  poco_dato: { bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)", dot: "#8a8a86" },
+const VERDICT: Record<CampaignVerdict, { tone: "lima" | "gris" | "coral" | undefined; text: string }> = {
+  escalar: { tone: "lima", text: "Va muy bien" },
+  mantener: { tone: "lima", text: "Va bien" },
+  optimizar: { tone: "gris", text: "Puede rendir más" },
+  pausar: { tone: "coral", text: "No está rindiendo" },
+  poco_dato: { tone: undefined, text: "Faltan datos" },
 };
 const TIP_DOT = { good: "#b5ff2b", warn: "#e4e7e0", bad: "#ff6b4a" };
 const VERDICT_ORDER: CampaignVerdict[] = ["pausar", "optimizar", "escalar", "mantener", "poco_dato"];
@@ -77,16 +77,20 @@ const matches = (c: CampaignCard, f: Filter) =>
 const n0 = (n: number | null) => (n == null ? "—" : Math.round(n).toLocaleString("es-CO"));
 const dec = (n: number | null, digits = 1) => (n == null ? "—" : n.toFixed(digits).replace(".", ","));
 
-const GRID = "grid grid-cols-3 items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.2fr)_1rem]";
+/** Where the owner changes the campaign: this platform only reads the ads. */
+const inMeta = (accountId: string, campaignId: string) =>
+  `https://www.facebook.com/adsmanager/manage/campaigns?act=${accountId.replace(/^act_/, "")}&selected_campaign_ids=${campaignId}`;
 
-/** One campaign on one line: the numbers that matter. The rest opens under it. */
-function Row({ c, money }: { c: CampaignCard; money: (n: number | null | undefined) => string }) {
+/** One campaign: how it is going, what it cost, what it brought and what to do. The technical numbers open under it. */
+function Row({ c, money, accountId }: { c: CampaignCard; money: (n: number | null | undefined) => string; accountId: string }) {
   const [open, setOpen] = useState(false);
-  const style = VERDICT_STYLE[c.verdict];
+  const verdict = VERDICT[c.verdict];
   const status = c.status ? STATUS[c.status] : null;
+  const running = !status || status.on;
   const got = c.outcome.count;
   const pct = Math.round(c.share * 100);
   const details: [string, string][] = [
+    ["Parte de tu inversión", `${pct}%`],
     ["Clics por cada 100 que lo vieron", c.linkCtr == null ? "—" : `${dec(c.linkCtr, 2)}%`],
     ["Cada clic al enlace", money(c.cpc)],
     ["Costo por 1.000 impresiones", money(c.cpm)],
@@ -96,78 +100,72 @@ function Row({ c, money }: { c: CampaignCard; money: (n: number | null | undefin
     ...(c.roas != null ? ([["Ventas por cada $1", `${dec(c.roas)}x`]] as [string, string][]) : []),
     ...(c.updatedAt ? ([["Última edición", shortDate(c.updatedAt)]] as [string, string][]) : []),
   ];
+  const plural = c.outcome.plural.charAt(0).toUpperCase() + c.outcome.plural.slice(1);
   return (
-    <li>
-      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className={`${GRID} w-full px-4 py-2.5 text-left transition hover:bg-surface-2/50`}>
-        <span className="col-span-3 min-w-0 md:col-span-1">
-          <span className="block truncate text-sm font-semibold text-ink" title={c.name}>
-            {c.name}
-          </span>
-          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ background: style.bg, color: style.fg }}>
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: style.dot }} />
-              {c.verdictLabel}
-            </span>
-            {status && (
-              <span className="inline-flex items-center gap-1 text-ink-muted">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#b5ff2b" : "#8a8a86" }} />
-                {status.label}
-              </span>
-            )}
-          </span>
-        </span>
-        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
-          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Invertiste</span>
-          {money(c.spend)}
-        </span>
-        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
-          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Conseguiste</span>
-          {got == null ? "—" : n0(got)}
-          {got != null && <span className="ml-1 hidden text-xs font-normal text-ink-muted lg:inline">{got === 1 ? c.outcome.singular : c.outcome.plural}</span>}
-        </span>
-        <span className="min-w-0 text-sm font-bold tabular-nums text-ink">
-          <span className="block text-[11px] font-normal text-ink-muted md:hidden">Cada uno</span>
-          {c.outcome.cost == null ? "—" : money(c.outcome.cost)}
-        </span>
-        <span className="col-span-3 flex items-center gap-2 md:col-span-1" aria-label={`${pct}% de la inversión`}>
-          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-            <span className="block h-full rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: "var(--series-fb)" }} />
-          </span>
-          <span className="w-9 flex-none text-right text-xs tabular-nums text-ink-muted">{pct}%</span>
-        </span>
-        <span className="hidden text-ink-muted transition md:block" style={{ transform: open ? "rotate(180deg)" : undefined }} aria-hidden="true">
-          ⌄
-        </span>
+    <li className="pn-card rd-campana" data-tono={running ? verdict.tone : undefined}>
+      <button type="button" className="rd-campana-t" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <b title={c.name}>{c.name}</b>
+        <span>{running ? verdict.text : status?.label}</span>
       </button>
+      <dl>
+        <div>
+          <dd>{money(c.spend)}</dd>
+          <dt>Invertiste</dt>
+        </div>
+        <div>
+          <dd>{got == null ? "—" : n0(got)}</dd>
+          <dt>{got == null ? "Conseguiste" : plural}</dt>
+        </div>
+        <div>
+          <dd>{c.outcome.cost == null ? "—" : money(c.outcome.cost)}</dd>
+          <dt>Cada una</dt>
+        </div>
+      </dl>
+      <div className="rd-campana-b">
+        {running && c.verdict === "pausar" && (
+          <a href={inMeta(accountId, c.id)} target="_blank" rel="noopener noreferrer" className="pn-btn pn-btn-lima" title="Se abre en Meta: desde aquí solo leemos tus anuncios">
+            Páusala
+          </a>
+        )}
+        {running && c.verdict === "escalar" && (
+          <a href={inMeta(accountId, c.id)} target="_blank" rel="noopener noreferrer" className="pn-btn pn-btn-lima" title="Se abre en Meta: desde aquí solo leemos tus anuncios">
+            Súbele presupuesto
+          </a>
+        )}
+        <button type="button" className="pn-btn" onClick={() => setOpen((o) => !o)}>
+          {open ? "Cerrar" : running && c.verdict === "optimizar" ? "Qué cambiarle" : "Ver detalle"}
+        </button>
+      </div>
       {open && (
-        <div className="space-y-3 border-t border-border bg-surface-2/30 px-4 py-3">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-8">
-            {details.map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="truncate text-[11px] text-ink-muted" title={label}>
-                  {label}
-                </dt>
-                <dd className="font-semibold tabular-nums text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        <div className="rd-campana-d">
           {c.tips.length > 0 && (
-            <ul className="space-y-1.5 border-t border-border pt-2.5">
+            <ul className="grid gap-2">
               {c.tips.map((t, i) => (
-                <li key={i} className="flex gap-2 text-xs leading-relaxed text-ink-muted">
-                  <span className="mt-1.5 h-1.5 w-1.5 flex-none rounded-full" style={{ background: TIP_DOT[t.tone] }} />
+                <li key={i} className="flex gap-2.5">
+                  <span className="mt-2 h-2 w-2 flex-none rounded-full" style={{ background: TIP_DOT[t.tone] }} />
                   <span>{t.text}</span>
                 </li>
               ))}
             </ul>
           )}
+          <dl>
+            {details.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <a href={inMeta(accountId, c.id)} target="_blank" rel="noopener noreferrer" className="pn-btn justify-self-start">
+            Abrir en Meta
+          </a>
         </div>
       )}
     </li>
   );
 }
 
-export function CampaignList({ campaigns, currency }: { campaigns: CampaignCard[]; currency: string }) {
+export function CampaignList({ campaigns, currency, accountId }: { campaigns: CampaignCard[]; currency: string; accountId: string }) {
   const money = moneyFormatter(currency);
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("attention");
@@ -190,38 +188,32 @@ export function CampaignList({ campaigns, currency }: { campaigns: CampaignCard[
   const { page, pages, visible, setPage, size } = usePaged(rows, `${filter}|${sort}|${query}`, 10);
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="radiogroup" aria-label="Mostrar" className="fl-seg">
-          {FILTERS.map((f) => {
-            const count = campaigns.filter((c) => matches(c, f.key)).length;
-            return (
-              <button key={f.key} type="button" role="radio" aria-checked={filter === f.key} onClick={() => setFilter(f.key)} className="fl-seg-item">
-                {f.label}
-                <span className="text-xs font-normal text-ink-muted tabular-nums">{count}</span>
-              </button>
-            );
-          })}
+    <section className="grid min-w-0 gap-2.5" aria-label="Tus campañas">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div role="radiogroup" aria-label="Mostrar" className="fl-seg rd-desliza">
+          {FILTERS.map((f) => (
+            <button key={f.key} type="button" role="radio" aria-checked={filter === f.key} onClick={() => setFilter(f.key)} className="fl-seg-item">
+              {f.label} {campaigns.filter((c) => matches(c, f.key)).length}
+            </button>
+          ))}
         </div>
-        <select
-          id="campaigns-sort"
-          value={sort}
-          onChange={(e) => setSort(e.target.value as Sort)}
-          aria-label="Ordenar campañas"
-          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-ink"
-        >
+        {campaigns.length > 4 && (
+          <label className="pn-busca">
+            <Icon name="search" size={16} />
+            <input id="campaigns-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar campaña" aria-label="Buscar campaña" />
+          </label>
+        )}
+        <select id="campaigns-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Ordenar campañas" className="rd-orden sm:ml-auto">
           {SORTS.map((s) => (
             <option key={s.key} value={s.key}>
               {s.label}
             </option>
           ))}
         </select>
-        {campaigns.length > 4 && (
-          <input id="campaigns-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar campaña" className={toolbarInput} />
-        )}
         <button
           type="button"
-          className={`${toolbarButton} sm:ml-auto`}
+          className="pn-btn"
+          title="Descargar para Excel (CSV)"
           onClick={() =>
             downloadCsv("campanas.csv", [
               ["Campaña", "Estado", "Objetivo", `Inversión (${currency})`, "Qué consiguió", "Cantidad", "Costo de cada uno", "Recomendación", "Personas alcanzadas", "Impresiones", "CTR enlace %", "CPC", "CPM", "Frecuencia", "ROAS"],
@@ -245,34 +237,24 @@ export function CampaignList({ campaigns, currency }: { campaigns: CampaignCard[
             ])
           }
         >
-          Descargar Excel (CSV)
+          Descargar
         </button>
       </div>
 
       {visible.length > 0 ? (
-        <div className="fl-card overflow-hidden p-0">
-          <div className={`${GRID} hidden border-b border-border bg-surface-2/60 px-4 py-2 text-[11px] font-bold uppercase tracking-wide text-ink-muted md:grid`}>
-            <span>Campaña</span>
-            <span>Invertiste</span>
-            <span>Conseguiste</span>
-            <span>Cada uno</span>
-            <span>% de la inversión</span>
-            <span />
-          </div>
-          <ul className="divide-y divide-border">
-            {visible.map((c) => (
-              <Row key={c.id} c={c} money={money} />
-            ))}
-          </ul>
-        </div>
+        <ul className="grid gap-2.5">
+          {visible.map((c) => (
+            <Row key={c.id} c={c} money={money} accountId={accountId} />
+          ))}
+        </ul>
       ) : (
-        <p className="rounded-xl border border-border bg-surface p-6 text-center text-sm text-ink-muted">
+        <p className="pn-card text-center text-ink-muted">
           {campaigns.length === 0
             ? "Ninguna campaña tuvo gasto en estas fechas. Para ver campañas anteriores, cambia las fechas de los anuncios (por ejemplo, Últimos 12 meses)."
             : "Ninguna campaña coincide con este filtro."}
         </p>
       )}
       <Pager page={page} pages={pages} total={rows.length} noun="campañas" onPage={setPage} size={size} />
-    </div>
+    </section>
   );
 }

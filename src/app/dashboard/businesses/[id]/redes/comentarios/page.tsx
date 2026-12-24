@@ -1,4 +1,5 @@
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { EmptyState } from "@/app/dashboard/EmptyState";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -8,7 +9,7 @@ import { decryptSecret } from "@/lib/crypto";
 import { MetaApiError, friendlyMetaError } from "@/lib/metaSocial";
 import { isMissingPermission } from "@/lib/metaInbox";
 import { PRIVATE_REPLY_WINDOW_MS, adComments, facebookComments, instagramComments, mergeComments, missingCommentPermissions, type CommentNetwork, type SocialComment } from "@/lib/metaComments";
-import { RedesTabs } from "../RedesTabs";
+import { RedesHead } from "../RedesHead";
 import { FacebookGlyph, InstagramGlyph } from "../icons";
 import { shortDateTime } from "../format";
 import { InboxPoller } from "../mensajes/inboxControls";
@@ -79,39 +80,30 @@ export default async function ComentariosPage({
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
     where: { userId_businessId: { userId: session.user.id, businessId: id } },
-    include: { business: { select: { name: true, socialConnection: true } } },
+    include: { business: { select: { socialConnection: true } } },
   });
   if (!membership) notFound();
   const { business } = membership;
   const connection = business.socialConnection;
   const canManage = membership.role !== "MEMBER";
 
-  const header = (
-    <header className="space-y-4">
-      <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-        ← {business.name}
-      </Link>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Redes sociales</h1>
-          <p className="mt-1 max-w-xl text-sm text-ink-muted">Los comentarios de tus publicaciones de Facebook e Instagram, para responderlos u ocultarlos desde aquí.</p>
-        </div>
-        <RedesTabs businessId={id} active="comentarios" />
-      </div>
-    </header>
-  );
+  const header = <RedesHead businessId={id} active="comentarios" />;
 
   if (!connection?.fbPageId || !connection.pageAccessToken) {
     return (
-      <div className="min-w-0 space-y-8">
+      <div className="pn-pagina">
         {header}
-        <section className="fl-card-hero space-y-3 p-6">
-          <h2 className="text-lg font-semibold">Conecta tu página de Facebook</h2>
-          <p className="text-sm text-ink-muted">Para ver y responder comentarios, primero conecta tus redes en la pestaña Métricas.</p>
-          <Link href={`/dashboard/businesses/${id}/redes`} className="inline-block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
-            Ir a conectar
-          </Link>
-        </section>
+        <EmptyState
+          scene="redes"
+          title="Conecta tu página de Facebook"
+          actions={
+            <Link href={`/dashboard/businesses/${id}/redes`} className="pn-btn pn-btn-lima">
+              Ir a conectar
+            </Link>
+          }
+        >
+          Verás todos los comentarios de Facebook e Instagram juntos, para responderlos u ocultarlos desde aquí.
+        </EmptyState>
       </div>
     );
   }
@@ -215,20 +207,20 @@ export default async function ComentariosPage({
   };
 
   return (
-    <div className="min-w-0 space-y-6">
+    <div className="pn-pagina">
       {header}
       <InboxPoller />
 
       {(missingPermission || needsReconnect) && (
-        <section className="fl-card-hero space-y-3 p-5">
-          <h2 className="text-base font-semibold">{needsReconnect ? "Tu conexión con Facebook venció" : "Falta dar permiso para leer tus comentarios"}</h2>
+        <section className="pn-card space-y-3">
+          <h2 className="pn-t">{needsReconnect ? "Tu conexión con Facebook venció" : "Falta dar permiso para leer tus comentarios"}</h2>
           <p className="text-sm text-ink-muted">
             {needsReconnect
               ? "Meta pide volver a iniciar sesión cada cierto tiempo. Reconecta y tus comentarios vuelven a aparecer."
               : "Conectaste tus redes antes de que existiera esta sección. Vuelve a conectar Facebook y acepta los permisos de comentarios de Facebook e Instagram."}
           </p>
           {canManage ? (
-            <a href={`/api/social/meta/connect?businessId=${id}`} className="inline-block rounded-lg px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "#1877f2" }}>
+            <a href={`/api/social/meta/connect?businessId=${id}`} className="pn-btn pn-btn-lima">
               Reconectar con Facebook
             </a>
           ) : (
@@ -237,10 +229,10 @@ export default async function ComentariosPage({
         </section>
       )}
       {errors.length > 0 && (
-        <p className="rounded-xl border border-border bg-surface p-3 text-sm text-ink-muted">Meta no devolvió algunos comentarios ahora: {errors.join(" · ")}</p>
+        <p className="pn-card text-ink-muted">Meta no devolvió algunos comentarios ahora: {errors.join(" · ")}</p>
       )}
       {nameless > 0 && (
-        <section className="rounded-xl border border-border bg-surface p-4 text-sm">
+        <section className="pn-card">
           <p className="font-semibold text-ink">Meta no nos dio el nombre de {nameless === 1 ? "1 persona" : `${nameless} personas`} que comentaron</p>
           <p className="mt-1 text-ink-muted">
             {missingPermissions?.includes("pages_read_user_content")
@@ -248,49 +240,44 @@ export default async function ComentariosPage({
               : "Aunque la conexión tiene el permiso, Meta solo entrega los nombres de quienes comentan cuando la app tiene aprobado el acceso avanzado (la revisión de Meta). Mientras tanto ves lo que escribieron, pero no quiénes son; responder y ocultar funcionan igual."}
           </p>
           {missingPermissions?.includes("pages_read_user_content") && canManage && (
-            <a href={`/api/social/meta/connect?businessId=${id}`} className="mt-3 inline-block rounded-lg px-4 py-2 text-sm font-semibold text-white" style={{ background: "#1877f2" }}>
+            <a href={`/api/social/meta/connect?businessId=${id}`} className="pn-btn pn-btn-lima mt-3">
               Reconectar con Facebook
             </a>
           )}
         </section>
       )}
       {adStats.unreadable > 0 && (
-        <p className="rounded-xl border border-border bg-surface p-3 text-sm text-ink-muted">
+        <p className="pn-card text-ink-muted">
           Meta no dejó leer los comentarios de {adStats.unreadable === 1 ? "1 publicación de tus anuncios" : `${adStats.unreadable} publicaciones de tus anuncios`} (suele pasar con anuncios de Instagram o ya
           eliminados). Los demás se muestran completos.
         </p>
       )}
       {adsUnavailable && (
-        <p className="rounded-xl border border-border bg-surface p-3 text-sm text-ink-muted">
+        <p className="pn-card text-ink-muted">
           No pudimos leer los comentarios de tus anuncios ahora. Si sigue pasando, reconecta Facebook en Métricas y acepta el permiso de anuncios.
         </p>
       )}
 
-      <Link
-        href={`/dashboard/businesses/${id}/redes/comentarios/automaticas`}
-        className="fl-card flex items-center gap-3 p-4 transition hover:border-accent/50"
-      >
-        <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white" aria-hidden="true">
-          <IconText text="⚡" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-ink">Respuestas automáticas por palabra clave</span>
-          <span className="block text-sm text-ink-muted">
+      <section className="pn-card pn-gris rd-comentarios">
+        <Icon name="bolt" size={26} />
+        <p>
+          <b>Respuestas automáticas</b>
+          <span>
             {activeRules > 0
-              ? `${activeRules} regla${activeRules === 1 ? " activa" : "s activas"}: cuando alguien comenta la palabra, se responde solo.`
-              : "Ej. «Comenta INFO»: la plataforma responde el comentario y le escribe por privado, sola."}
+              ? `${activeRules} regla${activeRules === 1 ? " activa" : "s activas"}: cuando comentan la palabra, se responde solo.`
+              : "Cuando alguien comente «INFO», respóndele y escríbele por privado sin hacer nada."}
           </span>
-        </span>
-        <span className="flex-none text-sm font-semibold text-accent">{activeRules > 0 ? "Ver reglas →" : "Crear regla →"}</span>
-      </Link>
+        </p>
+        <Link href={`/dashboard/businesses/${id}/redes/comentarios/automaticas`} className="pn-btn">
+          {activeRules > 0 ? "Ver reglas" : "Crear regla"}
+        </Link>
+      </section>
 
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Filtrar comentarios" className="fl-seg">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Filtrar comentarios" className="fl-seg rd-desliza">
           {FILTERS.map((f) => (
-            <Link key={f.key} href={href({ f: f.key })} role="tab" aria-selected={filter === f.key} className="fl-seg-item px-3 text-sm">
-              {f.label}
-              <span className="text-xs font-normal opacity-75">{counts[f.key]}</span>
+            <Link key={f.key} href={href({ f: f.key })} role="tab" aria-selected={filter === f.key} className="fl-seg-item">
+              {f.label} {counts[f.key]}
             </Link>
           ))}
         </div>
@@ -300,23 +287,26 @@ export default async function ComentariosPage({
               [
                 ["todo", "Todo"],
                 ["publicaciones", "Publicaciones"],
-                ["anuncios", "📣 Anuncios"],
+                ["anuncios", "Anuncios"],
               ] as const
             ).map(([key, label]) => (
-              <Link key={key} href={href({ tipo: key })} role="tab" aria-selected={typeFilter === key} className="fl-seg-item px-3 text-sm">
-                <IconText text={label} />
+              <Link key={key} href={href({ tipo: key })} role="tab" aria-selected={typeFilter === key} className="fl-seg-item">
+                {label}
               </Link>
             ))}
           </div>
         )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {(["todas", ...networks] as const).map((n) => (
-            <Link key={n} href={href({ red: n })} aria-current={networkFilter === n ? "true" : undefined} className="fl-chip flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
-              {n === "todas" ? "Todas las redes" : <><NetworkBadge network={n} />{NETWORK_STYLE[n].label}</>}
-            </Link>
-          ))}
-          <form action="" className="min-w-0 flex-1 sm:flex-none">
+        {networks.length > 1 && (
+          <div role="tablist" aria-label="Red social" className="fl-seg">
+            {(["todas", ...networks] as const).map((n) => (
+              <Link key={n} href={href({ red: n })} role="tab" aria-selected={networkFilter === n} className="fl-seg-item">
+                {n === "todas" ? "Todas" : NETWORK_STYLE[n].label}
+              </Link>
+            ))}
+          </div>
+        )}
+        <form action="" className="pn-busca sm:ml-auto">
+            <Icon name="search" size={16} />
             {filter !== "pendientes" && <input type="hidden" name="f" value={filter} />}
             {networkFilter !== "todas" && <input type="hidden" name="red" value={networkFilter} />}
             {typeFilter !== "todo" && <input type="hidden" name="tipo" value={typeFilter} />}
@@ -329,13 +319,11 @@ export default async function ComentariosPage({
               type="search"
               defaultValue={sp.q ?? ""}
               placeholder="Buscar por nombre o texto"
-              className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none sm:w-56"
             />
-          </form>
-        </div>
+        </form>
       </div>
 
-      <ul className="space-y-4">
+      <ul className="grid min-w-0 gap-2.5">
         {groupList.map((g) => {
           const post = g.first.post;
           const ad = g.first.ad;
@@ -347,7 +335,7 @@ export default async function ComentariosPage({
             <li key={c.id} className={`space-y-3 p-4 ${c.hidden ? "opacity-75" : ""}`}>
               <div className="flex gap-3">
                 <span className="relative h-10 w-10 flex-none">
-                  <span className="fl-mono flex h-full w-full items-center justify-center rounded-full border border-border bg-surface-2 text-[13px] font-bold text-ink-muted">
+                  <span className="flex h-full w-full items-center justify-center rounded-full bg-surface-3 text-sm font-semibold text-ink">
                     {c.authorKnown ? initials(c.authorName) : "?"}
                   </span>
                   <span className="absolute -bottom-0.5 -right-0.5 rounded-full ring-2 ring-surface">
@@ -359,13 +347,13 @@ export default async function ComentariosPage({
                     <p className={`font-semibold ${c.authorKnown ? "text-ink" : "text-ink-muted"}`} title={c.authorKnown ? undefined : "Meta no entregó el nombre de esta persona"}>
                       {c.authorKnown ? c.authorName : "Nombre no disponible"}
                     </p>
-                    <span className="text-xs text-ink-faint">{ago(c.createdAt, now)}</span>
-                    {c.likeCount > 0 && <span className="text-xs text-ink-faint"><IconText text={`♥ ${c.likeCount}`} /></span>}
-                    {c.hidden && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted"><IconText text="🙈 Oculto" /></span>}
+                    <span className="text-sm text-ink-muted">{ago(c.createdAt, now)}</span>
+                    {c.likeCount > 0 && <span className="inline-flex items-center gap-1 text-sm text-ink-muted"><Icon name="heart" size={13} /> {c.likeCount}</span>}
+                    {c.hidden && <span className="pn-chip">Oculto</span>}
                     {c.answered ? (
-                      <span className="rounded-full bg-[#b5ff2b]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--status-good)]">✓ Respondido</span>
+                      <span className="pn-chip" data-tono="lima">Respondido</span>
                     ) : c.done ? (
-                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">✓ Listo</span>
+                      <span className="pn-chip">Listo</span>
                     ) : null}
                   </div>
                   <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-ink">{c.text || <span className="italic text-ink-muted">Comentario con foto o sticker</span>}</p>
@@ -395,7 +383,7 @@ export default async function ComentariosPage({
             </li>
           );
           return (
-            <li key={g.key} className="fl-card overflow-hidden p-0">
+            <li key={g.key} className="pn-card overflow-hidden !p-0">
               <a
                 href={post.permalink ?? undefined}
                 target="_blank"
@@ -404,29 +392,29 @@ export default async function ComentariosPage({
               >
                 {post.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.image} alt="" className="h-14 w-14 flex-none rounded-lg object-cover" loading="lazy" />
+                  <img src={post.image} alt="" className="h-14 w-14 flex-none rounded-2xl object-cover" loading="lazy" />
                 ) : (
-                  <span className="flex h-14 w-14 flex-none items-center justify-center rounded-lg bg-surface text-xl" aria-hidden="true">
-                    <IconText text="📝" />
+                  <span className="rd-miniatura" aria-hidden="true">
+                    <Icon name="camera" size={22} />
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                  <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
                     <NetworkBadge network={network} />
                     {ad ? `Anuncio de ${NETWORK_STYLE[network].label}${ad.campaign ? ` · ${ad.campaign}` : ""}` : `Publicación de ${NETWORK_STYLE[network].label}`}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 block text-sm text-ink">{post.text || "Publicación sin texto"}</span>
+                  <span className="mt-0.5 line-clamp-2 text-base font-semibold tracking-tight text-ink">{post.text || "Publicación sin texto"}</span>
                 </span>
                 <span className="flex flex-none flex-col items-end gap-1 text-xs">
                   {pending > 0 ? (
-                    <span className="rounded-full bg-accent/20 px-2.5 py-1 font-semibold text-ink">
+                    <span className="pn-chip" data-tono="lima">
                       {pending} sin responder
                     </span>
                   ) : (
-                    <span className="rounded-full bg-surface px-2.5 py-1 font-semibold text-ink-muted">✓ Al día</span>
+                    <span className="pn-chip">Al día</span>
                   )}
-                  <span className="text-ink-faint">
-                    {g.comments.length} {g.comments.length === 1 ? "comentario" : "comentarios"} ↗
+                  <span className="text-sm text-ink-muted">
+                    {g.comments.length} {g.comments.length === 1 ? "comentario" : "comentarios"}
                   </span>
                 </span>
               </a>
@@ -444,18 +432,19 @@ export default async function ComentariosPage({
           );
         })}
         {visible.length === 0 && (
-          <li className="fl-card px-4 py-12 text-center">
-            <p className="text-3xl" aria-hidden="true">
-              <IconText text={filter === "pendientes" && rows.length > 0 ? "🎉" : "💬"} />
-            </p>
-            <p className="mt-2 font-semibold text-ink">
-              {rows.length === 0
-                ? "Todavía no hay comentarios en tus últimas publicaciones."
-                : filter === "pendientes"
-                  ? "¡Todo al día! No hay comentarios sin responder."
-                  : "Nada por aquí con estos filtros."}
-            </p>
-            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">Revisamos tus últimas 12 publicaciones de cada red y tus anuncios recientes. Los comentarios nuevos aparecen solos.</p>
+          <li>
+            <EmptyState
+              scene="mensaje"
+              title={
+                rows.length === 0
+                  ? "Todavía no hay comentarios"
+                  : filter === "pendientes"
+                    ? "Todo al día"
+                    : "Nada por aquí con estos filtros"
+              }
+            >
+              Miramos tus últimas 12 publicaciones de cada red y tus anuncios recientes. Los nuevos aparecen solos.
+            </EmptyState>
           </li>
         )}
       </ul>

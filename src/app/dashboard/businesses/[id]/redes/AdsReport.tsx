@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Icon } from "@/components/Icon";
+import { EmptyState } from "@/app/dashboard/EmptyState";
 import { cpc, cpm, daysIn, frequency, linkCtr, objectiveLabel, roas } from "@/lib/metaSocial";
 import { getAdsSection } from "@/lib/socialDashboard";
 import type { DayRange } from "@/lib/socialRanges";
@@ -5,44 +8,39 @@ import { adviseCampaign, campaignOutcome, VERDICT_LABELS } from "@/lib/adsAdvice
 import { STATUS_STYLES } from "../analytics/StatTile";
 import { CostIcon, CursorClickIcon, WhatsAppSmallIcon } from "../analytics/StatIcons";
 import { EyeIcon, RepeatIcon, TargetIcon, TrendIcon, UsersIcon } from "./icons";
-import { Card, Change, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "./DashboardParts";
+import { Card, Change, Donut, KpiTile, Legend, SummaryList } from "./DashboardParts";
 import { AdsTrendChart, EventChart, type EventOption } from "./AdsTrendChart";
 import { CampaignList, type CampaignCard } from "./CampaignList";
 import { RefreshButton } from "./controls";
 import { moneyFormatter } from "./format";
 import { SectionError, dec, fmt, type Status } from "./ui";
 
-// The Anuncios tab: every number of the ad account in one block at the top,
-// then what to do (in words), when the money went, and each campaign.
+// The Anuncios tab: what to do in one sentence, each campaign with its action, and then every number of the account.
 
 function StatusPill({ status }: { status: Status }) {
   const s = STATUS_STYLES[status];
   return (
-    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: s.bg, color: s.fg }}>
-      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.dot }} />
+    <span className="pn-chip" data-tono={status === "good" ? "lima" : status === "warning" ? "gris" : status === "critical" ? "coral" : undefined}>
       {s.label}
     </span>
   );
 }
 
-/** The banner of the tab: what was invested, how it moved and what it brought. */
-function SpendBanner({ spend, before, main }: { spend: string; before: { now: number; prev: number }; main: { label: string; count: string; each: string; cost: string }[] }) {
-  const pct = before.prev > 0 ? ((before.now - before.prev) / before.prev) * 100 : null;
-  return (
-    <HeroBanner
-      label="Invertiste"
-      value={spend}
-      badge={
-        pct != null && Number.isFinite(pct) && Math.abs(pct) >= 0.05 ? (
-          <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums text-slate-700">
-            {pct >= 0 ? "▲ " : "▼ "}
-            {Math.abs(pct).toFixed(1).replace(".", ",")}%
-          </span>
-        ) : null
-      }
-      stats={main.map((m) => ({ label: m.label, value: m.count, sub: `${m.each}: ${m.cost}` }))}
-    />
-  );
+/** What to do first, in one sentence, counting only the campaigns that are running. */
+function headline(cards: CampaignCard[]): string {
+  const running = cards.filter((c) => c.status == null || c.status === "ACTIVE");
+  const count = (v: CampaignCard["verdict"]) => running.filter((c) => c.verdict === v).length;
+  const pause = count("pausar");
+  const adjust = count("optimizar");
+  const scale = count("escalar");
+  const of = (n: number) => (n === 1 ? "una campaña" : `${n} campañas`);
+  if (running.length === 0) return "No tienes campañas encendidas.";
+  if (pause && adjust) return `Pausa ${of(pause)} y ajusta ${adjust === 1 ? "otra" : `otras ${adjust}`}.`;
+  if (pause) return `Pausa ${of(pause)}: no está${pause === 1 ? "" : "n"} rindiendo.`;
+  if (adjust) return `Ajusta ${of(adjust)} para gastar mejor.`;
+  if (scale) return `Súbele el presupuesto a ${of(scale)}.`;
+  if (count("mantener")) return "Tus campañas van bien. Déjalas trabajar.";
+  return "Todavía faltan datos para decirte qué hacer.";
 }
 
 const updatedLabel = (iso: string) => {
@@ -51,22 +49,26 @@ const updatedLabel = (iso: string) => {
   return `Actualizado hace ${minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`}`;
 };
 
-export async function AdsReport({ businessId, range, canManage }: { businessId: string; range: DayRange; canManage: boolean }) {
+export async function AdsReport({ businessId, range, canManage, accountId, accountName }: { businessId: string; range: DayRange; canManage: boolean; accountId: string; accountName: string | null }) {
   const section = await getAdsSection(businessId, range);
   if (section.throttled) {
     return <SectionError error="Consultaste muchas fechas seguidas. Espera unos minutos o vuelve a unas fechas que ya hayas visto." />;
   }
   if (section.needsReconnect) {
     return (
-      <div className="fl-card-hero space-y-3 p-5">
-        <h2 className="text-base font-semibold">Tu conexión con Facebook venció</h2>
-        <p className="text-sm text-ink-muted">Meta pide volver a iniciar sesión cada cierto tiempo. Reconecta y tus anuncios vuelven solos.</p>
-        {canManage && (
-          <a href={`/api/social/meta/connect?businessId=${businessId}`} className="inline-block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
-            Reconectar con Facebook
-          </a>
-        )}
-      </div>
+      <EmptyState
+        scene="redes"
+        title="Tu conexión con Facebook venció"
+        actions={
+          canManage && (
+            <a href={`/api/social/meta/connect?businessId=${businessId}`} className="pn-btn pn-btn-lima">
+              Reconectar con Facebook
+            </a>
+          )
+        }
+      >
+        Meta pide iniciar sesión de nuevo cada cierto tiempo. Reconecta y tus anuncios vuelven solos.
+      </EmptyState>
     );
   }
   if (!section.ads) return null;
@@ -128,25 +130,57 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
   const bySpend = [...ads.campaigns].filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
   const slices = bySpend.slice(0, 4).map((c, i) => ({ label: c.name, value: c.spend, color: DONUT_COLORS[i] }));
   const rest = bySpend.slice(4).reduce((a, c) => a + c.spend, 0);
-  if (rest > 0) slices.push({ label: "Otras campañas", value: rest, color: "#8b95a5" });
+  if (rest > 0) slices.push({ label: "Otras campañas", value: rest, color: "#5a6157" });
   const ctrStatus: Status = adsLinkCtr == null ? "neutral" : adsLinkCtr >= 1 ? "good" : adsLinkCtr >= 0.6 ? "warning" : "critical";
   const freqStatus: Status = adsFreq == null ? "neutral" : adsFreq <= 2.5 ? "good" : adsFreq <= 3.5 ? "warning" : "critical";
   const cpcNow = ads.totals.linkClicks ? ads.totals.spend / ads.totals.linkClicks : cpc(ads.totals);
   const cpcPrev = ads.previous.linkClicks ? ads.previous.spend / ads.previous.linkClicks : cpc(ads.previous);
 
   return (
-    <div className="space-y-5 md:space-y-6">
-      <div className="flex justify-end">
-        <RefreshButton businessId={businessId} updatedLabel={updatedLabel(section.fetchedAt ?? new Date().toISOString())} />
+    <>
+      <section className="pn-card pn-lima rd-consejo">
+        <div>
+          <h2>{headline(cards)}</h2>
+          <p>Es lo primero que haríamos con tus anuncios.</p>
+        </div>
+        <dl className="pn-gran-d">
+          <div>
+            <dd>{money(ads.totals.spend)}</dd>
+            <dt>Invertiste</dt>
+          </div>
+          <div>
+            <dd>{fmt(main.count)}</dd>
+            <dt>{main.label}</dt>
+          </div>
+          <div>
+            <dd>{money(mainCost)}</dd>
+            <dt>{main.each} te cuesta</dt>
+          </div>
+        </dl>
+      </section>
+
+      <CampaignList campaigns={cards} currency={ads.currency} accountId={accountId} />
+
+      <section className="pn-card pn-gris rd-comentarios">
+        <Icon name="chat" size={26} />
+        <p>
+          <b>Comentarios de tus anuncios</b>
+          <span>Respóndelos aquí o deja que se contesten solos.</span>
+        </p>
+        <Link href={`/dashboard/businesses/${businessId}/redes/comentarios/automaticas`} className="pn-btn" data-tono="blanco">
+          <Icon name="bolt" /> Respuestas automáticas
+        </Link>
+        <Link href={`/dashboard/businesses/${businessId}/redes/comentarios`} className="pn-btn">
+          Responder
+        </Link>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <h2 className="text-xl font-semibold tracking-tight">Tus números</h2>
+        <RefreshButton businessId={businessId} updatedLabel={[accountName, updatedLabel(section.fetchedAt ?? new Date().toISOString())].filter(Boolean).join(" · ")} />
       </div>
 
-      <SpendBanner
-        spend={money(ads.totals.spend)}
-        before={{ now: ads.totals.spend, prev: ads.previous.spend }}
-        main={[{ label: main.label, count: fmt(main.count), each: main.each, cost: money(mainCost) }]}
-      />
-
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <div className="pn-rejilla">
         <KpiTile label={main.label} value={fmt(main.count)} now={main.count} before={main.prev} tone="fb" icon={conversations > 0 ? <WhatsAppSmallIcon /> : <CursorClickIcon />} hint={main.hint} />
         <KpiTile label={main.each} value={money(mainCost)} now={mainCost} before={prevCost} invert tone="ig" icon={<TargetIcon />} hint="Lo que pagaste en promedio por cada uno. Mientras más bajo, mejor." />
         {roasValue != null ? (
@@ -157,7 +191,7 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
         <KpiTile label="Impresiones" value={fmt(ads.totals.impressions)} now={ads.totals.impressions} before={ads.previous.impressions} tone="violet" icon={<EyeIcon />} hint="Veces que se mostraron tus anuncios" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="rd-dos">
         <Card title="Resumen">
           <SummaryList
             rows={[
@@ -181,7 +215,7 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="rd-dos">
         <Card title="Inversión por día">
           <AdsTrendChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} metric="spend" color="var(--series-fb)" />
         </Card>
@@ -189,11 +223,6 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
           <EventChart days={daysIn(range)} daily={ads.daily} currency={ads.currency} spend={ads.totals.spend} events={events} initial={conversations > 0 ? "conversations" : "linkClicks"} />
         </Card>
       </div>
-
-      <section className="space-y-3">
-        <h2 className="text-[13px] font-bold uppercase tracking-wide text-ink">Tus campañas</h2>
-        <CampaignList campaigns={cards} currency={ads.currency} />
-      </section>
-    </div>
+    </>
   );
 }

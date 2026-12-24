@@ -11,7 +11,7 @@ export function RefreshButton({ businessId, updatedLabel }: { businessId: string
   const [note, setNote] = useState<string | null>(null);
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-ink-faint">{note ?? updatedLabel}</span>
+      <span className="text-sm text-ink-muted">{note ?? updatedLabel}</span>
       <button
         type="button"
         disabled={pending}
@@ -21,9 +21,9 @@ export function RefreshButton({ businessId, updatedLabel }: { businessId: string
             setNote(res.ok ? null : "Se acaba de actualizar; espera un par de minutos");
           })
         }
-        className="fl-raised rounded-xl px-3.5 py-2 text-xs font-semibold text-ink disabled:opacity-60"
+        className="pn-btn" data-chico=""
       >
-        {pending ? "Actualizando…" : "↻ Actualizar"}
+        {pending ? "Actualizando…" : "Actualizar"}
       </button>
     </div>
   );
@@ -40,7 +40,7 @@ export function DisconnectButton({ businessId }: { businessId: string }) {
           start(() => disconnectSocial(businessId));
         }
       }}
-      className="text-xs font-semibold text-ink-muted underline hover:text-error disabled:opacity-60"
+      className="pn-op" data-tono="coral"
     >
       {pending ? "Desconectando…" : "Desconectar"}
     </button>
@@ -69,7 +69,7 @@ export function AccountPicker({
 
   return (
     <form
-      className="fl-card space-y-5 p-5"
+      className="pn-card space-y-5"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -82,11 +82,11 @@ export function AccountPicker({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold">Cambiar las cuentas que mides</h2>
+          <h2 className="pn-t">Cambiar las cuentas que mides</h2>
           <p className="text-sm text-ink-muted">Elige la página de Facebook (con su Instagram) y la cuenta de anuncios de este negocio.</p>
         </div>
         {(currentPageId || currentAdAccountId) && (
-          <button type="button" onClick={() => router.push(pathname)} className="text-sm font-semibold text-ink-muted underline hover:text-ink">
+          <button type="button" onClick={() => router.push(pathname)} className="pn-btn">
             Cancelar
           </button>
         )}
@@ -94,7 +94,7 @@ export function AccountPicker({
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block space-y-1.5" htmlFor="social-page">
           <span className="text-sm font-semibold">Página de Facebook (y su Instagram)</span>
-          <select id="social-page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm">
+          <select id="social-page" value={pageId} onChange={(e) => setPageId(e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base">
             <option value="">Ninguna</option>
             {pages.map((p) => (
               <option key={p.id} value={p.id}>
@@ -107,7 +107,7 @@ export function AccountPicker({
         </label>
         <label className="block space-y-1.5" htmlFor="social-ads">
           <span className="text-sm font-semibold">Cuenta publicitaria</span>
-          <select id="social-ads" value={adId} onChange={(e) => setAdId(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm">
+          <select id="social-ads" value={adId} onChange={(e) => setAdId(e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-base">
             <option value="">Ninguna</option>
             {adAccounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -120,7 +120,7 @@ export function AccountPicker({
         </label>
       </div>
       {error && <p className="text-sm text-error">{error}</p>}
-      <button type="submit" disabled={pending} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60">
+      <button type="submit" disabled={pending} className="pn-btn pn-btn-lima">
         {pending ? "Guardando…" : "Guardar y ver métricas"}
       </button>
     </form>

@@ -24,18 +24,9 @@ export function NetworkSwitch({ value, available }: { value: NetworkFilter; avai
     { key: "instagram", label: "Instagram", icon: <InstagramGlyph /> },
   ];
   return (
-    <div className="inline-flex items-center gap-1.5" role="tablist" aria-label="Red social">
+    <div className="fl-seg" role="tablist" aria-label="Red social">
       {items.map((it) => (
-        <Link
-          key={it.key}
-          href={href(it.key)}
-          scroll={false}
-          role="tab"
-          aria-selected={value === it.key}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition [&_svg]:h-3.5 [&_svg]:w-3.5 ${
-            value === it.key ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "border border-border text-ink-muted hover:bg-surface-2 hover:text-ink"
-          }`}
-        >
+        <Link key={it.key} href={href(it.key)} scroll={false} role="tab" aria-selected={value === it.key} className="fl-seg-item [&_svg]:h-3.5 [&_svg]:w-3.5">
           {it.icon}
           {it.label}
         </Link>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon } from "@/components/Icon";
 import type { InstagramAudience, SocialPost } from "@/lib/metaSocial";
 import { shortDate } from "./format";
 import { dec, fmt } from "./ui";
@@ -11,7 +12,7 @@ type Tone = "fb" | "ig" | "accent" | "amber" | "violet";
 
 export function Card({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`fl-card min-w-0 p-4 md:p-5 ${className}`}>
+    <section className={`pn-card min-w-0 ${className}`}>
       {title && <h3 className="pn-t mb-3">{title}</h3>}
       {children}
     </section>
@@ -34,25 +35,6 @@ export function Change({ now, before, className = "", invert = false }: { now: n
 }
 
 // ---- Banner -------------------------------------------------------------------------------------------------------
-
-export function FollowersBanner({ total, gained, base, networks }: { total: number | null; gained: number | null; base: number | null; networks: { label: string; value: number | null }[] }) {
-  return (
-    <HeroBanner
-      label="Seguidores"
-      value={fmt(total)}
-      badge={
-        gained != null && (
-          <span className="pn-chip" data-tono={gained >= 0 ? "negro" : "coral"}>
-            {gained >= 0 ? "+" : ""}
-            {fmt(gained)}
-            {base ? ` · ${gained >= 0 ? "+" : ""}${dec((gained / base) * 100, 1)}%` : ""}
-          </span>
-        )
-      }
-      stats={networks.length > 1 ? networks.map((n) => ({ label: n.label, value: fmt(n.value) })) : undefined}
-    />
-  );
-}
 
 /** The lime banner with one big number, an optional badge and the figures that go with it. */
 export function HeroBanner({ label, value, badge, stats }: { label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
@@ -185,7 +167,7 @@ export function EngagementCard({ rate, posts }: { rate: number | null; posts: So
     { label: "Me gusta", value: likes, color: "var(--series-fb)" },
     { label: "Comentarios", value: comments, color: "var(--series-ig)" },
     { label: "Guardados", value: saves, color: "#8f978c" },
-    { label: "Compartidos", value: shares, color: "var(--accent)" },
+    { label: "Compartidos", value: shares, color: "#5a6157" },
   ];
   const known = slices.reduce((a, s) => a + s.value, 0);
   const shown = known > 0 ? slices : [{ label: "Interacciones", value: total, color: "var(--series-fb)" }];
@@ -245,79 +227,71 @@ export function AudienceCard({ audience }: { audience: InstagramAudience }) {
 
 // ---- Best posts -----------------------------------------------------------------------------------------------------
 
-const MiniHeart = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-    <path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" />
-  </svg>
-);
-const MiniComment = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-    <path d="M4 5h16v11H9l-5 4V5Z" />
-  </svg>
-);
-const MiniEye = () => (
-  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
-    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
-
-export function BestPosts({ posts }: { posts: SocialPost[] }) {
-  const top = [...posts].sort((a, b) => b.interactions - a.interactions).slice(0, 5);
-  if (top.length === 0) return <p className="text-sm text-ink-muted">Aún no hay publicaciones en este período.</p>;
+/** The posts people reacted to most, with a tile of their kind when Meta gives no picture. */
+export function BestPosts({ posts, max = 4 }: { posts: SocialPost[]; max?: number }) {
+  const top = [...posts].sort((a, b) => b.interactions - a.interactions).slice(0, max);
+  if (top.length === 0) return <p className="text-ink-muted">Aún no hay publicaciones en estas fechas.</p>;
   return (
-    <ul className="space-y-3">
-      {top.map((p, i) => {
-        const Wrapper = ({ children }: { children: ReactNode }) =>
-          p.permalink ? (
-            <Link href={p.permalink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-xl transition hover:bg-surface-2/60">
-              {children}
-            </Link>
-          ) : (
-            <div className="flex items-center gap-3">{children}</div>
-          );
+    <ul className="rd-mejores">
+      {top.map((p) => {
+        const body = (
+          <>
+            <span className="rd-miniatura">
+              {p.thumbnail ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={p.thumbnail} alt="" loading="lazy" />
+              ) : (
+                <Icon name={/video|reel/i.test(p.type) ? "video" : /texto|enlace/i.test(p.type) ? "chat" : "camera"} size={22} />
+              )}
+            </span>
+            <span className="rd-mejores-t">
+              <b>{p.text || p.type}</b>
+              <small>
+                {p.network === "facebook" ? "Facebook" : "Instagram"} · {p.type} · {shortDate(p.publishedAt)}
+              </small>
+            </span>
+            <span className="rd-mejores-n">
+              <b>{fmt(p.interactions)}</b>
+              <small>interacciones</small>
+            </span>
+            {p.views != null && (
+              <span className="rd-mejores-n max-sm:!hidden">
+                <b>{fmt(p.views)}</b>
+                <small>vistas</small>
+              </span>
+            )}
+          </>
+        );
         return (
           <li key={p.id}>
-            <Wrapper>
-              <span className="relative flex-none">
-                {p.thumbnail ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.thumbnail} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" />
-                ) : (
-                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-2 text-xs text-ink-faint">{p.type}</span>
-                )}
-                <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">{i + 1}</span>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">{p.text || p.type}</span>
-                <span className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <span className="h-2 w-2 rounded-full" style={{ background: p.network === "facebook" ? "var(--series-fb)" : "var(--series-ig)" }} />
-                  {p.type} · {shortDate(p.publishedAt)}
-                </span>
-              </span>
-              <span className="flex flex-none flex-col items-end gap-0.5 text-xs tabular-nums text-ink-muted sm:flex-row sm:gap-3">
-                <span className="flex items-center gap-1" title="Interacciones">
-                  <MiniHeart />
-                  <span className="font-semibold text-ink">{fmt(p.likes ?? p.interactions)}</span>
-                </span>
-                {p.comments != null && (
-                  <span className="flex items-center gap-1" title="Comentarios">
-                    <MiniComment />
-                    {fmt(p.comments)}
-                  </span>
-                )}
-                {p.views != null && (
-                  <span className="flex items-center gap-1" title="Visualizaciones">
-                    <MiniEye />
-                    {fmt(p.views)}
-                  </span>
-                )}
-              </span>
-            </Wrapper>
+            {p.permalink ? (
+              <Link href={p.permalink} target="_blank" rel="noopener noreferrer" className="pn-fila">
+                {body}
+              </Link>
+            ) : (
+              <div className="pn-fila">{body}</div>
+            )}
           </li>
         );
       })}
     </ul>
+  );
+}
+
+/** A line of the period on a light panel: only its shape, the number goes beside it. */
+export function Sparkline({ days, series, label }: { days: string[]; series: Record<string, number | null>[]; label: string }) {
+  const totals = days.map((d) => series.reduce((a, s) => a + (s[d] ?? 0), 0));
+  const max = Math.max(...totals, 0);
+  if (totals.length < 3 || max === 0) return null;
+  const min = Math.min(...totals);
+  const x = (i: number) => 4 + (i / (totals.length - 1)) * 292;
+  const y = (v: number) => 92 - ((v - min) / (max - min || 1)) * 78;
+  const line = totals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+  return (
+    <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="rd-linea" role="img" aria-label={label}>
+      <path d={`${line}L296 100L4 100Z`} fill="#0b0d0b" opacity=".13" />
+      <path d={line} fill="none" stroke="#0b0d0b" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
@@ -377,7 +351,7 @@ export function BarRows({ rows, color = "var(--series-ig)" }: { rows: { key: str
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-sm font-medium text-ink">
                 {r.label}
-                {r.best && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-accent">La mejor</span>}
+                {r.best && <span className="ml-2 pn-chip align-middle" data-tono="lima">La mejor</span>}
               </span>
               <span className="flex-none text-sm font-bold tabular-nums text-ink">{r.text}</span>
             </div>

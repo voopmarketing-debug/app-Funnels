@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { actOnSocialComment, setSocialCommentDone } from "@/lib/socialActions";
@@ -58,49 +58,44 @@ export function CommentActions({
     );
   }
 
-  const chip =
-    "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:opacity-60";
-  const idle = "border-border text-ink-muted hover:border-border-strong hover:text-ink";
-  const on = "border-accent/50 bg-accent/10 text-ink";
-
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" disabled={pending} onClick={() => setMode(mode === "reply" ? null : "reply")} className={`${chip} ${mode === "reply" ? on : idle}`}>
-          <IconText text="💬 Responder" />
+        <button type="button" disabled={pending} onClick={() => setMode(mode === "reply" ? null : "reply")} className="pn-btn" data-chico="" data-tono={mode === "reply" ? "blanco" : undefined}>
+          <Icon name="chat" /> Responder
         </button>
         <button
           type="button"
           disabled={pending || !canPrivate}
           title={canPrivate ? "Le llega un mensaje privado por Messenger o Instagram Direct" : "Meta solo deja escribir por privado durante 7 días después del comentario"}
           onClick={() => setMode(mode === "private" ? null : "private")}
-          className={`${chip} ${mode === "private" ? on : idle}`}
+          className="pn-btn" data-chico="" data-tono={mode === "private" ? "blanco" : undefined}
         >
-          <IconText text="✉️ Mensaje privado" />
+          <Icon name="mail" /> Mensaje privado
         </button>
         <button
           type="button"
           disabled={pending}
           title={hidden ? "Volver a mostrarlo a todos" : "Solo lo verán quien lo escribió y sus amigos"}
           onClick={() => run(() => actOnSocialComment(businessId, comment, { kind: "hide", hidden: !hidden }))}
-          className={`${chip} ${idle}`}
+          className="pn-btn" data-chico=""
         >
-          <IconText text={hidden ? "👁 Mostrar" : "🙈 Ocultar"} />
+          <Icon name={hidden ? "eye" : "eyeOff"} /> {hidden ? "Mostrar" : "Ocultar"}
         </button>
         <button
           type="button"
           disabled={pending}
           title={done ? "Volver a la lista de pendientes" : "No necesita respuesta (un emoji, una etiqueta a un amigo)"}
           onClick={() => run(() => setSocialCommentDone(businessId, comment, !done))}
-          className={`${chip} ${done ? idle : "border-accent/40 text-ink hover:bg-accent/10"}`}
+          className="pn-btn" data-chico=""
         >
-          {done ? "↺ Pendiente" : "✓ Listo"}
+          <Icon name={done ? "refresh" : "check"} /> {done ? "Pendiente" : "Listo"}
         </button>
       </div>
 
       {mode && (
-        <div className="space-y-2 rounded-xl border border-border bg-background/60 p-2.5">
-          <label htmlFor={`reply-${comment.id}`} className="block text-xs font-medium text-ink-muted">
+        <div className="space-y-2 rounded-2xl bg-surface-2 p-3">
+          <label htmlFor={`reply-${comment.id}`} className="block text-sm text-ink-muted">
             {mode === "reply" ? `Respuesta pública para ${authorName}` : `Mensaje privado para ${authorName} (Meta deja enviar uno por comentario)`}
           </label>
           <textarea
@@ -114,25 +109,25 @@ export function CommentActions({
             maxLength={2000}
             autoFocus
             placeholder={mode === "reply" ? "¡Gracias por comentar! …" : "Hola, te escribo por tu comentario…"}
-            className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
+            className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent focus:outline-none"
           />
           <div className="flex items-center justify-end gap-2">
-            <button type="button" onClick={() => setMode(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => setMode(null)} className="pn-btn" data-chico="">
               Cancelar
             </button>
             <button
               type="button"
               disabled={pending || !text.trim()}
               onClick={send}
-              className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+              className="pn-btn pn-btn-lima" data-chico=""
             >
               {pending ? "Enviando…" : mode === "reply" ? "Publicar respuesta" : "Enviar privado"}
             </button>
           </div>
         </div>
       )}
-      {error && <p className="text-xs text-error">{error}</p>}
-      {notice && <p className="text-xs text-[var(--status-good)]">{notice}</p>}
+      {error && <p className="text-sm text-error">{error}</p>}
+      {notice && <p className="text-sm text-[var(--status-good)]">{notice}</p>}
     </div>
   );
 }

@@ -248,7 +248,7 @@ export async function CreativesReport({ businessId, range, currency }: { busines
             // Edad y género van apilados a la izquierda y el lugar (la lista más larga) ocupa toda la columna derecha: así no queda un hueco en blanco.
             if (place && (age || gender)) {
               return (
-                <div className="grid gap-4 lg:grid-cols-2">
+                <div className="grid gap-4 lg:grid-cols-2 [&>:last-child:nth-child(odd)]:lg:col-span-2">
                   <div className="space-y-4">
                     {age}
                     {gender}
@@ -258,7 +258,7 @@ export async function CreativesReport({ businessId, range, currency }: { busines
               );
             }
             return (
-              <div className={place ? "grid gap-4" : "grid gap-4 lg:grid-cols-2"}>
+              <div className={place ? "grid gap-4" : "grid gap-4 lg:grid-cols-2 [&>:last-child:nth-child(odd)]:lg:col-span-2"}>
                 {age}
                 {gender}
                 {place}

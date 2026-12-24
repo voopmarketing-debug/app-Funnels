@@ -1,5 +1,6 @@
 "use client";
 
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MAX_RANGE_DAYS, RANGE_PRESETS, rangeLabel, rangeLength, type DayRange } from "@/lib/socialRanges";
@@ -198,24 +199,19 @@ export function DateRangePicker({
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        className={`fl-raised flex max-w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-ink ${pending ? "opacity-70" : ""}`}
+        title={value ? rangeLabel(value) : undefined}
+        className={`pn-btn max-w-full ${pending ? "opacity-70" : ""}`}
       >
-        <span className="flex h-7 w-7 flex-none items-center justify-center rounded-lg bg-accent/15 text-accent" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" stroke="currentColor" strokeWidth="2" />
-            <path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </span>
+        <Icon name="calendar" />
         {label && <span className="hidden font-normal text-ink-muted sm:inline">{label}:</span>}
-        <span className="tabular-nums">{value ? rangeLabel(value) : emptyLabel}</span>
-        {activePreset && <span className="hidden font-normal text-ink-muted sm:inline">· {activePreset.label}</span>}
+        <span className="truncate tabular-nums">{activePreset ? activePreset.label : value ? rangeLabel(value) : emptyLabel}</span>
         <span className="text-ink-muted" aria-hidden="true">
           ⌄
         </span>
       </button>
 
       {open && (
-        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} z-30 mt-2 w-[min(92vw,44rem)] rounded-2xl border border-border-strong bg-surface p-4 shadow-2xl`}>
+        <div className={`absolute ${align === "right" ? "right-0" : "left-0"} z-30 mt-2 w-[min(92vw,44rem)] rounded-3xl border border-border-strong bg-surface p-4 shadow-2xl`}>
           <div className="flex flex-col gap-4 md:flex-row">
             <div className="min-w-0 flex-1 space-y-3">
               <div className="flex items-center justify-between">
@@ -247,7 +243,7 @@ export function DateRangePicker({
                   type="button"
                   disabled={!draft || tooLong}
                   onClick={() => draft && go(draft)}
-                  className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+                  className="pn-btn pn-btn-lima"
                 >
                   Aplicar
                 </button>

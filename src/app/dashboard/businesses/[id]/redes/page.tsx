@@ -1,4 +1,6 @@
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
+import { EmptyState } from "@/app/dashboard/EmptyState";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -11,14 +13,15 @@ import { getSocialDashboard, type NetworkSummary } from "@/lib/socialDashboard";
 import { addDays, dayLabel, parseRange, rangeLength, todayInColombia, type DayRange } from "@/lib/socialRanges";
 import type { ContentDiagnosis } from "@/lib/contentDiagnosis";
 import { AccountPicker, DisconnectButton, NetworkChart, RefreshButton } from "./controls";
-import { AudienceCard, BestPosts, Card, Change, EngagementCard, FollowersBanner, KpiTile, SummaryList } from "./DashboardParts";
+import { AudienceCard, BestPosts, Card, Change, EngagementCard, Sparkline } from "./DashboardParts";
 import { NetworkSwitch, type NetworkFilter } from "./NetworkSwitch";
 import { DateRangePicker } from "./DateRangePicker";
-import { RedesTabs } from "./RedesTabs";
+import { RedesHead } from "./RedesHead";
+import { moneyFormatter } from "./format";
+import { organicHighlights } from "@/lib/contentKpis";
 import { PostsTable, type PeriodLinks } from "./tables";
 import { ContentDiagnosisPanel } from "./ContentDiagnosisPanel";
 import { FormatReactionCard, OrganicHighlights, VideoWatchCard } from "./OrganicInsights";
-import { EyeIcon, GridIcon, HeartIcon, PercentIcon, UsersIcon } from "./icons";
 import { SectionError, dec, fmt } from "./ui";
 
 /** Day-over-day change of a running total: "new followers per day". */
@@ -63,24 +66,12 @@ async function Dashboard({
   const data = await getSocialDashboard(businessId, range);
   if (data.throttled) {
     return (
-      <div className="fl-card space-y-1 p-5">
-        <h2 className="text-base font-semibold">Consultaste muchos periodos seguidos</h2>
-        <p className="text-sm text-ink-muted">Espera unos minutos o vuelve a un periodo que ya viste.</p>
-      </div>
+      <EmptyState scene="redes" title="Consultaste muchas fechas seguidas">
+        Espera unos minutos o vuelve a unas fechas que ya viste.
+      </EmptyState>
     );
   }
-  if (data.needsReconnect) {
-    return (
-      <div className="fl-card-hero space-y-3 p-5">
-        <h2 className="text-base font-semibold">Tu conexión con Facebook venció</h2>
-        {canManage && (
-          <a href={`/api/social/meta/connect?businessId=${businessId}`} className="inline-block rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
-            Reconectar con Facebook
-          </a>
-        )}
-      </div>
-    );
-  }
+  if (data.needsReconnect) return <Reconnect businessId={businessId} canManage={canManage} />;
 
   const days = daysIn(data.range);
   // The period before and the one after (same length), to look at other publications.
@@ -108,12 +99,17 @@ async function Dashboard({
   const allPosts = data.posts?.ok ? data.posts.data : [];
   const posts = allPosts.filter((p) => networks.includes(p.network));
   const rate = engagementRate(posts);
+  // The first piece of advice: what the AI said last time, or what the numbers already show.
+  const idea = initialDiagnosis?.diagnosis.recomendaciones[0] ?? organicHighlights(posts)[0]?.text ?? "La IA mira lo que ya le gusta a tu gente y te da ideas listas para publicar.";
   const showAudience = data.audience?.ok && data.audience.data && networks.includes("instagram") ? data.audience.data : null;
 
   return (
-    <div className="space-y-5 md:space-y-6">
-      <div className="flex justify-end">
-        <RefreshButton businessId={businessId} updatedLabel={updatedLabel(data.fetchedAt)} />
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <NetworkSwitch value={red} available={[...available]} />
+        <div className="ml-auto">
+          <RefreshButton businessId={businessId} updatedLabel={updatedLabel(data.fetchedAt)} />
+        </div>
       </div>
 
       {networks.map((n) => {
@@ -123,50 +119,82 @@ async function Dashboard({
 
       {okNetworks.length > 0 && (
         <>
-          <FollowersBanner
-            total={followers}
-            gained={gained}
-            base={followers != null && gained != null ? followers - gained : null}
-            networks={okNetworks.map((n) => ({ label: n === "facebook" ? "Facebook" : "Instagram", value: (data[n] as { ok: true; data: NetworkSummary }).data.followers }))}
-          />
+          <div className="rd-tablero">
+            <section className="pn-card pn-gris rd-vistas">
+              <header>
+                <h2 className="pn-t">Veces que te vieron</h2>
+                <Change now={views} before={viewsPrev} />
+              </header>
+              <div>
+                <p className="pn-gran-n">{fmt(views)}</p>
+                <Sparkline
+                  days={days}
+                  label="Vistas por día"
+                  series={okNetworks.flatMap((n) => {
+                    const d = (data[n] as { ok: true; data: NetworkSummary }).data;
+                    return d.viewsSeries ? [d.viewsSeries] : [];
+                  })}
+                />
+              </div>
+            </section>
 
-          <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-            <KpiTile label="Visualizaciones" value={fmt(views)} now={views} before={viewsPrev} tone="fb" icon={<EyeIcon />} hint="Veces que se vio tu contenido" />
-            <KpiTile label="Interacciones" value={fmt(engagement)} now={engagement} before={engagementPrev} tone="ig" icon={<HeartIcon />} hint="Reacciones, comentarios y compartidos" />
-            <KpiTile label="Publicaciones" value={fmt(data.posts?.ok ? posts.length : null)} tone="amber" icon={<GridIcon />} hint="Lo que publicaste en el período" />
-            <KpiTile label="Tasa de interacción" value={rate == null ? "—" : `${dec(rate, 1)}%`} tone="violet" icon={<PercentIcon />} hint="De cada 100 vistas, cuántas interactuaron" />
+            <section className="pn-card pn-dato rd-seguidores">
+              <h2 className="pn-dato-t">Seguidores nuevos</h2>
+              <p className="pn-dato-n">{gained == null ? "—" : `${gained > 0 ? "+" : ""}${fmt(gained)}`}</p>
+              <p className="pn-dato-p">
+                {okNetworks.length > 1
+                  ? okNetworks.map((n) => `${n === "facebook" ? "Facebook" : "Instagram"} ${fmt((data[n] as { ok: true; data: NetworkSummary }).data.followers)}`).join(" · ")
+                  : `${fmt(followers)} en total`}
+              </p>
+            </section>
+            <section className="pn-card pn-dato rd-interacciones">
+              <h2 className="pn-dato-t">Interacciones</h2>
+              <p className="pn-dato-n">{fmt(engagement)}</p>
+              <p className="pn-dato-p">
+                <Change now={engagement} before={engagementPrev} />
+                {rate != null && <span className="block">{dec(rate, 1)} por cada 100 vistas</span>}
+              </p>
+            </section>
+
+            <section className="pn-card pn-lima rd-ideas">
+              <h2 className="pn-t">Qué publicar esta semana</h2>
+              <p>{idea}</p>
+              <a href="#diagnostico" className="pn-btn">
+                <Icon name="sparkles" /> Ver ideas con IA
+              </a>
+            </section>
+
+            <section className="pn-card rd-top">
+              <h2 className="pn-t">Lo que mejor funcionó</h2>
+              {data.posts?.ok ? <BestPosts posts={posts} /> : <p className="text-ink-muted">Meta no devolvió las publicaciones.</p>}
+            </section>
+
+            {data.ads && (
+              <section className="pn-card rd-anuncios">
+                <h2 className="pn-t">Tus anuncios</h2>
+                {data.ads.ok ? (
+                  <div>
+                    <p className="pn-dato-n">{moneyFormatter(data.ads.data.currency)(data.ads.data.totals.spend)}</p>
+                    <p className="pn-dato-p">
+                      invertidos
+                      {(data.ads.data.totals.conversations ?? 0) > 0
+                        ? `, ${fmt(data.ads.data.totals.conversations)} conversaciones`
+                        : data.ads.data.totals.linkClicks
+                          ? `, ${fmt(data.ads.data.totals.linkClicks)} clics`
+                          : ""}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-ink-muted">{data.ads.error}</p>
+                )}
+                <Link href={`/dashboard/businesses/${businessId}/redes/anuncios`} className="pn-btn">
+                  Ver campañas
+                </Link>
+              </section>
+            )}
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <Card title="Resumen">
-              <SummaryList
-                rows={[
-                  ...(okNetworks.length > 1
-                    ? okNetworks.map((n) => {
-                        const d = (data[n] as { ok: true; data: NetworkSummary }).data;
-                        return {
-                          label: n === "facebook" ? "Facebook" : "Instagram",
-                          value: fmt(d.followers),
-                          tone: n === "facebook" ? ("fb" as const) : ("ig" as const),
-                          icon: <UsersIcon />,
-                          change: d.followersDelta != null ? <span className="font-semibold tabular-nums" style={{ color: d.followersDelta >= 0 ? "var(--status-good)" : "var(--status-bad)" }}>{d.followersDelta >= 0 ? "+" : ""}{fmt(d.followersDelta)}</span> : null,
-                        };
-                      })
-                    : [
-                        {
-                          label: "Seguidores nuevos",
-                          value: gained == null ? "—" : `${gained >= 0 ? "+" : ""}${fmt(gained)}`,
-                          tone: "fb" as const,
-                          icon: <UsersIcon />,
-                          change: null,
-                        },
-                      ]),
-                  { label: "Visualizaciones", value: fmt(views), tone: "fb" as const, icon: <EyeIcon />, change: <Change now={views} before={viewsPrev} /> },
-                  { label: "Interacciones", value: fmt(engagement), tone: "ig" as const, icon: <HeartIcon />, change: <Change now={engagement} before={engagementPrev} /> },
-                  { label: "Publicaciones", value: fmt(data.posts?.ok ? posts.length : null), tone: "amber" as const, icon: <GridIcon />, change: null },
-                ]}
-              />
-            </Card>
+          <div className="rd-dos">
             <Card title="Seguidores nuevos por día">
               <NetworkChart
                 days={days}
@@ -175,68 +203,71 @@ async function Dashboard({
                 series={okNetworks.map((n) => ({ key: n, values: dailyChange((data[n] as { ok: true; data: NetworkSummary }).data.followersSeries, days) }))}
               />
             </Card>
-            <Card title="Tasa de interacción">
-              {data.posts?.ok ? <EngagementCard rate={rate} posts={posts} /> : <p className="text-sm text-ink-muted">Sin datos</p>}
-            </Card>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card title="Alcance por día">
+            <Card title="Vistas por día">
               <NetworkChart
                 days={days}
-                label="Alcance por día"
+                label="Vistas por día"
                 series={okNetworks.flatMap((n) => {
                   const d = (data[n] as { ok: true; data: NetworkSummary }).data;
                   return d.viewsSeries ? [{ key: n, values: d.viewsSeries }] : [];
                 })}
               />
             </Card>
-            <Card title="Mejores publicaciones">{data.posts?.ok ? <BestPosts posts={posts} /> : <p className="text-sm text-ink-muted">Sin datos</p>}</Card>
+            {data.posts?.ok && posts.length > 0 && (
+              <Card title="Cómo reacciona la gente">
+                <EngagementCard rate={rate} posts={posts} />
+              </Card>
+            )}
+            {showAudience && (
+              <Card title="Quién te sigue en Instagram">
+                <AudienceCard audience={showAudience} />
+              </Card>
+            )}
+            {data.posts?.ok && (
+              <>
+                <FormatReactionCard posts={posts} />
+                <VideoWatchCard posts={posts} />
+              </>
+            )}
           </div>
-
-          {showAudience && (
-            <Card title="Audiencia de Instagram">
-              <AudienceCard audience={showAudience} />
-            </Card>
-          )}
-
-          {data.posts?.ok && (
-            <div className="grid gap-4 lg:grid-cols-2">
-              <FormatReactionCard posts={posts} />
-              <VideoWatchCard posts={posts} />
-            </div>
-          )}
         </>
+      )}
+
+      {data.posts && (
+        <div id="diagnostico" className="scroll-mt-20">
+          <ContentDiagnosisPanel businessId={businessId} initial={initialDiagnosis} />
+        </div>
       )}
 
       {data.posts?.ok && <OrganicHighlights posts={posts} />}
 
-      {data.posts && <ContentDiagnosisPanel businessId={businessId} initial={initialDiagnosis} />}
-
       {data.posts?.ok && (
-        <details className="group space-y-3" open={tableOpen}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-ink hover:border-accent">
-            Todas las publicaciones ({posts.length})
-            <span className="text-ink-muted transition group-open:rotate-180" aria-hidden="true">
-              ⌄
-            </span>
+        <details className="pn-card rd-todas" open={tableOpen}>
+          <summary>
+            Todas las publicaciones <span className="pn-chip">{posts.length}</span>
           </summary>
-          <div className="pt-3">
-            <PostsTable posts={posts} periods={periods} />
-          </div>
+          <PostsTable posts={posts} periods={periods} />
         </details>
       )}
+    </>
+  );
+}
 
-      {data.ads && (
-        <Link
-          href={`/dashboard/businesses/${businessId}/redes/anuncios`}
-          className="fl-card flex items-center justify-between gap-4 p-4 transition hover:border-accent md:p-5"
-        >
-          <span className="text-base font-semibold text-ink">Anuncios y campañas</span>
-          <span className="flex-none rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">Ver anuncios →</span>
-        </Link>
-      )}
-    </div>
+function Reconnect({ businessId, canManage }: { businessId: string; canManage: boolean }) {
+  return (
+    <EmptyState
+      scene="redes"
+      title="Tu conexión con Facebook venció"
+      actions={
+        canManage && (
+          <a href={`/api/social/meta/connect?businessId=${businessId}`} className="pn-btn pn-btn-lima">
+            Reconectar con Facebook
+          </a>
+        )
+      }
+    >
+      Meta pide iniciar sesión de nuevo cada cierto tiempo. No pierdes nada de lo guardado.
+    </EmptyState>
   );
 }
 
@@ -291,78 +322,54 @@ export default async function RedesPage({
   }
 
   return (
-    <div className="min-w-0 space-y-8">
-      <header className="space-y-4">
-        <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← {business.name}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="text-2xl font-bold">Redes sociales</h1>
-          <RedesTabs businessId={id} active="metricas" />
-        </div>
-        {hasSelection && (
-          <div className="flex flex-wrap items-center gap-3">
-            <DateRangePicker value={range} today={today} />
-            <NetworkSwitch value={red} available={[...(connection?.fbPageId ? (["facebook"] as const) : []), ...(connection?.igUserId ? (["instagram"] as const) : [])]} />
-          </div>
-        )}
+    <div className="pn-pagina">
+      <RedesHead businessId={id} active="metricas">
+        {hasSelection && <DateRangePicker value={range} today={today} align="right" />}
         {connection && hasSelection && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            {connection.fbPageName && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-ink">
-                <span className="h-2 w-2 rounded-full" style={{ background: "var(--series-fb)" }} />
-                {connection.fbPageName}
-              </span>
-            )}
-            {connection.igUsername && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-ink">
-                <span className="h-2 w-2 rounded-full" style={{ background: "var(--series-ig)" }} />@{connection.igUsername}
-              </span>
-            )}
-            {connection.adAccountName && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-1 text-ink"><IconText text={`📣 ${connection.adAccountName}`} /></span>
-            )}
+          <MoreMenu label="Tus cuentas">
+            <p className="px-3 py-2 text-sm text-ink-muted">
+              {[connection.fbPageName, connection.igUsername && `@${connection.igUsername}`, connection.adAccountName && `Anuncios: ${connection.adAccountName}`].filter(Boolean).map((t) => (
+                <span key={t} className="block truncate text-ink">
+                  {t}
+                </span>
+              ))}
+            </p>
             {canManage && (
-              <span className="flex items-center gap-3 pl-1 text-ink-muted">
-                <Link href={`?choose=1`} className="font-semibold underline hover:text-ink">
-                  Cambiar cuentas
+              <>
+                <Link href="?choose=1" className="pn-op">
+                  <Icon name="shuffle" /> Cambiar cuentas
                 </Link>
                 {/* Logs in with Meta again (e.g. to accept new permissions) keeping everything saved here. */}
-                <a
-                  href={`/api/social/meta/connect?businessId=${id}`}
-                  title="Vuelve a iniciar sesión con Facebook para aceptar permisos nuevos, sin perder nada"
-                  className="font-semibold underline hover:text-ink"
-                >
-                  Reconectar
+                <a href={`/api/social/meta/connect?businessId=${id}`} className="pn-op" title="Vuelve a iniciar sesión con Facebook para aceptar permisos nuevos, sin perder nada">
+                  <Icon name="refresh" /> Reconectar
                 </a>
                 <DisconnectButton businessId={id} />
-              </span>
+              </>
             )}
-          </div>
+          </MoreMenu>
         )}
-      </header>
+      </RedesHead>
 
-      {error && ERRORS[error] && <div className="rounded-xl border border-border bg-surface p-4 text-sm text-ink">{ERRORS[error]}</div>}
+      {error && ERRORS[error] && <p className="pn-card pn-coral">{ERRORS[error]}</p>}
 
       {!connection ? (
-        <section className="fl-card-hero space-y-4 p-6">
-          <h2 className="text-lg font-semibold">Conecta tus redes de Meta</h2>
-          <ul className="space-y-1.5 text-sm text-ink-muted">
-            <li>• Seguidores, alcance e interacciones de tu página de Facebook y tu Instagram.</li>
-            <li>• Tus mejores publicaciones y un diagnóstico con IA con ideas de contenido listas para publicar.</li>
-            <li>• Tus anuncios: inversión, costo por resultado, conversaciones, CTR, CPC, CPM y qué hacer con cada campaña.</li>
-          </ul>
-          <p className="text-xs text-ink-faint">Solo pedimos permisos de lectura: no publicamos nada ni tocamos tus anuncios.</p>
-          {canManage ? (
-            <a href={`/api/social/meta/connect?businessId=${id}`} className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white" style={{ background: "#1877f2" }}>
-              Conectar con Facebook
-            </a>
-          ) : (
-            <p className="text-sm text-ink-muted">Pídele al dueño del negocio que conecte su cuenta de Facebook.</p>
-          )}
-        </section>
+        <EmptyState
+          scene="redes"
+          title="Conecta tus redes"
+          actions={
+            canManage && (
+              <a href={`/api/social/meta/connect?businessId=${id}`} className="pn-btn pn-btn-lima">
+                Conectar con Facebook
+              </a>
+            )
+          }
+        >
+          {canManage
+            ? "Verás cuánta gente te ve, qué publicar y qué hacer con cada anuncio. Solo leemos: no publicamos ni tocamos tus anuncios."
+            : "Pídele al dueño del negocio que conecte su cuenta de Facebook."}
+        </EmptyState>
       ) : !hasSelection ? (
-        (picker ?? <p className="text-sm text-ink-muted">El dueño del negocio todavía no eligió qué página y cuenta publicitaria medir.</p>)
+        (picker ?? <p className="pn-card text-ink-muted">El dueño del negocio todavía no eligió qué página y cuenta publicitaria medir.</p>)
       ) : (
         <>
           {picker}

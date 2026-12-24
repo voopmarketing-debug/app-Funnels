@@ -1,0 +1,228 @@
+/* Productos: a shop window. Inventario: one row per product. */
+.pr-vitrina {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.pr-vitrina > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0.6rem;
+}
+.pr-vitrina > li[data-oculto] .pr-foto {
+  opacity: 0.45;
+}
+.pr-foto {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 1.2rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.pr-vitrina > li:nth-child(4n + 2) .pr-foto {
+  background: #d2f39a;
+}
+.pr-vitrina > li:nth-child(4n) .pr-foto {
+  background: #b9beb4;
+}
+.pr-foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pr-foto:hover img {
+    transform: scale(1.04);
+  }
+}
+.pr-foto > svg {
+  width: 3.2rem;
+  height: 3.2rem;
+}
+.pr-foto .pn-chip {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+}
+.pr-pie {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.75rem 0.1rem 0 0.45rem;
+}
+.pr-pie h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.pr-pie p {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pr-precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-top: auto;
+  padding: 0.45rem 0.35rem 0.3rem 0.45rem;
+}
+.pr-precio b {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.pr-precio s {
+  margin-left: 0.4rem;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+@media (min-width: 768px) {
+  .pr-vitrina {
+    grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+  }
+}
+
+.in-lista {
+  display: grid;
+  gap: 0.6rem;
+}
+.in-lista > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.in-quien {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8rem;
+}
+.in-quien > :nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.in-quien h2 {
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.in-quien p {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.in-foto {
+  display: grid;
+  width: 3.4rem;
+  height: 3.4rem;
+  flex: none;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 1rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.in-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.in-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.in-datos dt {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+.in-datos dd {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.in-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.in-acciones form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.in-campo {
+  width: 6.5rem;
+  height: 2.5rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 99px;
+  padding: 0 1rem;
+  background: var(--background);
+  color: var(--ink);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.in-campo:focus {
+  border-color: var(--accent);
+}
+.in-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.9rem;
+}
+.in-aviso .in-campo {
+  width: 4.2rem;
+  height: 2.2rem;
+  padding: 0 0.5rem;
+  text-align: center;
+}
+@media (min-width: 1100px) {
+  .in-lista > li {
+    grid-template-columns: minmax(14rem, 1.2fr) minmax(19rem, 1fr) auto;
+    align-items: center;
+  }
+}
+/* On a phone the three dots sit on the photo, so the name keeps the whole width. */
+@media (max-width: 767px) {
+  .pr-vitrina > li {
+    position: relative;
+  }
+  .pr-pie .pn-mas {
+    position: absolute;
+    top: 0.95rem;
+    right: 0.95rem;
+  }
+  .pr-pie h2 {
+    overflow-wrap: anywhere;
+  }
+}

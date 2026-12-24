@@ -1,6 +1,11 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import "./productos.css";
+import { Icon, IconText } from "@/components/Icon";
+import { EmptyState } from "@/app/dashboard/EmptyState";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
+import { PageHead } from "@/app/dashboard/PageHead";
+import { CatalogTabs } from "./CatalogTabs";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
@@ -80,122 +85,106 @@ export function ProductManager({ businessId, products, maxProducts }: { business
     });
   }
 
+  const full = products.length >= maxProducts;
+  const add = (
+    <button type="button" onClick={() => open(null)} disabled={full} title={full ? `Llegaste al máximo de ${maxProducts}: elimina los que ya no vendes` : undefined} className="pn-btn pn-btn-lima">
+      <Icon name="plus" /> Agregar
+    </button>
+  );
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar en tu catálogo"
-          aria-label="Buscar en tu catálogo"
-          className="h-10 min-w-[12rem] flex-1 rounded-lg border border-border bg-surface px-3 text-base text-ink outline-none focus:border-accent md:text-sm"
-        />
-        <span className="text-sm text-ink-muted">
-          {products.length} de {maxProducts}
-        </span>
-        <button
-          type="button"
-          onClick={() => open(null)}
-          disabled={products.length >= maxProducts}
-          title={products.length >= maxProducts ? `Llegaste al máximo de ${maxProducts}: elimina los que ya no vendes` : undefined}
-          className="h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
-        >
-          + Agregar producto o servicio
-        </button>
-      </div>
+    <div className="pn-pagina">
+      <PageHead title="Productos y servicios">
+        <CatalogTabs businessId={businessId} active="catalogo" />
+        {products.length > 6 && (
+          <label className="pn-busca">
+            <Icon name="search" size={16} />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" aria-label="Buscar en tu catálogo" />
+          </label>
+        )}
+        {products.length > 0 && add}
+      </PageHead>
 
       {productCount > 0 && serviceCount > 0 && (
-        <div role="tablist" aria-label="Filtrar catálogo" className="fl-seg">
+        <div role="tablist" aria-label="Filtrar catálogo" className="fl-seg justify-self-start">
           {(
             [
               ["ALL", "Todo", products.length],
-              ["PRODUCT", "🛍️ Productos", productCount],
-              ["SERVICE", "🗓️ Servicios", serviceCount],
+              ["PRODUCT", "Productos", productCount],
+              ["SERVICE", "Servicios", serviceCount],
             ] as const
           ).map(([key, label, count]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={filter === key}
-              onClick={() => setFilter(key)}
-              className="fl-seg-item text-sm"
-            >
-              <IconText text={label} /> <span className="fl-mono text-xs tabular-nums opacity-70">{count}</span>
+            <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)} className="fl-seg-item">
+              {label} {count}
             </button>
           ))}
         </div>
       )}
 
       {products.length === 0 ? (
-        <div className="fl-card flex flex-col items-center gap-3 p-10 text-center">
-          <p className="text-4xl"><IconText text="🛍️" /></p>
-          <p className="text-base font-semibold">Todavía no tienes nada en tu catálogo</p>
-          <p className="max-w-md text-sm text-ink-muted">
-            Agrega lo que vendes —productos o servicios— con foto y precio. Tu agente de IA los ofrece por WhatsApp y la IA puede crearte una
-            tienda o una página de venta con ellos.
-          </p>
-          <button type="button" onClick={() => open(null)} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-ink">
-            Agregar el primero
-          </button>
-        </div>
+        <EmptyState scene="producto" title="Sube lo que vendes" actions={add}>
+          Con foto y precio. Tu agente lo ofrece por WhatsApp y aparece en tus páginas.
+        </EmptyState>
       ) : (
-        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 ${isPending ? "opacity-70" : ""}`}>
+        <ul className={`pr-vitrina ${isPending ? "opacity-70" : ""}`}>
           {visible.map((p) => (
-            <article key={p.id} className="fl-card group flex flex-col overflow-hidden">
-              <button type="button" onClick={() => open(p)} className="relative block aspect-square bg-surface-2 text-left">
+            <li key={p.id} className="pn-card" data-oculto={p.active ? undefined : ""}>
+              <button type="button" onClick={() => open(p)} className="pr-foto" aria-label={`Editar ${p.name}`}>
                 {p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- Blob-hosted product photo
-                  <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+                  <img src={p.imageUrl} alt="" loading="lazy" />
                 ) : (
-                  <span className="flex h-full items-center justify-center text-4xl font-bold text-ink-faint">{p.name.slice(0, 1)}</span>
+                  <Icon name={p.kind === "SERVICE" ? "calendar" : "bag"} />
                 )}
-                <span className="absolute bottom-2 left-2 flex gap-1">
-                  <span className="rounded-full bg-surface/90 px-2 py-0.5 text-[11px] font-semibold text-ink shadow-sm">
-                    <IconText text={p.kind === "SERVICE" ? "🗓️ Servicio" : "🛍️ Producto"} />
-                  </span>
-                </span>
-                {p.badge && <span className="absolute left-2 top-2 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-background">{p.badge}</span>}
-                {!p.active && <span className="absolute right-2 top-2 rounded-full bg-error px-2 py-0.5 text-[11px] font-bold text-white">Oculto</span>}
-                {p.active && p.trackStock && (
-                  <span
-                    className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                      p.stock <= 0 ? "bg-error text-white" : p.stock <= p.lowStockAt ? "bg-[var(--status-warn)] text-black" : "bg-surface/90 text-ink"
-                    }`}
-                  >
-                    {p.stock <= 0 ? "Agotado" : `${p.stock.toLocaleString("es-CO")} und.`}
+                {p.badge && (
+                  <span className="pn-chip" data-tono="negro">
+                    {p.badge}
                   </span>
                 )}
               </button>
-              <div className="flex flex-1 flex-col gap-1 p-3">
-                {p.category && <p className="text-[11px] uppercase tracking-wide text-ink-faint">{p.category}</p>}
-                <p className="line-clamp-2 text-sm font-semibold">{p.name}</p>
-                <p className="text-sm">
-                  <span className="font-bold">{p.price === null ? "Sin precio" : money(p.price, p.currency)}</span>
-                  {p.compareAtPrice && p.price !== null && p.compareAtPrice > p.price && (
-                    <span className="ml-1.5 text-xs text-ink-faint line-through">{money(p.compareAtPrice, p.currency)}</span>
-                  )}
-                </p>
-                <div className="mt-auto flex items-center gap-1 pt-2">
-                  <button type="button" onClick={() => open(p)} className="flex-1 rounded-md border border-border px-2 py-1 text-xs font-semibold hover:border-accent hover:text-accent">
-                    Editar
+              <div className="pr-pie">
+                <div className="min-w-0">
+                  <h2 title={p.name}>{p.name}</h2>
+                  {p.category && <p>{p.category}</p>}
+                </div>
+                <MoreMenu label={`Opciones de ${p.name}`} small>
+                  <button type="button" className="pn-op" onClick={() => open(p)}>
+                    <Icon name="pencil" /> Editar
                   </button>
                   {!filtering && (
                     <>
-                      <button type="button" onClick={() => move(p, -1)} aria-label="Mover antes" className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent">↑</button>
-                      <button type="button" onClick={() => move(p, 1)} aria-label="Mover después" className="rounded-md border border-border px-2 py-1 text-xs hover:border-accent">↓</button>
+                      <button type="button" className="pn-op" onClick={() => move(p, -1)}>
+                        <Icon name="arrowUp" /> Mover antes
+                      </button>
+                      <button type="button" className="pn-op" onClick={() => move(p, 1)}>
+                        <Icon name="arrowDown" /> Mover después
+                      </button>
                     </>
                   )}
-                  <button type="button" onClick={() => remove(p)} aria-label={`Eliminar ${p.name}`} className="rounded-md border border-border px-2 py-1 text-xs text-error hover:border-error">✕</button>
-                </div>
+                  <button type="button" className="pn-op" data-tono="coral" onClick={() => remove(p)}>
+                    <Icon name="trash" /> Eliminar
+                  </button>
+                </MoreMenu>
               </div>
-            </article>
+              <div className="pr-precio">
+                <b>
+                  {p.price === null ? "Sin precio" : money(p.price, p.currency)}
+                  {p.compareAtPrice && p.price !== null && p.compareAtPrice > p.price && <s>{money(p.compareAtPrice, p.currency)}</s>}
+                </b>
+                <Availability product={p} />
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
+      )}
+      {products.length > 0 && visible.length === 0 && <p className="pn-card text-center text-ink-muted">Nada con ese nombre.</p>}
+      {products.length >= maxProducts * 0.8 && (
+        <p className="text-ink-muted">
+          Llevas {products.length} de {maxProducts}.
+        </p>
       )}
 
-      <dialog ref={dialogRef} aria-label="Producto o servicio" className="w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl">
+      <dialog ref={dialogRef} aria-label="Producto o servicio" className="w-[calc(100%-2rem)] max-w-xl rounded-3xl border border-border bg-surface p-0 text-ink shadow-2xl">
         <ProductForm
           key={formKey}
           businessId={businessId}
@@ -210,6 +199,32 @@ export function ProductManager({ businessId, products, maxProducts }: { business
         />
       </dialog>
     </div>
+  );
+}
+
+/** What the customer finds: hidden, a service, always available, or how many are left. */
+function Availability({ product: p }: { product: ManagedProduct }) {
+  if (!p.active) return <span className="pn-chip">Oculto</span>;
+  if (p.kind === "SERVICE")
+    return (
+      <span className="pn-chip" data-tono="gris">
+        Servicio
+      </span>
+    );
+  if (!p.trackStock) return <span className="pn-chip">Disponible</span>;
+  if (p.stock <= 0)
+    return (
+      <span className="pn-chip" data-tono="coral">
+        Agotado
+      </span>
+    );
+  const units = p.stock.toLocaleString("es-CO");
+  return p.stock <= p.lowStockAt ? (
+    <span className="pn-chip" data-tono="coral">
+      Quedan {units}
+    </span>
+  ) : (
+    <span className="pn-chip">{units} unidades</span>
   );
 }
 
@@ -263,7 +278,7 @@ function NumberField({
 }) {
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-xs font-medium text-ink-muted">
+      <label htmlFor={id} className="text-sm font-medium text-ink-muted">
         {label}
       </label>
       <div className="relative">
@@ -279,10 +294,10 @@ function NumberField({
           inputMode="numeric"
           autoComplete="off"
           placeholder={placeholder}
-          className={`fl-mono w-full rounded-md border border-border bg-background py-2 pr-3 text-base tabular-nums text-ink outline-none focus:border-accent md:text-sm ${money ? (symbol.length > 1 ? "pl-11" : "pl-7") : "pl-3"}`}
+          className={`fl-mono w-full rounded-xl border border-border bg-background py-2.5 pr-3 text-base tabular-nums text-ink outline-none focus:border-accent md:text-sm ${money ? (symbol.length > 1 ? "pl-11" : "pl-7") : "pl-3"}`}
         />
       </div>
-      {hint && <p className="text-[11px] text-ink-faint">{hint}</p>}
+      {hint && <p className="text-xs text-ink-faint">{hint}</p>}
     </div>
   );
 }
@@ -410,13 +425,13 @@ function ProductForm({
     });
   }
 
-  const input = "w-full rounded-md border border-border bg-background px-3 py-2 text-base text-ink outline-none focus:border-accent md:text-sm";
-  const sectionTitle = "text-xs font-semibold uppercase tracking-wide text-ink-faint";
+  const input = "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-base text-ink outline-none focus:border-accent md:text-sm";
+  const sectionTitle = "pn-t";
 
   return (
     <form onSubmit={submit} className="flex max-h-[min(90dvh,52rem)] flex-col">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
-        <h2 className="text-lg font-bold">{product ? `Editar ${noun}` : "Agregar al catálogo"}</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{product ? `Editar ${noun}` : "Agregar al catálogo"}</h2>
         <button type="button" onClick={onCancel} aria-label="Cerrar" className="h-8 w-8 rounded-full text-ink-muted hover:bg-surface-2">
           ✕
         </button>
@@ -478,13 +493,13 @@ function ProductForm({
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
             <div className="min-w-0 flex-1 space-y-3">
               <div className="space-y-1">
-                <label htmlFor="product-name" className="text-xs font-medium text-ink-muted">
+                <label htmlFor="product-name" className="text-sm font-medium text-ink-muted">
                   Nombre del {noun} *
                 </label>
                 <input id="product-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={copy.namePlaceholder} required maxLength={120} className={input} />
               </div>
               <div className="space-y-1">
-                <label htmlFor="product-category" className="text-xs font-medium text-ink-muted">
+                <label htmlFor="product-category" className="text-sm font-medium text-ink-muted">
                   Categoría <span className="text-ink-faint">(opcional)</span>
                 </label>
                 <input
@@ -511,7 +526,7 @@ function ProductForm({
           )}
           {!isService && imageUrl && (
             <div className="space-y-2 rounded-xl border border-border p-3">
-              <p className="text-xs font-medium text-ink-muted">
+              <p className="text-sm font-medium text-ink-muted">
                 Fotos desde otros ángulos <span className="text-ink-faint">(opcional)</span>
               </p>
               <p className="text-xs text-ink-faint">
@@ -548,7 +563,7 @@ function ProductForm({
             </div>
           )}
           <div className="space-y-1">
-            <label htmlFor="product-description" className="text-xs font-medium text-ink-muted">
+            <label htmlFor="product-description" className="text-sm font-medium text-ink-muted">
               Descripción
             </label>
             <textarea
@@ -566,10 +581,10 @@ function ProductForm({
         <section className="space-y-3">
           <h3 className={sectionTitle}>Precio</h3>
           <div className="space-y-1">
-            <span id="currency-label" className="text-xs font-medium text-ink-muted">
+            <span id="currency-label" className="text-sm font-medium text-ink-muted">
               ¿En qué moneda cobras?
             </span>
-            <div role="radiogroup" aria-labelledby="currency-label" className="inline-flex rounded-xl border border-border p-1">
+            <div role="radiogroup" aria-labelledby="currency-label" className="inline-flex rounded-full border border-border p-1">
               {CURRENCIES.map((c) => (
                 <button
                   key={c.code}
@@ -577,7 +592,7 @@ function ProductForm({
                   role="radio"
                   aria-checked={currency === c.code}
                   onClick={() => setCurrency(c.code)}
-                  className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${currency === c.code ? "bg-accent text-accent-ink shadow-sm" : "text-ink-muted hover:text-ink"}`}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${currency === c.code ? "bg-accent text-accent-ink shadow-sm" : "text-ink-muted hover:text-ink"}`}
                 >
                   {c.short}
                   <span className="ml-1.5 hidden text-xs font-normal opacity-80 sm:inline">{c.label}</span>
@@ -589,13 +604,13 @@ function ProductForm({
             <NumberField id="product-price" label={isService ? "Precio del servicio" : "Precio de venta"} value={price} onChange={setPrice} placeholder={currency === "COP" ? "89.000" : "97"} money symbol={currencySymbol(currency)} />
             <NumberField id="product-compare" label="Precio antes (opcional)" value={compareAt} onChange={setCompareAt} placeholder={currency === "COP" ? "120.000" : "147"} money symbol={currencySymbol(currency)} />
             <div className="col-span-2 space-y-1 sm:col-span-1">
-              <label htmlFor="product-badge" className="text-xs font-medium text-ink-muted">
+              <label htmlFor="product-badge" className="text-sm font-medium text-ink-muted">
                 Etiqueta (opcional)
               </label>
               <input id="product-badge" value={badge} onChange={(e) => setBadge(e.target.value)} placeholder={copy.badgePlaceholder} maxLength={24} className={input} />
             </div>
           </div>
-          <p className={`text-[11px] ${discountTooHigh ? "text-[var(--status-warn)]" : "text-ink-faint"}`}>
+          <p className={`text-xs ${discountTooHigh ? "text-[var(--status-warn)]" : "text-ink-faint"}`}>
             {discountTooHigh ? (
               <IconText text="⚠ El precio antes debe ser mayor que el precio de venta para mostrarse tachado." />
             ) : (
@@ -616,12 +631,12 @@ function ProductForm({
                   <NumberField id="product-stock" label="Unidades disponibles" value={stock} onChange={setStock} placeholder="0" />
                   <NumberField id="product-low" label="Avísame cuando queden" value={lowStockAt} onChange={setLowStockAt} placeholder="5" />
                 </div>
-                <p className="text-[11px] text-ink-faint">
+                <p className="text-xs text-ink-faint">
                   Cada venta que registres en el CRM descuenta unidades. Agotado: tu web lo muestra como agotado y tu agente no lo ofrece.
                 </p>
               </>
             ) : (
-              <p className="text-[11px] text-ink-faint">Déjalo apagado para productos que no se agotan.</p>
+              <p className="text-xs text-ink-faint">Déjalo apagado para productos que no se agotan.</p>
             )}
           </section>
         )}
@@ -635,13 +650,13 @@ function ProductForm({
       <div className="space-y-2 border-t border-border px-5 py-4">
         {error && <p className="text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onCancel} className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium">
+          <button type="button" onClick={onCancel} className="pn-btn">
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending || uploading !== null}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+            className="pn-btn pn-btn-lima"
           >
             {isPending ? "Guardando…" : `Guardar ${noun}`}
           </button>

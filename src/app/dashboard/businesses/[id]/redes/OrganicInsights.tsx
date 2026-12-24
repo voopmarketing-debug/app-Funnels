@@ -3,7 +3,7 @@ import { formatPerformance, organicHighlights, readOrganicVideos } from "@/lib/c
 import { shortDate } from "./format";
 import { ToneList } from "./kpiParts";
 import { BarRows, Card } from "./DashboardParts";
-import { Section, dec, fmt } from "./ui";
+import { dec, fmt } from "./ui";
 
 // Métricas: how each kind of post reacts and how long people watch each video (both as bars) and what to do first.
 // Meta gives the average watch time and the plays of an organic video but not the 3-second hook or the % watched; those
@@ -67,11 +67,8 @@ export function OrganicHighlights({ posts }: { posts: SocialPost[] }) {
   const highlights = organicHighlights(posts);
   if (highlights.length === 0) return null;
   return (
-    <Section title="Qué contenido funciona">
-      <div className="fl-card-hero space-y-3 p-5">
-        <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Lo primero que haría</p>
-        <ToneList items={highlights} />
-      </div>
-    </Section>
+    <Card title="Lo primero que haríamos">
+      <ToneList items={highlights} />
+    </Card>
   );
 }
