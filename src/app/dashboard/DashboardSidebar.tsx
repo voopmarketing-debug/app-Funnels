@@ -4,163 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
+import { AgentIcon, BoardIcon, BroadcastIcon, ChatIcon, ClientsIcon, ExitIcon, FlowIcon, GaugeIcon, HomeIcon, NewsIcon, PlugIcon, ProfileIcon, ProfitIcon, SocialIcon, SparkIcon, SupportIcon, TemplateIcon, WebsiteIcon } from "@/components/MenuIcons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { NAV_PINNED_KEY, navPinned } from "@/lib/theme";
-
-function HomeIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M4 11.5 12 4l8 7.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M6 10v9a1 1 0 0 0 1 1h4v-6h2v6h4a1 1 0 0 0 1-1v-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function BotIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <rect x="4.5" y="7.5" width="15" height="11" rx="3" stroke="currentColor" strokeWidth="2" />
-      <path d="M12 7.5V4.5M9.5 12.5v1M14.5 12.5v1M2.5 12v2.5M21.5 12v2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="3.5" r="1" fill="currentColor" />
-    </svg>
-  );
-}
-
-function ChatBubbleIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M8 10h8M8 13h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function SendIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M20.5 4 10 14.5M20.5 4l-6.5 16-3.5-5.5L5 11l15.5-7Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function FlowIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <rect x="3.5" y="4" width="6.5" height="5" rx="1.5" stroke="currentColor" strokeWidth="2" />
-      <rect x="14" y="15" width="6.5" height="5" rx="1.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M6.75 9v3.5a2 2 0 0 0 2 2H14M14 14.5l-2-2M14 14.5l-2 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function MegaphoneIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function UsersIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <circle cx="9" cy="8" r="3.2" stroke="currentColor" strokeWidth="2" />
-      <path d="M3.5 19.5c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M15.5 5.3c1.4.3 2.5 1.5 2.5 3s-1.1 2.7-2.5 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      <path d="M17.5 14.2c1.9.5 3.3 2.2 3.3 4.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function CoinIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M14.8 9.2c-.5-.9-1.5-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.4 5.8 4.3 0 1.3-1.2 2.1-3 2.1-1.4 0-2.5-.6-3-1.6M12 6v1.8M12 16.3V18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function ChartIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M4 20V4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 20h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8 20v-6M13 20v-9M18 20v-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CrmIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke="currentColor" strokeWidth="2" />
-      <path d="M9 4.5v15M15 4.5v15" stroke="currentColor" strokeWidth="2" />
-    </svg>
-  );
-}
-
-function TemplateIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <rect x="4" y="3.5" width="16" height="17" rx="2" stroke="currentColor" strokeWidth="2" />
-      <path d="M7.5 8h9M7.5 12h9M7.5 16h5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function WebsiteIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M3.5 12h17M12 3.5c2.2 2.3 3.4 5.3 3.4 8.5s-1.2 6.2-3.4 8.5c-2.2-2.3-3.4-5.3-3.4-8.5S9.8 5.8 12 3.5Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function SocialIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M5 19v-7M11 19V6M17 19v-5M3 19h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function UserIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="2" />
-      <path d="M4.5 19.5c0-4.1 3.4-6.5 7.5-6.5s7.5 2.4 7.5 6.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function WhatsAppIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path
-        d="M17 14.5c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.5-.17 0-.37-.02-.57-.02-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.87 1.22 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.19 1.87.12.57-.09 1.75-.71 2-1.4.25-.69.25-1.28.17-1.4-.07-.12-.27-.2-.57-.35Z"
-        fill="currentColor"
-      />
-      <path
-        d="M12 3a9 9 0 0 0-7.75 13.5L3 21l4.6-1.21A9 9 0 1 0 12 3Zm0 1.6a7.4 7.4 0 1 1-3.99 13.63l-.29-.18-2.73.72.73-2.65-.19-.3A7.4 7.4 0 0 1 12 4.6Z"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
-
-function LogoutIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="flex-none">
-      <path d="M9 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M15 16l4-4-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M19 12H9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 function MenuIcon() {
   return (
@@ -176,55 +23,6 @@ function CloseIcon() {
       <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
-}
-
-function ChevronIcon({ open }: { open: boolean }) {
-  return (
-    <svg
-      width="14"
-      height="14"
-      viewBox="0 0 24 24"
-      fill="none"
-      className={`flex-none transition-transform ${open ? "" : "-rotate-90"}`}
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-// Which groups the person folded, remembered in this browser. Kept in a tiny
-// external store so the server render (everything open) and the first client
-// render agree, and the saved choice applies right after hydration.
-const COLLAPSED_KEY = "fl-nav-collapsed";
-const collapsedListeners = new Set<() => void>();
-let collapsedMemory = "";
-
-function readCollapsed(): string {
-  try {
-    return window.localStorage.getItem(COLLAPSED_KEY) ?? collapsedMemory;
-  } catch {
-    return collapsedMemory;
-  }
-}
-
-function subscribeCollapsed(cb: () => void) {
-  collapsedListeners.add(cb);
-  window.addEventListener("storage", cb);
-  return () => {
-    collapsedListeners.delete(cb);
-    window.removeEventListener("storage", cb);
-  };
-}
-
-function writeCollapsed(ids: string[]) {
-  collapsedMemory = ids.join(",");
-  try {
-    window.localStorage.setItem(COLLAPSED_KEY, collapsedMemory);
-  } catch {
-    // Private mode or blocked storage: the choice lasts until the page reloads.
-  }
-  collapsedListeners.forEach((cb) => cb());
 }
 
 // "Dejarlo abierto": remembered in this browser and mirrored on <html data-nav="fija">, which is what the CSS reads
@@ -247,7 +45,7 @@ function setNavPinned(pinned: boolean) {
   pinnedListeners.forEach((cb) => cb());
 }
 
-function PinButton() {
+function PinButton({ atTop = false }: { atTop?: boolean }) {
   const pinned = useSyncExternalStore(subscribePinned, navPinned, () => false);
   return (
     <button
@@ -257,12 +55,14 @@ function PinButton() {
         e.currentTarget.blur();
       }}
       aria-pressed={pinned}
-      className="fl-nav-item"
+      title={pinned ? "Plegar el menú" : "Dejarlo abierto"}
+      aria-label={pinned ? "Plegar el menú" : "Dejarlo abierto"}
+      className={atTop ? "fl-nav-pin fl-nav-text" : "fl-nav-item"}
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className={`flex-none transition-transform ${pinned ? "rotate-180" : ""}`} aria-hidden="true">
         <path d="M5 5v14M10 12h10M15.5 7.5 20 12l-4.500 4.500" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="fl-nav-text">{pinned ? "Plegar el menú" : "Dejarlo abierto"}</span>
+      {!atTop && <span className="fl-nav-text">{pinned ? "Plegar el menú" : "Dejarlo abierto"}</span>}
     </button>
   );
 }
@@ -284,47 +84,28 @@ function AsyncUnreadBadge({ promise }: { promise: Promise<number> }) {
 }
 type NavGroup = { id: string; title: string; items: NavItem[] };
 
-function NavGroupSection({ group, collapsed, onToggle }: { group: NavGroup; collapsed: boolean; onToggle: () => void }) {
-  // Every group folds whenever the person says so. If the page they are on
-  // lives inside a folded group, the title shows a dot so they still know where they are.
-  const hasActive = group.items.some((item) => item.active);
-  const open = !collapsed;
-  const listId = `fl-nav-group-${group.id}`;
-
+/** Every option is always in sight: a group is only a title over its links. */
+function NavGroupSection({ group }: { group: NavGroup }) {
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={open}
-        aria-controls={listId}
-        className="fl-nav-title flex w-full items-center justify-between rounded-md px-3 pb-0.5 pt-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-muted/80 transition hover:text-ink"
-      >
-        <span className="fl-nav-text flex items-center gap-1.5">
-          {group.title}
-          {!open && hasActive && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-label="Estás en esta sección" />}
-        </span>
-        <span className="fl-nav-text">
-          <ChevronIcon open={open} />
-        </span>
-      </button>
-      {open && (
-        <div id={listId} className="flex flex-col gap-1">
-          {group.items.map((item) => (
-            <Link key={item.href} href={item.href} className="fl-nav-item" data-active={item.active}>
-              {item.icon}
-              <span className="fl-nav-text">{item.label}</span>
-              {typeof item.badge === "number" ? (
-                <UnreadBadge count={item.badge} />
-              ) : item.badge ? (
-                <Suspense fallback={null}>
-                  <AsyncUnreadBadge promise={item.badge} />
-                </Suspense>
-              ) : null}
-            </Link>
-          ))}
-        </div>
-      )}
+      <p className="fl-nav-title px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+        <span className="fl-nav-text">{group.title}</span>
+      </p>
+      <div className="flex flex-col gap-1">
+        {group.items.map((item) => (
+          <Link key={item.href} href={item.href} className="fl-nav-item" data-active={item.active}>
+            {item.icon}
+            <span className="fl-nav-text">{item.label}</span>
+            {typeof item.badge === "number" ? (
+              <UnreadBadge count={item.badge} />
+            ) : item.badge ? (
+              <Suspense fallback={null}>
+                <AsyncUnreadBadge promise={item.badge} />
+              </Suspense>
+            ) : null}
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -338,26 +119,23 @@ function NavLinks({
   pathname,
   unreadChats,
   onSignOut,
+  rail = false,
 }: {
   isAgencyAdmin: boolean;
   primaryBusinessId: string | null;
   pathname: string;
+  /** The desktop menu (always unfolded, rows that share the whole height). */
+  rail?: boolean;
   unreadChats: number | Promise<number>;
   onSignOut: () => Promise<void>;
 }) {
   const isActive = (href: string) => (href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href));
-  const collapsedRaw = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => "");
-  const collapsedIds = collapsedRaw ? collapsedRaw.split(",") : [];
 
   // On a short screen the list scrolls: the section the person is in stays in sight.
   const listRef = useRef<HTMLElement>(null);
   useEffect(() => {
     listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
   }, [pathname]);
-
-  function toggleGroup(id: string) {
-    writeCollapsed(collapsedIds.includes(id) ? collapsedIds.filter((x) => x !== id) : [...collapsedIds, id]);
-  }
 
   const biz = primaryBusinessId ? `/dashboard/businesses/${primaryBusinessId}` : null;
   // Inicio is the agent's own page (connect WhatsApp, instructions, catalog, team: what is filled in first).
@@ -376,15 +154,15 @@ function NavLinks({
       id: "comunicaciones",
       title: "Comunicaciones",
       items: [
-        biz && item(`${biz}/conversaciones`, "Conversaciones", <ChatBubbleIcon />, undefined, unreadChats),
-        biz && item(`${biz}/difusiones`, "Difusiones", <SendIcon />),
+        biz && item(`${biz}/conversaciones`, "Conversaciones", <ChatIcon />, undefined, unreadChats),
+        biz && item(`${biz}/difusiones`, "Difusiones", <BroadcastIcon />),
         biz && item(`${biz}/templates`, "Plantillas", <TemplateIcon />),
       ].filter((x): x is NavItem => !!x),
     },
     {
       id: "ventas",
       title: "Ventas",
-      items: [biz && item(`${biz}/crm`, "CRM", <CrmIcon />), isAgencyAdmin && item("/dashboard/clients", "Clientes", <UsersIcon />)].filter(
+      items: [biz && item(`${biz}/crm`, "CRM", <BoardIcon />), isAgencyAdmin && item("/dashboard/clients", "Clientes", <ClientsIcon />)].filter(
         (x): x is NavItem => !!x,
       ),
     },
@@ -395,7 +173,7 @@ function NavLinks({
         // The agent's setup page (connections, instructions, catalog, team) for
         // the current business; the list of every agent is one click away from there.
         // The day-to-day summary of the agent (what Inicio used to be): messages today, first steps, appointments, news.
-        biz && item("/dashboard", "Agente de ventas IA", <BotIcon />),
+        biz && item("/dashboard", "Agente de ventas IA", <AgentIcon />),
         biz && item(`${biz}/automatizaciones`, "Automatizaciones", <FlowIcon />),
       ].filter((x): x is NavItem => !!x),
     },
@@ -409,16 +187,26 @@ function NavLinks({
     {
       id: "analisis",
       title: "Análisis",
-      items: [biz && item(`${biz}/analytics`, "KPIs", <ChartIcon />), isAgencyAdmin && item("/dashboard/rentabilidad", "Rentabilidad", <CoinIcon />)].filter(
+      items: [biz && item(`${biz}/analytics`, "KPIs", <GaugeIcon />), isAgencyAdmin && item("/dashboard/rentabilidad", "Rentabilidad", <ProfitIcon />)].filter(
         (x): x is NavItem => !!x,
       ),
     },
     {
       id: "integraciones",
       title: "Integraciones",
-      items: [isAgencyAdmin && item("/dashboard/meta", "Conexión Meta", <WhatsAppIcon />)].filter((x): x is NavItem => !!x),
+      items: [isAgencyAdmin && item("/dashboard/meta", "Conexión Meta", <PlugIcon />)].filter((x): x is NavItem => !!x),
     },
   ].filter((g) => g.items.length > 0);
+
+  // The desktop rows share the whole height of the screen (globals.css divides it by these two numbers): notifications,
+  // Inicio, every section, and the ones at the foot (Novedades is only for the agency).
+  const railRows = 2 + groups.reduce((n, g) => n + g.items.length, 0) + 4 + (isAgencyAdmin ? 1 : 0);
+  useEffect(() => {
+    if (!rail) return;
+    const panel = listRef.current?.closest<HTMLElement>(".fl-rail-panel");
+    panel?.style.setProperty("--filas", String(railRows));
+    panel?.style.setProperty("--titulos", String(groups.length));
+  }, [rail, railRows, groups.length]);
 
   return (
     <>
@@ -428,36 +216,34 @@ function NavLinks({
           <span className="fl-nav-text">Inicio</span>
         </Link>
         {groups.map((group) => (
-          <NavGroupSection key={group.id} group={group} collapsed={collapsedIds.includes(group.id)} onToggle={() => toggleGroup(group.id)} />
+          <NavGroupSection key={group.id} group={group} />
         ))}
       </nav>
 
       <div className="fl-nav-foot flex flex-col gap-1 border-t border-border px-3 pt-3">
         {/* The floating button can be hidden; this always opens the assistant. */}
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fl-assistant-open"))} className="fl-nav-item">
-          <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center text-[15px] leading-none">
-            ✦
-          </span>
+          <SparkIcon />
           <span className="fl-nav-text">Asistente</span>
         </button>
         {isAgencyAdmin && (
           <Link href="/dashboard/novedades" className="fl-nav-item" data-active={isActive("/dashboard/novedades")}>
-            <MegaphoneIcon />
+            <NewsIcon />
             <span className="fl-nav-text">Novedades</span>
           </Link>
         )}
         <Link href="/dashboard/account" className="fl-nav-item" data-active={isActive("/dashboard/account")}>
-          <UserIcon />
+          <ProfileIcon />
           <span className="fl-nav-text">Mi perfil</span>
         </Link>
         <ThemeToggle className="fl-nav-item" showLabel />
         <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="fl-nav-item">
-          <WhatsAppIcon />
+          <SupportIcon />
           <span className="fl-nav-text">Soporte</span>
         </a>
         <form action={onSignOut}>
           <button type="submit" className="fl-nav-item">
-            <LogoutIcon />
+            <ExitIcon />
             <span className="fl-nav-text">Salir</span>
           </button>
         </form>
@@ -578,13 +364,16 @@ export function DashboardSidebar({
           page keeps the whole width. "Dejarlo abierto" pins it. All the sizes and states are in globals.css (.fl-rail). */}
       <aside onClick={handleNavTap} className="fl-rail">
         <div className="fl-rail-panel">
-          <Link href="/dashboard/inicio" className="mb-1 flex flex-none items-center gap-3 px-2" aria-label="Funnels Labs, inicio">
-            <FunnelsLogoBadge />
-            <span className="fl-nav-text text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
-          </Link>
+          <div className="flex flex-none items-center justify-between pr-2">
+            <Link href="/dashboard/inicio" className="flex items-center gap-3 px-2" aria-label="Funnels Labs, inicio">
+              <FunnelsLogoBadge />
+              <span className="fl-nav-text text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
+            </Link>
+            <PinButton atTop />
+          </div>
           <div className="flex-none px-2">{menuBell}</div>
-          <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
-          <div className="flex-none px-2">
+          <NavLinks rail isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
+          <div className="fl-nav-pin-touch flex-none px-2">
             <PinButton />
           </div>
         </div>

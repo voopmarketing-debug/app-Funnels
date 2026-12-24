@@ -1,6 +1,7 @@
 "use client";
 
 import { IconText, hasIconEmoji } from "@/components/Icon";
+import { BellIcon } from "@/components/MenuIcons";
 import { PopoverX } from "@/components/PopoverX";
 import { PushToggleRow } from "./PushNotifications";
 import { useEffect, useRef, useState, useTransition } from "react";
@@ -139,18 +140,4 @@ function describe(message: string): { icon: string; title: string; body: string;
   return urgent
     ? { icon: lead![1], title: "Aviso importante", body: text, quote: false, card: "border-amber-400/50 bg-amber-400/10", badge: "bg-amber-400/25" }
     : { icon: lead?.[1] ?? "🔔", title: "Aviso", body: text, quote: false, card: "border-border-strong bg-surface-2/60", badge: "bg-surface-2" };
-}
-
-function BellIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-      <path
-        d="M6 10a6 6 0 1 1 12 0c0 3.2 1 5 1.6 5.8.3.4 0 1-.5 1H4.9c-.5 0-.8-.6-.5-1C5 15 6 13.2 6 10Z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-      <path d="M9.5 19a2.5 2.5 0 0 0 5 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
 }

@@ -803,6 +803,11 @@ select.fl-select-key:focus-visible {
   line-height: 1;
 }
 
+/* The lime piece of each menu icon (components/MenuIcons.tsx) turns dark on the active row, which is lime */
+.fl-nav-item[data-active="true"] {
+  --ico: currentColor;
+}
+
 /* Desktop menu: 3.5rem of icons that open to 14rem over the page. Icons never move: only the panel grows. */
 .fl-rail {
   display: none;
@@ -811,8 +816,6 @@ select.fl-select-key:focus-visible {
 @media (min-width: 768px) {
   .fl-rail {
     --rail: 3.5rem;
-    --row: 2.15rem;
-    --title: 1.4rem;
     --rail-open: 14rem;
     display: block;
     flex: none;
@@ -825,6 +828,11 @@ select.fl-select-key:focus-visible {
   }
 
   .fl-rail-panel {
+    /* every row takes an equal share of the screen (a title counts as 0.8 of a row), between readable limits */
+    --filas: 15;
+    --titulos: 5;
+    --row: clamp(1.45rem, calc((100dvh - 6.2rem) / (var(--filas) + 0.8 * var(--titulos))), 2.6rem);
+    --title: calc(var(--row) * 0.8);
     position: fixed;
     top: 0.5rem;
     bottom: 0.5rem;
@@ -833,7 +841,7 @@ select.fl-select-key:focus-visible {
     display: flex;
     width: var(--rail);
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.25rem;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 1.1rem;
@@ -847,7 +855,7 @@ select.fl-select-key:focus-visible {
     }
 
     .fl-nav-list {
-      gap: 0.15rem;
+      gap: 0;
       overflow-x: hidden;
       scrollbar-width: none;
     }
@@ -855,13 +863,13 @@ select.fl-select-key:focus-visible {
     .fl-nav-list > div,
     .fl-nav-list > div > div {
       flex: none;
-      gap: 0.1rem;
+      gap: 0;
     }
 
     .fl-nav-foot {
       flex: none;
-      gap: 0.1rem;
-      padding-top: 0.35rem;
+      gap: 0;
+      padding-top: 0.25rem;
     }
 
     .fl-nav-item {
@@ -869,21 +877,65 @@ select.fl-select-key:focus-visible {
       height: var(--row);
       flex: none;
       gap: 0.8rem;
-      padding: 0 0.55rem;
+      padding: 0 0.5rem;
+      color: color-mix(in srgb, var(--ink) 86%, transparent);
+      font-size: 0.875rem;
       white-space: nowrap;
     }
 
+    .fl-nav-item:hover {
+      color: var(--ink);
+    }
+
+    .fl-nav-item[data-active="true"] {
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+
     .fl-nav-item > svg:first-child {
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       flex: none;
     }
 
     .fl-nav-title {
       position: relative;
+      display: flex;
       height: var(--title);
-      padding-block: 0;
+      align-items: flex-end;
+      padding: 0 0.6rem 0.2rem;
+      color: color-mix(in srgb, var(--ink) 58%, transparent);
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      line-height: 1;
+      text-transform: uppercase;
       white-space: nowrap;
+    }
+
+    .fl-nav-pin {
+      display: grid;
+      width: 2rem;
+      height: 2rem;
+      flex: none;
+      place-items: center;
+      border-radius: 0.6rem;
+      color: color-mix(in srgb, var(--ink) 70%, transparent);
+    }
+
+    .fl-nav-pin:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    .fl-nav-pin-touch {
+      display: none;
+    }
+
+    @media (hover: none) {
+      .fl-nav-pin-touch {
+        display: block;
+      }
     }
 
     /* closed: a short line stands where the group's title is */
@@ -957,25 +1009,6 @@ select.fl-select-key:focus-visible {
           font-size: 11px;
         }
       }
-    }
-  }
-
-  /* laptops: tighter rows, so every section fits without scrolling */
-  @media (max-height: 860px) {
-    .fl-rail {
-      --row: 1.9rem;
-    }
-  }
-
-  @media (max-height: 820px) {
-    .fl-rail {
-      --row: 1.56rem;
-      --title: 1rem;
-    }
-
-    .fl-rail-panel {
-      gap: 0.2rem;
-      padding-block: 0.35rem;
     }
   }
 
