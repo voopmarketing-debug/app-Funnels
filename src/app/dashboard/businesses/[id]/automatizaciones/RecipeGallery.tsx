@@ -103,7 +103,7 @@ export const RECIPE_PRESETS: Preset[] = [
 const UNIT_LABEL: Record<Unit, string> = { minutes: "minutos", hours: "horas", days: "días" };
 const fieldClass = "rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent";
 const inputClass = `w-full ${fieldClass}`;
-const smallButton = "rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-40";
+const smallButton = "pn-btn";
 
 type Draft = { amount: number; unit: Unit; templateId: string };
 
@@ -408,7 +408,7 @@ function RecipeForm({
         <button type="button" onClick={onClose} className={smallButton}>
           Cancelar
         </button>
-        <button type="submit" disabled={pending} className="rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50">
+        <button type="submit" disabled={pending} className="pn-btn pn-btn-lima">
           {pending ? "Activando…" : "Crear y activar"}
         </button>
       </div>

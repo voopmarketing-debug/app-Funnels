@@ -1,26 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
+import { EmptyState } from "@/app/dashboard/EmptyState";
+import { PageHead } from "@/app/dashboard/PageHead";
 import { prisma } from "@/lib/prisma";
 import { getFlowResults, type FlowResults, type Person } from "@/lib/automations/results";
 
 const num = (n: number) => n.toLocaleString("es-CO");
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 
-function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "bad" }) {
+function Kpi({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "lima" | "gris" | "coral" }) {
   return (
-    <div className="fl-card p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-bold tabular-nums ${tone === "bad" ? "text-error" : "text-ink"}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
+    <div className={`pn-card pn-dato ${tone ? `pn-${tone}` : ""}`}>
+      <p className="pn-dato-t">{label}</p>
+      <p className="pn-dato-n">{value}</p>
+      {hint && <p className="mt-1 text-sm text-ink-muted">{hint}</p>}
     </div>
   );
 }
 
 function Bar({ value, max }: { value: number; max: number }) {
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-border">
-      <div className="h-full rounded-full bg-accent" style={{ width: `${max > 0 && value > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} />
+    <div className="pn-barra">
+      <i style={{ width: `${max > 0 && value > 0 ? Math.max(2, (value / max) * 100) : 0}%` }} />
     </div>
   );
 }
@@ -30,7 +32,7 @@ function People({ people, extra }: { people: Person[]; extra: number }) {
   return (
     <p className="mt-1 flex flex-wrap gap-1.5 text-xs text-ink-muted">
       {people.map((p) => (
-        <span key={p.id} className="rounded-full border border-border bg-surface-2 px-2 py-0.5">
+        <span key={p.id} className="pn-chip">
           {p.name}
         </span>
       ))}
@@ -41,9 +43,9 @@ function People({ people, extra }: { people: Person[]; extra: number }) {
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
-    <section className="fl-card p-4 sm:p-5">
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
+    <section className="pn-card">
+      <h2 className="pn-t">{title}</h2>
+      {hint && <p className="mt-0.5 text-sm text-ink-muted">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -53,15 +55,15 @@ function Report({ r }: { r: FlowResults }) {
   const maxStep = Math.max(1, ...r.steps.map((s) => s.reached));
   return (
     <>
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="pn-rejilla">
         <Kpi label="Contactos" value={num(r.contacts)} hint={`${num(r.launches)} veces que empezó`} />
-        <Kpi label="Respondieron" value={num(r.replied)} hint={`${pct(r.replied, r.contacts)} de los contactos`} />
-        <Kpi label="Terminaron el flujo" value={num(r.completed)} hint={`${pct(r.completed, r.launches)} de los que empezaron`} />
+        <Kpi label="Respondieron" value={num(r.replied)} hint={`${pct(r.replied, r.contacts)} de los contactos`} tone="lima" />
+        <Kpi label="Terminaron el flujo" value={num(r.completed)} hint={`${pct(r.completed, r.launches)} de los que empezaron`} tone="gris" />
         <Kpi label="Siguen dentro" value={num(r.running)} hint="Esperando una respuesta o un tiempo" />
         <Kpi label="Mensajes enviados" value={num(r.sent)} />
         <Kpi label="Entregados" value={num(r.delivered)} hint={`${pct(r.delivered, r.sent)} de los enviados`} />
         <Kpi label="Leídos" value={num(r.read)} hint={`${pct(r.read, r.sent)} de los enviados`} />
-        <Kpi label="Fallos" value={num(r.failed + r.messagesFailed)} hint={`${num(r.failed)} flujos detenidos · ${num(r.messagesFailed)} mensajes`} tone={r.failed + r.messagesFailed > 0 ? "bad" : undefined} />
+        <Kpi label="Fallos" value={num(r.failed + r.messagesFailed)} hint={`${num(r.failed)} flujos detenidos · ${num(r.messagesFailed)} mensajes`} tone={r.failed + r.messagesFailed > 0 ? "coral" : undefined} />
       </section>
 
       <Section title="Hasta dónde llega la gente" hint="Cuántos contactos pasaron por cada paso, en el orden del flujo.">
@@ -147,21 +149,19 @@ export default async function FlowResultsPage({ params }: { params: Promise<{ id
   if (!results) notFound();
 
   return (
-    <div className="mx-auto max-w-[120rem] space-y-5">
-      <div>
-        <Link href={`/dashboard/businesses/${id}/automatizaciones`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← Automatizaciones
+    <div className="pn-pagina">
+      <PageHead title={results.name} back={{ href: `/dashboard/businesses/${id}/automatizaciones`, label: "Automatizaciones" }}>
+        <span className="pn-chip" data-tono={results.enabled ? "lima" : undefined}>
+          {results.enabled ? "Encendido" : "Apagado"}
+        </span>
+        <Link href={`/dashboard/businesses/${id}/automatizaciones/${automationId}`} className="pn-btn">
+          Abrir el flujo
         </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-bold">{results.name}</h1>
-          <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${results.enabled ? "bg-accent/15 text-ink" : "bg-surface-2 text-ink-muted"}`}>{results.enabled ? "Encendido" : "Apagado"}</span>
-          <Link href={`/dashboard/businesses/${id}/automatizaciones/${automationId}`} className="text-sm font-semibold text-accent hover:underline">
-            Abrir el flujo
-          </Link>
-        </div>
-      </div>
+      </PageHead>
       {results.launches === 0 && results.sent === 0 ? (
-        <section className="fl-card p-6 text-sm text-ink-muted">Todavía nadie ha pasado por este flujo. Cuando empiece a atender contactos, aquí verás cuántos respondieron, qué opciones tocaron y quién abrió cada link.</section>
+        <EmptyState scene="flujo" title="Todavía nadie ha pasado por este flujo">
+          Cuando empiece a atender, aquí verás cuántos respondieron, qué opción tocaron y quién abrió cada link.
+        </EmptyState>
       ) : (
         <Report r={results} />
       )}

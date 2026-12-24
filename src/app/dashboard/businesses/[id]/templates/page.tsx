@@ -27,10 +27,6 @@ export default async function TemplatesPage({ params }: { params: Promise<{ id: 
   }));
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-bold">Plantillas</h1>
-
-      <TemplateManager businessId={id} templates={templates} hasWabaId={!!membership.business.wabaId} canDelete={membership.role !== "MEMBER"} />
-    </div>
+    <TemplateManager businessId={id} templates={templates} hasWabaId={!!membership.business.wabaId} canDelete={membership.role !== "MEMBER"} />
   );
 }

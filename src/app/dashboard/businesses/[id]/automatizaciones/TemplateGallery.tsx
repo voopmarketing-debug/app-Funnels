@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FLOW_LIBRARY } from "@/lib/automations/flowLibrary";
 import { RECIPE_PRESETS } from "./RecipeGallery";
-import { NETWORK_LABEL, NetworkDot, TemplateArt, type Art, type Network } from "./TemplateArt";
+import { NETWORK_LABEL, TemplateArt, type Art, type Network } from "./TemplateArt";
 
 // One gallery for everything ready-made, like Kommo's: a picture of what the
 // customer reads, a title, and one click to start. Three kinds sit together:
@@ -15,19 +15,13 @@ import { NETWORK_LABEL, NetworkDot, TemplateArt, type Art, type Network } from "
 
 type Goal = "leads" | "info" | "nurture" | "work";
 const GOALS: { key: Goal | "all"; label: string }[] = [
-  { key: "all", label: "Todas las plantillas" },
+  { key: "all", label: "Todas" },
   { key: "leads", label: "Conseguir clientes" },
   { key: "info", label: "Informar" },
   { key: "nurture", label: "Seguir y fidelizar" },
   { key: "work", label: "Ahorrar trabajo" },
 ];
 
-const GREEN = { bg: "#dcf3c9", ink: "#4c9a2a" };
-const PINK = { bg: "#ffd9e8", ink: "#d6478f" };
-const YELLOW = { bg: "#ffe8b0", ink: "#d99a12" };
-const BLUE = { bg: "#d7e0fb", ink: "#4560d6" };
-const LILAC = { bg: "#e7defb", ink: "#7a52d4" };
-const CYAN = { bg: "#cdeef2", ink: "#2a97a6" };
 
 type Card = {
   id: string;
@@ -42,33 +36,33 @@ type Card = {
 };
 
 const FLOW_META: Record<string, { goal: Goal; art: Art }> = {
-  "bienvenida-menu": { goal: "info", art: { ...GREEN, bubble: "¿En qué te ayudamos?", chips: ["Precios", "Agendar una cita", "Hablar con una persona"], sticker: "👋" } },
-  "calificar-lead": { goal: "leads", art: { ...YELLOW, bubble: "¿Cuál es tu correo electrónico?", reply: "ana@correo.com", sticker: "✉️" } },
-  "quiere-agendar": { goal: "leads", art: { ...BLUE, bubble: "Perfecto. Agenda tu cita aquí", reply: "¡Quiero una cita!", sticker: "📅" } },
-  "pregunta-precio": { goal: "info", art: { ...PINK, bubble: "¿Qué te interesa?", chips: ["Ver precios", "Agendar", "Hablar con alguien"], sticker: "💬" } },
-  "horario-ubicacion": { goal: "info", art: { ...CYAN, bubble: "Estamos en Calle 10 · Lun–Sáb 9 a 6", reply: "¿Dónde quedan?", sticker: "📍" } },
-  "fuera-de-horario": { goal: "work", art: { ...LILAC, bubble: "Ahora estamos cerrados. Te atendemos mañana a las 8", reply: "Hola, ¿están?", sticker: "🌙" } },
-  "encuesta-postventa": { goal: "nurture", art: { ...YELLOW, bubble: "¿Cómo te fue con tu compra?", chips: ["Muy bien", "Más o menos"], sticker: "⭐" } },
-  "info-servicio": { goal: "info", art: { ...GREEN, bubble: "Te cuento cómo funciona. ¿Quieres una llamada?", reply: "Sí, claro", sticker: "📞" } },
+  "bienvenida-menu": { goal: "info", art: { bubble: "¿En qué te ayudamos?", chips: ["Precios", "Agendar una cita", "Hablar con una persona"] } },
+  "calificar-lead": { goal: "leads", art: { bubble: "¿Cuál es tu correo electrónico?", reply: "ana@correo.com" } },
+  "quiere-agendar": { goal: "leads", art: { bubble: "Perfecto. Agenda tu cita aquí", reply: "¡Quiero una cita!" } },
+  "pregunta-precio": { goal: "info", art: { bubble: "¿Qué te interesa?", chips: ["Ver precios", "Agendar", "Hablar con alguien"] } },
+  "horario-ubicacion": { goal: "info", art: { bubble: "Estamos en Calle 10 · Lun–Sáb 9 a 6", reply: "¿Dónde quedan?" } },
+  "fuera-de-horario": { goal: "work", art: { bubble: "Ahora estamos cerrados. Te atendemos mañana a las 8", reply: "Hola, ¿están?" } },
+  "encuesta-postventa": { goal: "nurture", art: { bubble: "¿Cómo te fue con tu compra?", chips: ["Muy bien", "Más o menos"] } },
+  "info-servicio": { goal: "info", art: { bubble: "Te cuento cómo funciona. ¿Quieres una llamada?", reply: "Sí, claro" } },
 };
 
 const RECIPE_META: Record<string, { goal: Goal; art: Art }> = {
-  seguimiento: { goal: "nurture", art: { ...PINK, bubble: "¿Aún quieres tu cita?", reply: "Sí, mañana", sticker: "⏰" } },
-  promocion: { goal: "nurture", art: { ...YELLOW, bubble: "Esta semana 20% de descuento", reply: "¡Lo quiero!", sticker: "🛍️" } },
-  bienvenida: { goal: "work", art: { ...GREEN, bubble: "¡Gracias por escribirnos! Ya te atendemos", sticker: "🙌" } },
-  reactivar: { goal: "nurture", art: { ...LILAC, bubble: "Hace tiempo no hablamos. ¿Te ayudo con algo?", reply: "Hola, sí", sticker: "🔔" } },
-  postventa: { goal: "nurture", art: { ...BLUE, bubble: "Gracias por tu compra. ¿Nos dejas tu reseña?", reply: "Con gusto", sticker: "⭐" } },
-  "recordatorio-cita": { goal: "work", art: { ...CYAN, bubble: "Mañana tienes tu cita a las 10:00", reply: "Confirmo", sticker: "📅" } },
+  seguimiento: { goal: "nurture", art: { bubble: "¿Aún quieres tu cita?", reply: "Sí, mañana" } },
+  promocion: { goal: "nurture", art: { bubble: "Esta semana 20% de descuento", reply: "¡Lo quiero!" } },
+  bienvenida: { goal: "work", art: { bubble: "¡Gracias por escribirnos! Ya te atendemos" } },
+  reactivar: { goal: "nurture", art: { bubble: "Hace tiempo no hablamos. ¿Te ayudo con algo?", reply: "Hola, sí" } },
+  postventa: { goal: "nurture", art: { bubble: "Gracias por tu compra. ¿Nos dejas tu reseña?", reply: "Con gusto" } },
+  "recordatorio-cita": { goal: "work", art: { bubble: "Mañana tienes tu cita a las 10:00", reply: "Confirmo" } },
 };
 
 const SOCIAL: { key: string; goal: Goal; title: string; description: string; art: Art; networks: Network[] }[] = [
-  { key: "info", goal: "leads", title: "Responde «info» en comentarios", description: "Quien comenta «info» o «precio» recibe una respuesta pública y un mensaje privado con tus datos.", networks: ["instagram", "facebook"], art: { ...PINK, bubble: "info", reply: "Te escribimos por privado", sticker: "💬" } },
-  { key: "descuento", goal: "leads", title: "Envía un código de descuento", description: "Quien comente «descuento» recibe su código por mensaje privado.", networks: ["instagram", "facebook"], art: { ...YELLOW, bubble: "descuento", reply: "Tu código es: DESC20", sticker: "🎁" } },
-  { key: "guia", goal: "leads", title: "Entrega una guía gratuita", description: "Comparte tu guía o catálogo con quien la pida en los comentarios.", networks: ["instagram", "facebook"], art: { ...BLUE, bubble: "guía", reply: "Aquí tienes tu guía", sticker: "📘" } },
-  { key: "sorteo", goal: "nurture", title: "Sorteo con comentarios", description: "Confirma la participación a cada persona que comenta y súmala a tus contactos.", networks: ["instagram", "facebook"], art: { ...GREEN, bubble: "sorteo", reply: "¡Ya estás participando!", sticker: "🍀" } },
-  { key: "reserva", goal: "leads", title: "Reservas desde un comentario", description: "Quien comenta «reserva» recibe tu enlace de agenda por privado.", networks: ["instagram", "facebook"], art: { ...LILAC, bubble: "reserva", reply: "Agenda aquí tu lugar", sticker: "📅" } },
-  { key: "catalogo", goal: "info", title: "Envía tu catálogo", description: "Cuando comenten «catálogo» o «menú», se lo mandas por mensaje privado.", networks: ["instagram", "facebook"], art: { ...CYAN, bubble: "catálogo", reply: "Mira nuestros productos", sticker: "🛍️" } },
-  { key: "webinar", goal: "leads", title: "Inscripciones a un evento", description: "Recoge inscritos a tu webinar o evento con una palabra en los comentarios.", networks: ["instagram", "facebook"], art: { ...YELLOW, bubble: "webinar", reply: "Reserva tu lugar", sticker: "🎟️" } },
+  { key: "info", goal: "leads", title: "Responde «info» en comentarios", description: "Quien comenta «info» o «precio» recibe una respuesta pública y un mensaje privado con tus datos.", networks: ["instagram", "facebook"], art: { bubble: "info", reply: "Te escribimos por privado" } },
+  { key: "descuento", goal: "leads", title: "Envía un código de descuento", description: "Quien comente «descuento» recibe su código por mensaje privado.", networks: ["instagram", "facebook"], art: { bubble: "descuento", reply: "Tu código es: DESC20" } },
+  { key: "guia", goal: "leads", title: "Entrega una guía gratuita", description: "Comparte tu guía o catálogo con quien la pida en los comentarios.", networks: ["instagram", "facebook"], art: { bubble: "guía", reply: "Aquí tienes tu guía" } },
+  { key: "sorteo", goal: "nurture", title: "Sorteo con comentarios", description: "Confirma la participación a cada persona que comenta y súmala a tus contactos.", networks: ["instagram", "facebook"], art: { bubble: "sorteo", reply: "¡Ya estás participando!" } },
+  { key: "reserva", goal: "leads", title: "Reservas desde un comentario", description: "Quien comenta «reserva» recibe tu enlace de agenda por privado.", networks: ["instagram", "facebook"], art: { bubble: "reserva", reply: "Agenda aquí tu lugar" } },
+  { key: "catalogo", goal: "info", title: "Envía tu catálogo", description: "Cuando comenten «catálogo» o «menú», se lo mandas por mensaje privado.", networks: ["instagram", "facebook"], art: { bubble: "catálogo", reply: "Mira nuestros productos" } },
+  { key: "webinar", goal: "leads", title: "Inscripciones a un evento", description: "Recoge inscritos a tu webinar o evento con una palabra en los comentarios.", networks: ["instagram", "facebook"], art: { bubble: "webinar", reply: "Reserva tu lugar" } },
 ];
 
 function buildCards(): Card[] {
@@ -86,7 +80,7 @@ function buildCards(): Card[] {
 const CARDS = buildCards();
 
 const KIND_LABEL: Record<Card["kind"], string> = { flow: "Flujo", recipe: "Automatización por etapa", social: "Respuesta a comentarios" };
-const pill = (on: boolean) => `rounded-lg border px-3.5 py-2 text-sm transition ${on ? "border-accent bg-accent/10 font-semibold text-ink" : "border-transparent bg-surface-2 text-ink-muted hover:text-ink"}`;
+const TONES = ["gris", "lima", "oscuro"] as const;
 
 export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessId: string; canEdit: boolean; canRecipes: boolean }) {
   const router = useRouter();
@@ -97,60 +91,53 @@ export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessI
 
   const shown = CARDS.filter((c) => (goal === "all" || c.goal === goal) && (network === "all" || c.networks.includes(network)));
 
-  const body = (c: Card) => (
+  const body = (c: Card, i: number) => (
     <>
-      <div className="overflow-hidden transition duration-200 group-hover:brightness-[1.03]">
-        <TemplateArt art={c.art} networks={c.networks} />
-      </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-faint">{busy === c.id ? "Abriendo…" : KIND_LABEL[c.kind]}</p>
-        <h3 className="text-[15px] font-semibold leading-snug text-ink">{c.title}</h3>
-        <p className="line-clamp-3 text-xs leading-relaxed text-ink-muted">{c.description}</p>
-      </div>
+      <TemplateArt art={c.art} networks={c.networks} tone={TONES[i % 3]} />
+      <span className="au-lista-t">
+        <b>{busy === c.id ? "Abriendo…" : c.title}</b>
+        <span>{c.description}</span>
+        <small>{KIND_LABEL[c.kind]}</small>
+      </span>
     </>
   );
-  const cardClass = "group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border bg-surface text-left transition hover:border-accent hover:shadow-[0_12px_32px_-18px_rgba(var(--glow-accent),0.45)] focus-visible:border-accent disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-border disabled:hover:shadow-none";
 
   return (
-    <section className="space-y-4" aria-labelledby="gallery-title">
-      <div className="space-y-1">
-        <h2 id="gallery-title" className="text-lg font-semibold text-ink">
-          Plantillas listas
-        </h2>
-        <p className="text-sm text-ink-muted">Elige una, mírala y cámbiale lo que quieras. Si la cierras sin guardar, no queda nada.</p>
+    <section className="grid min-w-0 grid-cols-1 gap-3" aria-labelledby="gallery-title">
+      <div className="au-lista-h">
+        <h2 id="gallery-title">Plantillas listas</h2>
+        <div className="flex min-w-0 max-w-full flex-wrap gap-2">
+          <div className="fl-seg au-metas" role="group" aria-label="Filtrar por objetivo">
+            {GOALS.map((g) => (
+              <button key={g.key} type="button" onClick={() => setGoal(g.key)} aria-pressed={goal === g.key} className="fl-seg-item">
+                {g.label}
+              </button>
+            ))}
+          </div>
+          <label className="pn-agente">
+            <select value={network} onChange={(e) => setNetwork(e.target.value as Network | "all")} aria-label="Canal">
+              <option value="all">Todos los canales</option>
+              {(["whatsapp", "instagram", "facebook"] as Network[]).map((n) => (
+                <option key={n} value={n}>
+                  {NETWORK_LABEL[n]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por objetivo">
-        {GOALS.map((g) => (
-          <button key={g.key} type="button" onClick={() => setGoal(g.key)} aria-pressed={goal === g.key} className={pill(goal === g.key)}>
-            {g.label}
-          </button>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por canal">
-        <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Canal</span>
-        <button type="button" onClick={() => setNetwork("all")} aria-pressed={network === "all"} className={`${pill(network === "all")} !px-3 !py-1.5 !text-xs`}>
-          Todos
-        </button>
-        {(["whatsapp", "instagram", "facebook"] as Network[]).map((n) => (
-          <button key={n} type="button" onClick={() => setNetwork(n)} aria-pressed={network === n} className={`${pill(network === n)} inline-flex items-center gap-1.5 !px-3 !py-1.5 !text-xs`}>
-            <NetworkDot network={n} size={16} />
-            {NETWORK_LABEL[n]}
-          </button>
-        ))}
-      </div>
-
-      {!canRecipes && shown.some((c) => c.kind === "recipe") && <p className="rounded-xl border border-border px-4 py-3 text-sm text-ink-muted">Las automatizaciones por etapa necesitan el permiso de flujos y tu WhatsApp conectado.</p>}
+      {!canRecipes && shown.some((c) => c.kind === "recipe") && <p className="text-sm text-ink-muted">Las automatizaciones por etapa necesitan el permiso de flujos y tu WhatsApp conectado.</p>}
 
       {shown.length === 0 ? (
-        <p className="rounded-2xl border border-border px-4 py-8 text-center text-sm text-ink-muted">No hay plantillas con ese filtro. Prueba con «Todas las plantillas».</p>
+        <p className="pn-card text-center text-ink-muted">No hay plantillas con ese filtro. Prueba con «Todas».</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {shown.map((c) => (
+        <ul className="au-lista">
+          {shown.map((c, i) => (
             <li key={c.id}>
               {c.kind === "social" ? (
-                <Link href={`${base}/redes/comentarios/automaticas?plantilla=${encodeURIComponent(c.ref)}`} className={cardClass}>
-                  {body(c)}
+                <Link href={`${base}/redes/comentarios/automaticas?plantilla=${encodeURIComponent(c.ref)}`} className="au-tarjeta">
+                  {body(c, i)}
                 </Link>
               ) : (
                 <button
@@ -162,9 +149,9 @@ export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessI
                       router.push(`${base}/automatizaciones/nuevo?plantilla=${encodeURIComponent(c.ref)}`);
                     } else window.dispatchEvent(new CustomEvent("fl-open-recipe", { detail: c.ref }));
                   }}
-                  className={cardClass}
+                  className="au-tarjeta"
                 >
-                  {body(c)}
+                  {body(c, i)}
                 </button>
               )}
             </li>

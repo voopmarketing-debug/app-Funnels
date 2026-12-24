@@ -1,0 +1,106 @@
+/* Plantillas: each one as the customer gets it. */
+.pl-estados {
+  max-width: 100%;
+  overflow-x: auto;
+  justify-self: start;
+  scrollbar-width: none;
+}
+.pl-estados button {
+  flex: none;
+}
+.pl-galeria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.pl-galeria > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0.65rem;
+}
+.pl-vista {
+  display: grid;
+  width: 100%;
+  min-height: 13.5rem;
+  flex: 1;
+  align-content: center;
+  border-radius: 1.2rem;
+  padding: 1.1rem;
+  background: #d9dcd4;
+  text-align: left;
+  transition: background 0.15s;
+}
+.pl-vista:hover {
+  background: #e4e7e0;
+}
+.pl-globo {
+  display: block;
+  max-width: 24rem;
+  overflow: hidden;
+  border-radius: 1.15rem 1.15rem 1.15rem 0.35rem;
+  background: #fff;
+  color: #0b0d0b;
+}
+.pl-globo img {
+  width: 100%;
+  height: 6.5rem;
+  object-fit: cover;
+}
+.pl-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0.8rem 0.95rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pl-boton {
+  display: block;
+  overflow: hidden;
+  border-top: 1px solid #e4e7e0;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-pie {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.35rem 0.2rem 0.5rem;
+}
+.pl-pie > :first-child {
+  flex: 1;
+}
+.pl-pie h2 {
+  overflow: hidden;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-pie p {
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+}
+@media (min-width: 700px) {
+  .pl-galeria {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .pl-galeria {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1800px) {
+  .pl-galeria {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

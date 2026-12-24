@@ -161,7 +161,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
   const problems = h.issues[step.id] ?? [];
   const isStart = h.flow.start === step.id;
   return (
-    <article id={`step-card-${step.id}`} className={`w-full max-w-[20rem] lg:w-[20rem] rounded-2xl border bg-surface shadow-sm transition ${open ? "border-accent" : problems.length ? "border-[#fab219]/70" : "border-border"}`}>
+    <article id={`step-card-${step.id}`} className={`w-full max-w-[20rem] lg:w-[20rem] rounded-2xl border bg-surface shadow-sm transition ${open ? "border-accent" : problems.length ? "border-[#ff6b4a]/70" : "border-border"}`}>
       <div className="flex items-start gap-3 p-3">
         <StepIcon type={step.type} />
         <button type="button" onClick={() => h.onToggle(step.id)} aria-expanded={open} className="min-w-0 flex-1 text-left">
@@ -170,7 +170,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
             {isStart && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Primer paso</span>}
           </span>
           <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-ink-muted [overflow-wrap:anywhere]">{summary(step)}</span>
-          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#b97d00]"><IconText text={`⚠ ${problems[0]}`} /></span>}
+          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff6b4a]"><IconText text={`⚠ ${problems[0]}`} /></span>}
         </button>
         <button type="button" onClick={() => h.onToggle(step.id)} aria-label={open ? "Cerrar" : "Editar este paso"} className="flex-none rounded-lg p-1.5 text-ink-muted transition hover:bg-surface-2 hover:text-ink">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className={`transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
@@ -181,7 +181,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
       {open && (
         <div className="space-y-4 border-t border-border p-3">
           {problems.length > 0 && (
-            <ul className="space-y-1 rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-xs text-ink">
+            <ul className="space-y-1 rounded-lg border border-[#ff6b4a]/50 bg-[#ff6b4a]/10 px-3 py-2 text-xs text-ink">
               {problems.map((p, i) => (
                 <li key={i}><IconText text={`⚠ ${p}`} /></li>
               ))}
@@ -189,7 +189,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
           )}
           <StepForm step={step} flow={h.flow} data={h.data} onChange={h.onChange} />
           <div className="flex justify-end border-t border-border pt-3">
-            <button type="button" onClick={() => h.onRemove(step.id)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#d03b3b] transition hover:bg-[#d03b3b]/10">
+            <button type="button" onClick={() => h.onRemove(step.id)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#ff6b4a] transition hover:bg-[#ff6b4a]/10">
               Quitar este paso
             </button>
           </div>

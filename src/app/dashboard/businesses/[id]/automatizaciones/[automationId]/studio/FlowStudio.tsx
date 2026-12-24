@@ -217,7 +217,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
     router.push(backHref);
   }
 
-  const bar = "flex h-9 items-center justify-center rounded-lg border border-border px-3 text-sm font-semibold transition disabled:opacity-50";
+  const bar = "flex h-9 items-center justify-center rounded-full border border-border px-3.5 text-sm font-semibold transition disabled:opacity-50";
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Editor del flujo" className="fixed inset-0 z-[70] flex flex-col bg-background">
@@ -233,7 +233,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           disabled={!canEdit}
           className="min-w-0 flex-1 truncate rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-base font-bold text-ink outline-none transition hover:border-border focus:border-accent sm:max-w-sm sm:flex-none sm:basis-80"
         />
-        {dirty && <span className="hidden flex-none text-xs font-medium text-[#b97800] sm:inline">{isNew ? "Todavía no está guardado" : "Cambios sin guardar"}</span>}
+        {dirty && <span className="hidden flex-none text-sm font-medium text-ink-muted sm:inline">{isNew ? "Todavía no está guardado" : "Cambios sin guardar"}</span>}
         <div className="ml-auto flex flex-none items-center gap-2">
           {canEdit && (
             <button
@@ -271,7 +271,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
       </header>
 
       <div aria-live="polite" className="flex-none empty:hidden">
-        {message && <p className={`border-b px-4 py-2 text-sm ${message.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#d03b3b]/40 bg-[#d03b3b]/10 text-ink"}`}>{message.text}</p>}
+        {message && <p className={`border-b px-4 py-2 text-sm ${message.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#ff6b4a]/40 bg-[#ff6b4a]/10 text-ink"}`}>{message.text}</p>}
         {canEdit && hasHoles(flow) && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">
             <span>Hay textos que dicen «(escribe aquí …)».</span>
@@ -281,7 +281,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
           </div>
         )}
         {!message && !canEdit && <p className="border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">No tienes permiso para cambiar flujos: puedes verlo, pero no modificarlo. Pídeselo al dueño del negocio.</p>}
-        {!message && canEdit && !whatsappConnected && <p className="border-b border-[#fab219]/50 bg-[#fab219]/10 px-4 py-2 text-sm text-ink">Para encender un flujo primero conecta tu WhatsApp en la página del negocio.</p>}
+        {!message && canEdit && !whatsappConnected && <p className="border-b border-[#ff6b4a]/50 bg-[#ff6b4a]/10 px-4 py-2 text-sm text-ink">Para encender un flujo primero conecta tu WhatsApp en la página del negocio.</p>}
         {!message && canEdit && whatsappConnected && problems.length > 0 && !enabled && (
           <p className="border-b border-border bg-surface px-4 py-2 text-sm text-ink-muted">
             <span className="font-semibold text-ink">Para poder encenderlo falta: </span>
@@ -338,7 +338,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                 {panel === "step" && selectedStep && (
                   <>
                     {(issues[selectedStep.id] ?? []).length > 0 && (
-                      <ul className="space-y-1 rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 p-3 text-xs text-ink">
+                      <ul className="space-y-1 rounded-xl border border-[#ff6b4a]/50 bg-[#ff6b4a]/10 p-3 text-xs text-ink">
                         {(issues[selectedStep.id] ?? []).map((issue, i) => (
                           <li key={i}><IconText text={`⚠ ${issue}`} /></li>
                         ))}
@@ -349,7 +349,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                     )}
                     <StepForm key={selectedStep.id} step={selectedStep} flow={flow} data={data} onChange={onStepChange} />
                     {canEdit && (
-                      <button type="button" onClick={() => removeSelected(selectedStep)} className={`${inputClass} text-center font-semibold text-[#d03b3b] hover:bg-[#d03b3b]/10`}>
+                      <button type="button" onClick={() => removeSelected(selectedStep)} className={`${inputClass} text-center font-semibold text-[#ff6b4a] hover:bg-[#ff6b4a]/10`}>
                         Quitar este paso
                       </button>
                     )}

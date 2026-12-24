@@ -16,9 +16,9 @@ export function CancelScheduledButton({ businessId, broadcastId }: { businessId:
           await cancelScheduledBroadcast(businessId, broadcastId);
         });
       }}
-      className="text-xs font-semibold text-error hover:underline disabled:opacity-50"
+      className="pn-btn text-error"
     >
-      {pending ? "Cancelando..." : "Cancelar"}
+      {pending ? "Cancelando…" : "Cancelar envío"}
     </button>
   );
 }

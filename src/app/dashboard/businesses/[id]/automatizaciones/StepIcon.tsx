@@ -1,7 +1,7 @@
 import type { StepType } from "@/lib/automations/flow";
 import { GROUP_COLOR, STEP_META } from "./stepMeta";
 
-// One small drawing per step, white on the colour of its group.
+// One small drawing per step, black on the colour of its group.
 
 const PATHS: Record<StepType, React.ReactNode> = {
   message: <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 0 1 4 12.5" />,
@@ -23,7 +23,7 @@ const PATHS: Record<StepType, React.ReactNode> = {
 
 export function StepIcon({ type, size = 36 }: { type: StepType; size?: number }) {
   return (
-    <span aria-hidden="true" className="flex flex-none items-center justify-center rounded-xl text-white shadow-sm" style={{ width: size, height: size, background: GROUP_COLOR[STEP_META[type].group] }}>
+    <span aria-hidden="true" className="flex flex-none items-center justify-center rounded-xl text-[#0b0d0b]" style={{ width: size, height: size, background: GROUP_COLOR[STEP_META[type].group] }}>
       <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         {PATHS[type]}
       </svg>

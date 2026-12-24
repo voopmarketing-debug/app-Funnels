@@ -1,6 +1,11 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import "./plantillas.css";
+import Link from "next/link";
+import { Icon, IconText } from "@/components/Icon";
+import { EmptyState } from "@/app/dashboard/EmptyState";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
+import { PageHead } from "@/app/dashboard/PageHead";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { deleteMessageTemplate, refreshTemplateStatus, resubmitMessageTemplate } from "@/lib/actions";
 import { lintTemplate } from "@/lib/templateLint";
@@ -23,11 +28,7 @@ type Template = {
   createdAt: Date;
 };
 
-const STATUS_STYLE: Record<Template["status"], string> = {
-  PENDING: "bg-[#e4e7e0]/15 text-[#e4e7e0]",
-  APPROVED: "bg-accent/15 text-accent",
-  REJECTED: "bg-error/15 text-error",
-};
+const STATUS_TONE = { PENDING: "gris", APPROVED: "lima", REJECTED: "coral" } as const;
 
 const STATUS_HINT: Record<Template["status"], string> = {
   PENDING: "Meta la está revisando: suele tardar entre unos minutos y 1 o 2 días. Pulsa «Revisar estado» para ver si ya cambió.",
@@ -45,10 +46,14 @@ type StatusFilter = "ALL" | Template["status"];
 
 const CATEGORY_LABEL: Record<string, string> = { MARKETING: "Marketing", UTILITY: "Utilidad", AUTHENTICATION: "Autenticación" };
 const LANGUAGE_LABEL: Record<string, string> = { es: "Español", en: "Inglés", pt: "Portugués" };
+/** Meta only takes "recordatorio_cita" as a name; people read "Recordatorio cita". */
+const readable = (name: string) => {
+  const text = name.replace(/[_-]+/g, " ").trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 const languageLabel = (code: string) => LANGUAGE_LABEL[code.toLowerCase().split(/[_-]/)[0]] ?? code.toUpperCase();
 
-// Plantillas as a clean table (like Kommo's "Plantillas de chat"): filter by status, search, one row per template;
-// clicking a row opens its detail (how it looks in WhatsApp, buttons, Meta's reason when rejected).
+// Every template drawn the way the customer gets it. Pressing one opens its detail (buttons, Meta's reason when rejected).
 export function TemplateManager({
   businessId,
   templates,
@@ -87,48 +92,56 @@ export function TemplateManager({
     { key: "REJECTED", label: "Rechazadas" },
   ];
 
+  const create = (
+    <button
+      type="button"
+      onClick={() => {
+        setFormKey((k) => k + 1);
+        dialogRef.current?.showModal();
+      }}
+      disabled={!hasWabaId}
+      className="pn-btn pn-btn-lima"
+    >
+      Nueva plantilla
+    </button>
+  );
+  const open = (id: string) => {
+    setSelectedId(id);
+    detailRef.current?.showModal();
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="pn-pagina">
+      <PageHead title="Plantillas">
+        {templates.length > 6 && (
+          <label className="pn-busca">
+            <Icon name="search" size={16} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar" aria-label="Buscar plantilla" />
+          </label>
+        )}
+        {templates.length > 0 && create}
+      </PageHead>
+
       {!hasWabaId && (
-        <div className="rounded-md border-2 border-[#e4e7e0]/50 bg-surface p-4 text-sm text-ink">
-          Antes de crear plantillas hay que <strong>conectar tu WhatsApp</strong> (o completar su <strong>WABA ID</strong>): sin eso Meta no deja crearlas. Ve a la página del negocio y abre la tarjeta «WhatsApp Business».
-        </div>
+        <p className="pn-card pn-gris">
+          Primero conecta tu WhatsApp (o completa su WABA ID): sin eso Meta no deja crear plantillas.{" "}
+          <Link href={`/dashboard/businesses/${businessId}#whatsapp`} className="font-semibold underline">
+            Ir a la conexión
+          </Link>
+        </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Estado de la plantilla">
-          {pills.map((pl) => (
-            <button
-              key={pl.key}
-              type="button"
-              role="tab"
-              aria-selected={filter === pl.key}
-              onClick={() => setFilter(pl.key)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${filter === pl.key ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "text-ink-muted hover:bg-surface-2 hover:text-ink"}`}
-            >
-              {pl.label} <span className="ml-0.5 font-medium text-ink-faint">{counts[pl.key]}</span>
-            </button>
-          ))}
+      {templates.length > 0 && (
+        <div className="fl-seg pl-estados" role="tablist" aria-label="Estado de la plantilla">
+          {pills
+            .filter((pl) => pl.key === "ALL" || counts[pl.key] > 0)
+            .map((pl) => (
+              <button key={pl.key} type="button" role="tab" aria-selected={filter === pl.key} onClick={() => setFilter(pl.key)} className="fl-seg-item">
+                {pl.label} {counts[pl.key]}
+              </button>
+            ))}
         </div>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar plantilla…"
-          aria-label="Buscar plantilla"
-          className="h-9 w-full max-w-[16rem] rounded-full border border-border bg-background px-3.5 text-sm text-ink outline-none focus:border-border-strong sm:ml-2"
-        />
-        <button
-          type="button"
-          onClick={() => {
-            setFormKey((k) => k + 1);
-            dialogRef.current?.showModal();
-          }}
-          disabled={!hasWabaId}
-          className="ml-auto rounded-md bg-accent px-3.5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
-        >
-          + Nueva plantilla
-        </button>
-      </div>
+      )}
 
       <dialog
         ref={dialogRef}
@@ -141,58 +154,54 @@ export function TemplateManager({
       </dialog>
 
       {templates.length === 0 ? (
-        <div className="rounded-xl border border-border bg-surface p-8 text-center">
-          <p className="text-sm font-semibold text-ink">Todavía no tienes plantillas</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">Crea la primera con «+ Nueva plantilla».</p>
-        </div>
+        <EmptyState scene="mensaje" title="Crea tu primera plantilla" actions={hasWabaId && create}>
+          Son los mensajes que WhatsApp te deja enviar cuando ya pasaron 24 horas, o a muchos clientes a la vez.
+        </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border bg-surface">
-          <table className="w-full text-left text-sm lg:min-w-[46rem]">
-            <thead>
-              <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-normal text-ink-muted lg:text-xs lg:tracking-wide">
-                <th className="px-2.5 py-3 lg:px-4">Nombre</th>
-                <th className="px-1.5 py-3 lg:px-4">Estatus</th>
-                <th className="px-1.5 py-3 lg:px-4">Categoría</th>
-                <th className="hidden px-4 py-3 lg:table-cell">Idioma</th>
-                <th className="hidden px-4 py-3 lg:table-cell">Texto</th>
-                <th className="w-9 px-1 py-3 lg:w-12 lg:px-2"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((t) => (
-                <tr
-                  key={t.id}
-                  onClick={() => {
-                    setSelectedId(t.id);
-                    detailRef.current?.showModal();
-                  }}
-                  className="cursor-pointer border-b border-border/70 transition last:border-0 hover:bg-surface-2/60"
-                >
-                  <td className="max-w-[6.25rem] truncate px-2.5 py-3 text-[13px] lg:max-w-[16rem] lg:px-4 lg:text-sm">
-                    <span className="fl-mono font-semibold text-accent">{t.name}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-1.5 py-3 lg:px-4">
-                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] lg:px-2 lg:text-xs font-semibold ${STATUS_STYLE[t.status]}`}>{STATUS_LABEL[t.status]}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-1.5 py-3 text-[13px] text-ink-muted lg:px-4 lg:text-sm">{CATEGORY_LABEL[t.category] ?? t.category}</td>
-                  <td className="hidden whitespace-nowrap px-4 py-3 text-ink-muted lg:table-cell">{languageLabel(t.language)}</td>
-                  <td className="hidden max-w-[22rem] truncate px-4 py-3 text-ink-muted lg:table-cell">{t.bodyText.replace(/\s+/g, " ")}</td>
-                  <td className="px-1 py-3 text-right lg:px-2" onClick={(e) => e.stopPropagation()}>
-                    <RowActions businessId={businessId} template={t} canDelete={canDelete} />
-                  </td>
-                </tr>
-              ))}
-              {shown.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-ink-muted">
-                    Ninguna plantilla con este filtro.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+        <ul className="pl-galeria">
+          {shown.map((t) => (
+            <li key={t.id} className="pn-card">
+              <button type="button" className="pl-vista" onClick={() => open(t.id)} aria-label={`Ver la plantilla ${readable(t.name)}`}>
+                <span className="pl-globo">
+                  {t.headerImageUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob
+                    <img src={t.headerImageUrl} alt="" loading="lazy" />
+                  )}
+                  <span className="pl-texto">{bodyWithExamples(t.bodyText, t.variableTags)}</span>
+                  {t.buttons.slice(0, 2).map((b, i) => (
+                    <span key={i} className="pl-boton">
+                      {b.text}
+                    </span>
+                  ))}
+                </span>
+              </button>
+              <div className="pl-pie">
+                <div className="min-w-0">
+                  <h2 title={t.name}>{readable(t.name)}</h2>
+                  <p>
+                    {CATEGORY_LABEL[t.category] ?? t.category} · {languageLabel(t.language)}
+                  </p>
+                </div>
+                <span className="pn-chip" data-tono={STATUS_TONE[t.status]}>
+                  {STATUS_LABEL[t.status]}
+                </span>
+                <MoreMenu label={`Opciones de ${readable(t.name)}`} small>
+                  <button type="button" className="pn-op" onClick={() => open(t.id)}>
+                    Ver detalle
+                  </button>
+                  {t.status === "REJECTED" && (
+                    <button type="button" className="pn-op" onClick={() => open(t.id)}>
+                      Corregir y volver a enviar
+                    </button>
+                  )}
+                  <CardActions businessId={businessId} template={t} canDelete={canDelete} />
+                </MoreMenu>
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
+      {templates.length > 0 && shown.length === 0 && <p className="pn-card text-center text-ink-muted">Ninguna plantilla con este filtro.</p>}
 
       <dialog
         ref={detailRef}
@@ -224,28 +233,23 @@ function useRemove(businessId: string, template: Template, onDone?: () => void) 
   return { remove, isDeleting, deleteError };
 }
 
-function TrashIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-    </svg>
-  );
-}
-
-function RowActions({ businessId, template, canDelete }: { businessId: string; template: Template; canDelete: boolean }) {
+function CardActions({ businessId, template, canDelete }: { businessId: string; template: Template; canDelete: boolean }) {
   const { remove, isDeleting, deleteError } = useRemove(businessId, template);
-  if (!canDelete) return null;
+  const [checking, startCheck] = useTransition();
   return (
-    <button
-      type="button"
-      onClick={remove}
-      disabled={isDeleting}
-      aria-label={`Eliminar plantilla ${template.name}`}
-      title={deleteError ?? "Eliminar plantilla"}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition hover:bg-error/10 hover:text-error disabled:opacity-50 ${deleteError ? "text-error" : "text-ink-faint"}`}
-    >
-      <TrashIcon />
-    </button>
+    <>
+      {template.status === "PENDING" && (
+        <button type="button" className="pn-op" disabled={checking} onClick={() => startCheck(() => refreshTemplateStatus(businessId, template.id))}>
+          {checking ? "Consultando…" : "Revisar estado"}
+        </button>
+      )}
+      {canDelete && (
+        <button type="button" className="pn-op" data-tono="coral" onClick={remove} disabled={isDeleting}>
+          {isDeleting ? "Eliminando…" : "Eliminar"}
+        </button>
+      )}
+      {deleteError && <p className="px-3 py-2 text-sm text-error">{deleteError}</p>}
+    </>
   );
 }
 
@@ -256,8 +260,10 @@ function TemplateDetail({ businessId, template, canDelete, onClose }: { business
   return (
     <div className="space-y-4 p-6">
       <div className="flex flex-wrap items-center gap-2 pr-10">
-        <h2 className="fl-mono text-base font-bold text-ink">{template.name}</h2>
-        <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[template.status]}`}>{STATUS_LABEL[template.status]}</span>
+        <h2 className="text-xl font-semibold tracking-tight">{readable(template.name)}</h2>
+        <span className="pn-chip" data-tono={STATUS_TONE[template.status]}>
+          {STATUS_LABEL[template.status]}
+        </span>
         <span className="text-xs text-ink-faint">
           {CATEGORY_LABEL[template.category] ?? template.category} · {languageLabel(template.language)}
         </span>
@@ -287,13 +293,13 @@ function TemplateDetail({ businessId, template, canDelete, onClose }: { business
                 type="button"
                 disabled={isPending}
                 onClick={() => startTransition(() => refreshTemplateStatus(businessId, template.id))}
-                className="text-xs font-semibold text-accent hover:underline disabled:opacity-60"
+                className="pn-btn"
               >
-                {isPending ? "Consultando..." : "Revisar estado"}
+                {isPending ? "Consultando…" : "Revisar estado"}
               </button>
             )}
             {canDelete && (
-              <button type="button" onClick={remove} disabled={isDeleting} className="text-xs font-semibold text-error hover:underline disabled:opacity-50">
+              <button type="button" onClick={remove} disabled={isDeleting} className="pn-btn text-error">
                 Eliminar plantilla
               </button>
             )}
@@ -322,7 +328,7 @@ function ResubmitForm({ businessId, template, onDone }: { businessId: string; te
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
+      <button type="button" onClick={() => setOpen(true)} className="pn-btn pn-btn-lima">
         Editar y volver a enviar
       </button>
     );
@@ -377,10 +383,10 @@ function ResubmitForm({ businessId, template, onDone }: { businessId: string; te
         </p>
       )}
       <div className="flex gap-2">
-        <button type="submit" disabled={pending || blocking.length > 0 || text.trim().length < 10} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50">
+        <button type="submit" disabled={pending || blocking.length > 0 || text.trim().length < 10} className="pn-btn pn-btn-lima">
           {pending ? "Enviando…" : "Volver a enviar a Meta"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-ink-muted transition hover:text-ink">
+        <button type="button" onClick={() => setOpen(false)} className="pn-btn">
           Cancelar
         </button>
       </div>

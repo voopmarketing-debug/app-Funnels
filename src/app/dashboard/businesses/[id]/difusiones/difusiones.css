@@ -1,0 +1,208 @@
+/* Difusiones: the list, the report and the message, side by side. */
+.df-mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.df-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.7rem;
+}
+.df-lista ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+.df-lista li a {
+  display: block;
+  border-radius: 1.1rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--surface-2);
+}
+.df-lista li a:hover {
+  background: var(--surface-3);
+}
+@media (min-width: 768px) {
+  .df-lista li a[aria-current] {
+    background: #e4e7e0;
+    color: #0b0d0b;
+    --ink-muted: #4c534a;
+  }
+}
+.df-lista b {
+  display: block;
+  overflow: hidden;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-lista span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  margin-top: 0.15rem;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.df-lista em {
+  font-style: normal;
+}
+.df-informe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.df-informe header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.df-informe header > :first-child {
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+.df-informe h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.df-informe header p {
+  margin-top: 0.2rem;
+  color: var(--ink-muted);
+}
+.df-aviso {
+  border-radius: 1.1rem;
+  padding: 0.9rem 1.1rem;
+}
+.df-barras {
+  display: grid;
+  gap: 0.45rem;
+}
+.df-barras button {
+  display: flex;
+  height: 3.6rem;
+  max-width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-radius: 1.1rem;
+  padding: 0 1.1rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+  text-align: left;
+}
+.df-barras li:last-child button {
+  background: #b5ff2b;
+}
+.df-barras button[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.df-barras span {
+  font-weight: 600;
+}
+.df-barras b {
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.df-quien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.df-gente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.df-gente-t {
+  min-width: 0;
+  flex: 1;
+}
+.df-gente-t b,
+.df-gente-t small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.df-gente-t b {
+  font-weight: 600;
+}
+.df-gente-t small {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.df-mensaje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.df-mensaje h3 {
+  font-weight: 600;
+}
+.df-globo {
+  overflow: hidden;
+  border-radius: 1.2rem 1.2rem 1.2rem 0.35rem;
+  background: #fff;
+}
+.df-globo p {
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.df-adjunto {
+  border-top: 1px solid #e4e7e0;
+}
+.df-mensaje dl {
+  display: grid;
+  gap: 0.6rem;
+  font-size: 0.92rem;
+}
+.df-mensaje dt {
+  color: var(--ink-muted);
+}
+.df-mensaje dd {
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .df-mesa:not([data-abierta]) > :not(.df-lista),
+  .df-mesa[data-abierta] > .df-lista {
+    display: none;
+  }
+  /* The name opens the chat too: the button would leave no room for it. */
+  .df-gente .pn-btn {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
+  .df-mesa {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+  .df-mensaje {
+    grid-column: 2;
+  }
+}
+@media (min-width: 1200px) {
+  .df-mesa {
+    grid-template-columns: 18rem minmax(0, 1fr) 19rem;
+  }
+  .df-mensaje {
+    grid-column: auto;
+  }
+}

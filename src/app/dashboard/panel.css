@@ -158,12 +158,13 @@
     border-radius: 1.35rem;
     font-weight: 500;
   }
-  .fl-app .fl-seg-item:not([aria-checked="true"], [aria-current], [aria-selected="true"]):hover {
+  .fl-app .fl-seg-item:not([aria-checked="true"], [aria-pressed="true"], [aria-current], [aria-selected="true"]):hover {
     background: var(--surface-3);
     box-shadow: none;
   }
-  .fl-app .fl-seg-item:is([aria-checked="true"], [aria-current], [aria-selected="true"]) {
+  .fl-app .fl-seg-item:is([aria-checked="true"], [aria-pressed="true"], [aria-current], [aria-selected="true"]) {
     background: var(--accent);
+    color: var(--accent-ink);
     box-shadow: none;
     font-weight: 600;
     transform: none;
@@ -639,4 +640,83 @@
   font-size: 0.85rem;
   font-weight: 600;
   text-overflow: ellipsis;
+}
+
+/* ── On/off (Switch.tsx) ── */
+.pn-switch {
+  position: relative;
+  width: 3rem;
+  height: 1.8rem;
+  flex: none;
+  border-radius: 99px;
+  background: var(--surface-3);
+  transition: background 0.2s;
+}
+.pn-switch i {
+  position: absolute;
+  top: 0.24rem;
+  left: 0.24rem;
+  width: 1.32rem;
+  height: 1.32rem;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.pn-switch[aria-checked="true"] {
+  background: #b5ff2b;
+}
+.pn-switch[aria-checked="true"] i {
+  background: #0b0d0b;
+  transform: translateX(1.2rem);
+}
+.pn-lima .pn-switch,
+.pn-gris .pn-switch {
+  background: #0b0d0b;
+}
+.pn-lima .pn-switch[aria-checked="true"] i,
+.pn-gris .pn-switch[aria-checked="true"] i {
+  background: #b5ff2b;
+}
+.pn-switch:disabled {
+  opacity: 0.55;
+}
+
+/* ── A small window with one question ── */
+.pn-dialogo {
+  width: calc(100% - 2rem);
+  max-width: 26rem;
+  margin: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 1.6rem;
+  padding: 1.4rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.pn-dialogo::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.pn-dialogo form {
+  display: grid;
+  gap: 0.8rem;
+}
+.pn-dialogo h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.pn-dialogo label {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+.pn-dialogo input {
+  width: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  outline: none;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.pn-dialogo input:focus {
+  border-color: var(--accent);
 }

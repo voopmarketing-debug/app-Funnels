@@ -6,7 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { checkTriggers } from "@/lib/automations/flow";
 import { triggerSummary } from "@/lib/automations/flowEdit";
 import { canEditFlows } from "@/lib/flowAccess";
-import { AutomationList, type AutomationRow } from "./AutomationList";
+import "./automatizaciones.css";
+import { PageHead } from "@/app/dashboard/PageHead";
+import { AutomationList, NewFlowButton, type AutomationRow } from "./AutomationList";
 import { RecipeGallery } from "./RecipeGallery";
 import { CommentRulesList, type CommentRuleRow } from "./CommentRulesList";
 import { cleanPostTargets } from "@/lib/commentPosts";
@@ -17,14 +19,14 @@ import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 export const metadata = { title: "Automatizaciones" };
 
-export default async function AutomationsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ receta?: string; etapa?: string }> }) {
+export default async function AutomationsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ receta?: string; etapa?: string; ver?: string }> }) {
   const { id } = await params;
-  const { receta, etapa } = await searchParams;
+  const { receta, etapa, ver } = await searchParams;
   const session = await auth();
   if (!session?.user?.id) return null;
   const membership = await prisma.membership.findUnique({
     where: { userId_businessId: { userId: session.user.id, businessId: id } },
-    include: { business: { select: { name: true, wabaAccessToken: true, wabaPhoneNumberId: true } } },
+    include: { business: { select: { wabaAccessToken: true, wabaPhoneNumberId: true } } },
   });
   if (!membership) notFound();
 
@@ -72,30 +74,40 @@ export default async function AutomationsPage({ params, searchParams }: { params
     };
   });
   const canEditHere = canEditFlows(membership.role, membership.canManageFlows);
+  const whatsappConnected = !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId;
+  const here = `/dashboard/businesses/${id}/automatizaciones`;
+  const comments = ver === "comentarios";
 
   return (
-    <div className="min-w-0 space-y-6">
-      <header className="space-y-3">
-        <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← {membership.business.name}
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold">Automatizaciones</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">Conversaciones de WhatsApp que se arman solas (mensajes, botones, preguntas, etiquetas y cambios de etapa) y respuestas automáticas a comentarios de Facebook e Instagram.</p>
-        </div>
-      </header>
-      <FlowStarters businessId={id} canEdit={canEditFlows(membership.role, membership.canManageFlows)} />
-      <TemplateGallery businessId={id} canEdit={canEditFlows(membership.role, membership.canManageFlows)} canRecipes={canEditFlows(membership.role, membership.canManageFlows) && !!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
-      <RecipeGallery
-        businessId={id}
-        stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
-        templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
-        templatesHref={`/dashboard/businesses/${id}/templates`}
-        initialKey={receta}
-        initialStageId={etapa}
-      />
-      <AutomationList hasCommentRules={commentRules.length > 0} businessId={id} rows={rows} canEdit={canEditFlows(membership.role, membership.canManageFlows)} whatsappConnected={!!membership.business.wabaAccessToken && !!membership.business.wabaPhoneNumberId} />
-      <CommentRulesList businessId={id} rows={commentRows} canEdit={canEditHere} />
+    <div className="pn-pagina">
+      <PageHead title="Automatizaciones">
+        <nav className="fl-seg" aria-label="Qué ver">
+          <Link href={here} className="fl-seg-item" aria-current={comments ? undefined : "page"}>
+            Mis flujos
+          </Link>
+          <Link href={`${here}?ver=comentarios`} className="fl-seg-item" aria-current={comments ? "page" : undefined}>
+            Comentarios
+          </Link>
+        </nav>
+        {canEditHere && !comments && <NewFlowButton businessId={id} />}
+      </PageHead>
+      {comments ? (
+        <CommentRulesList businessId={id} rows={commentRows} canEdit={canEditHere} />
+      ) : (
+        <>
+          <FlowStarters businessId={id} canEdit={canEditHere} />
+          <AutomationList businessId={id} rows={rows} canEdit={canEditHere} whatsappConnected={whatsappConnected} />
+          <TemplateGallery businessId={id} canEdit={canEditHere} canRecipes={canEditHere && whatsappConnected} />
+          <RecipeGallery
+            businessId={id}
+            stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
+            templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
+            templatesHref={`/dashboard/businesses/${id}/templates`}
+            initialKey={receta}
+            initialStageId={etapa}
+          />
+        </>
+      )}
     </div>
   );
 }

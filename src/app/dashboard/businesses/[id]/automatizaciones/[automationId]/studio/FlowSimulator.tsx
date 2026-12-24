@@ -78,13 +78,13 @@ function RealTest({ businessId, automationId, dirty, canSend, isNew }: { busines
         Tu número de WhatsApp
         <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" maxLength={20} className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none focus:border-accent" />
       </label>
-      {dirty && <p className="text-xs text-[#b97800]">Tienes cambios sin guardar: se prueba la última versión guardada. Guarda primero para probar lo nuevo.</p>}
+      {dirty && <p className="text-xs text-[#ff6b4a]">Tienes cambios sin guardar: se prueba la última versión guardada. Guarda primero para probar lo nuevo.</p>}
       <button type="button" onClick={send} disabled={busy || !canSend || phone.trim().length < 7} className="w-full rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent hover:text-accent-ink disabled:opacity-50">
         {busy ? "Enviando…" : "Enviarme la prueba"}
       </button>
       {!canSend && <p className="text-xs text-ink-muted">{isNew ? "Guarda el flujo primero para poder probarlo de verdad." : "Conecta tu WhatsApp para poder probar de verdad."}</p>}
       {result && (
-        <p role="status" className={`rounded-lg border px-3 py-2 text-xs ${result.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#d03b3b]/40 bg-[#d03b3b]/10 text-ink"}`}>
+        <p role="status" className={`rounded-lg border px-3 py-2 text-xs ${result.tone === "ok" ? "border-accent/40 bg-accent/10 text-ink" : "border-[#ff6b4a]/40 bg-[#ff6b4a]/10 text-ink"}`}>
           {result.text}
         </p>
       )}
@@ -229,7 +229,7 @@ export function FlowSimulator({ flow, triggers, data, onClose, businessId, autom
       </div>
 
       {!valid.ok ? (
-        <p className="m-4 rounded-xl border border-[#fab219]/50 bg-[#fab219]/10 p-3 text-sm text-ink"><IconText text={`Completa los pasos marcados con ⚠ para poder probarlo. ${valid.errors[0]}`} /></p>
+        <p className="m-4 rounded-xl border border-[#ff6b4a]/50 bg-[#ff6b4a]/10 p-3 text-sm text-ink"><IconText text={`Completa los pasos marcados con ⚠ para poder probarlo. ${valid.errors[0]}`} /></p>
       ) : !started ? (
         <div className="space-y-3 overflow-y-auto p-4">
           <p className="text-xs text-ink-muted">Se hace con un contacto inventado. No se envía nada por WhatsApp.</p>

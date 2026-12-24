@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { Icon } from "@/components/Icon";
 import { draftFlowFromDescription } from "@/lib/automations/automationActions";
 
 // Two ways to start a flow without a blank canvas: describe it in your own
@@ -88,97 +89,67 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
     });
   }
 
+  const short = text.trim().length < 15;
+
   return (
-    <div className="space-y-6">
-      <section className="fl-card-hero space-y-5 p-6" aria-labelledby="describe-title">
-        <div className="flex items-start gap-3">
-          <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-accent/15 text-accent">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
-              <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" />
-              <path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2z" />
-            </svg>
-          </span>
-          <div className="min-w-0">
-            <h2 id="describe-title" className="text-lg font-semibold text-ink">
-              Cuéntanos qué quieres y lo armamos
-            </h2>
-            <p className="mt-0.5 text-sm text-ink-muted">Escríbelo como se lo explicarías a una persona. La IA arma el flujo y lo abres para revisarlo: no se guarda ni se enciende hasta que tú lo decidas.</p>
-          </div>
-        </div>
-        <form onSubmit={describe} className="space-y-4">
-          <div className="relative">
-            <label htmlFor="flow-description" className="sr-only">
-              Describe tu flujo
-            </label>
-            <textarea
-              id="flow-description"
-              ref={boxRef}
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={6}
-              maxLength={1200}
-              disabled={!canEdit || busy === "ai"}
-              placeholder="Ej. Cuando alguien pregunte por precios, mándale los servicios y ofrécele agendar una cita. Si dice que sí, mándale mi enlace de agenda y avísale a mi equipo."
-              className="min-h-[10rem] w-full resize-y rounded-2xl border border-border bg-background px-4 py-3.5 text-[15px] leading-relaxed text-ink outline-none transition placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60"
-            />
-            <span className="pointer-events-none absolute bottom-3 right-4 text-[11px] tabular-nums text-ink-faint">{text.length}/1200</span>
-          </div>
-
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setIdeasOpen((v) => !v)}
-              aria-expanded={ideasOpen}
-              disabled={!canEdit}
-              className="inline-flex items-center gap-2 rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-accent disabled:opacity-50"
-            >
-              Ver ideas para empezar
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">{IDEA_COUNT}</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={`h-4 w-4 text-ink-muted transition ${ideasOpen ? "rotate-180" : ""}`} aria-hidden="true">
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </button>
-            {ideasOpen && (
-              <div className="max-h-80 space-y-4 overflow-y-auto rounded-2xl border border-border bg-background/60 p-3 sm:p-4">
-                {IDEAS.map((g) => (
-                  <div key={g.group} className="space-y-1.5">
-                    <p className="px-1 text-[11px] font-bold uppercase tracking-wide text-ink-faint">{g.group}</p>
-                    <ul className="space-y-1">
-                      {g.items.map((idea) => (
-                        <li key={idea}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setText(idea);
-                              setIdeasOpen(false);
-                              setTimeout(() => boxRef.current?.focus(), 0);
-                            }}
-                            className="w-full rounded-xl border border-transparent px-3 py-2 text-left text-sm leading-snug text-ink-muted transition hover:border-accent/50 hover:bg-surface-2 hover:text-ink"
-                          >
-                            {idea}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+    <section className="pn-card pn-gris au-pide">
+      <form onSubmit={describe}>
+        <span className="au-pide-i" aria-hidden="true">
+          <Icon name="sparkles" size={22} />
+        </span>
+        <label htmlFor="flow-description" className="sr-only">
+          Cuéntanos qué quieres y armamos el flujo
+        </label>
+        <textarea
+          id="flow-description"
+          ref={boxRef}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={text.length > 90 ? 4 : 2}
+          maxLength={1200}
+          disabled={!canEdit || busy === "ai"}
+          placeholder="Cuéntanos qué quieres. Ej: si preguntan por precios, mándales la lista y ofréceles una cita"
+        />
+        <button type="submit" disabled={!canEdit || busy === "ai" || short} className="pn-btn pn-btn-lima">
+          {busy === "ai" ? "Armando…" : "Armar mi flujo"}
+        </button>
+      </form>
+      <div className="au-pide-pie">
+        <button type="button" onClick={() => setIdeasOpen((v) => !v)} aria-expanded={ideasOpen} disabled={!canEdit} className="pn-btn" data-chico="">
+          {ideasOpen ? "Cerrar ideas" : `Ver ${IDEA_COUNT} ideas`}
+        </button>
+        <span>{busy === "ai" ? "Tarda unos 15 segundos." : "Lo revisas antes de guardarlo o encenderlo."}</span>
+      </div>
+      {error && (
+        <p role="alert" className="au-error">
+          {error}
+        </p>
+      )}
+      {ideasOpen && (
+        <div className="au-ideas">
+          {IDEAS.map((g) => (
+            <div key={g.group}>
+              <h3>{g.group}</h3>
+              <ul>
+                {g.items.map((idea) => (
+                  <li key={idea}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setText(idea);
+                        setIdeasOpen(false);
+                        setTimeout(() => boxRef.current?.focus(), 0);
+                      }}
+                    >
+                      {idea}
+                    </button>
+                  </li>
                 ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 border-t border-border/70 pt-4">
-            <button type="submit" disabled={!canEdit || busy === "ai" || text.trim().length < 15} className="rounded-xl bg-accent px-6 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50">
-              {busy === "ai" ? "Armando tu flujo…" : "Armar mi flujo"}
-            </button>
-            <span className="text-xs text-ink-muted">{busy === "ai" ? "Tarda unos 15 segundos." : text.trim().length < 15 ? "Escribe al menos una frase para empezar." : "Lo revisas antes de guardarlo."}</span>
-          </div>
-        </form>
-        {error && (
-          <p role="alert" className="rounded-xl border border-[#ff6b4a]/40 bg-[#ff6b4a]/10 px-4 py-3 text-sm text-ink">
-            {error}
-          </p>
-        )}
-      </section>
-    </div>
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

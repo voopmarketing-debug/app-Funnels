@@ -27,12 +27,12 @@ export const STEP_META: Record<StepType, { label: string; hint: string; group: S
 export const MENU_ORDER: StepType[] = ["message", "reaction", "comment", "internal", "list", "ai_condition", "pause", "actions", "condition", "validation", "goto", "start_flow", "http", "round_robin", "stop"];
 
 export const GROUP_COLOR: Record<StepGroup, string> = {
-  mensajes: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
-  logica: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
-  datos: "linear-gradient(135deg, #16a34a, #0f6e35)",
-  tiempo: "linear-gradient(135deg, #f59e0b, #d9620b)",
-  control: "linear-gradient(135deg, #6b7280, #374151)",
-  integracion: "linear-gradient(135deg, #06b6d4, #0e7490)",
+  mensajes: "#b5ff2b",
+  logica: "#ffffff",
+  datos: "#e4e7e0",
+  tiempo: "#ff9a83",
+  control: "#aab0a6",
+  integracion: "#d6ff8c",
 };
 
 export const ACTION_LABELS = {

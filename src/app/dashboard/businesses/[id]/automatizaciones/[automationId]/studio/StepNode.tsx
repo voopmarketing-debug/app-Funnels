@@ -90,7 +90,7 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
               e.stopPropagation();
               window.dispatchEvent(new CustomEvent<string>(REMOVE_STEP_EVENT, { detail: step.id }));
             }}
-            className="nodrag nopan flex h-7 w-7 flex-none items-center justify-center rounded-lg text-ink-faint transition hover:bg-[#d03b3b]/10 hover:text-[#d03b3b]"
+            className="nodrag nopan flex h-7 w-7 flex-none items-center justify-center rounded-lg text-ink-faint transition hover:bg-[#ff6b4a]/10 hover:text-[#ff6b4a]"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
               <path d="M3 6h18" />
@@ -101,13 +101,13 @@ export function StepNode({ data, selected }: NodeProps<StepFlowNode>) {
           </button>
         )}
         {issues.length > 0 && (
-          <span title={issues.join("\n")} className="flex-none rounded-full bg-[#fab219]/20 px-1.5 text-xs font-bold text-[#b97800]" aria-label="Este paso necesita que lo completes">
+          <span title={issues.join("\n")} className="flex-none rounded-full bg-[#ff6b4a]/20 px-1.5 text-xs font-bold text-[#ff6b4a]" aria-label="Este paso necesita que lo completes">
             <IconText text="⚠" />
           </span>
         )}
       </div>
       <p className="px-3 pb-2 pt-2 text-xs leading-relaxed text-ink-muted [overflow-wrap:anywhere]">{stepSummary(step, stageName)}</p>
-      {loose && <p className="mx-3 mb-2 rounded-md bg-[#fab219]/15 px-2 py-1 text-[11px] font-medium text-[#b97800]">Suelto: nada lleva aquí, no se ejecuta.</p>}
+      {loose && <p className="mx-3 mb-2 rounded-md bg-[#ff6b4a]/15 px-2 py-1 text-[11px] font-medium text-[#ff6b4a]">Suelto: nada lleva aquí, no se ejecuta.</p>}
 
       {step.type === "goto" && (
         <div className="relative flex h-7 items-center justify-end px-3 text-xs text-ink-muted">

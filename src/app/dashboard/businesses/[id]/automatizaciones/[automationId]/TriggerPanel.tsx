@@ -64,7 +64,7 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
     <li className="space-y-2.5 rounded-xl border border-border bg-background p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-ink">{TRIGGER_LABELS[trigger.type]}</p>
-        <button type="button" onClick={onRemove} className="flex-none rounded-lg px-2 py-1 text-xs font-semibold text-[#d03b3b] transition hover:bg-[#d03b3b]/10" aria-label={`Quitar el disparador ${index + 1}`}>
+        <button type="button" onClick={onRemove} className="flex-none rounded-lg px-2 py-1 text-xs font-semibold text-[#ff6b4a] transition hover:bg-[#ff6b4a]/10" aria-label={`Quitar el disparador ${index + 1}`}>
           Quitar
         </button>
       </div>
@@ -164,7 +164,7 @@ export function TriggerPanel({ triggers, data, onChange, compact = false }: { tr
         <p className="mt-0.5 text-xs text-ink-muted">Con que pase uno, el flujo empieza.</p>
       </div>
       {triggerNote(triggers) && <p className="rounded-lg border border-border bg-background px-3 py-2 text-xs leading-relaxed text-ink-muted"><IconText text={`ℹ ${triggerNote(triggers)}`} /></p>}
-      {triggers.length === 0 && <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-xs text-ink">Sin disparador, el flujo nunca empieza. Agrega uno.</p>}
+      {triggers.length === 0 && <p className="rounded-lg border border-[#ff6b4a]/50 bg-[#ff6b4a]/10 px-3 py-2 text-xs text-ink">Sin disparador, el flujo nunca empieza. Agrega uno.</p>}
       <ul className={compact ? "grid grid-cols-1 gap-3" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}>
         {triggers.map((t, i) => (
           <TriggerCard key={i} index={i} trigger={t} data={data} onChange={(next) => onChange(triggers.map((x, j) => (j === i ? next : x)))} onRemove={() => onChange(triggers.filter((_, j) => j !== i))} />

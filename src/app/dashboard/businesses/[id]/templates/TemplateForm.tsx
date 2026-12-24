@@ -77,20 +77,20 @@ export function TemplateMessagePreview({ headerImageUrl, bodyText, buttons, stic
   const cta = buttons.filter((b) => b.type !== "QUICK_REPLY");
   return (
     <div className={sticky ? "space-y-2 lg:sticky lg:top-16" : "space-y-2"}>
-      <div className="rounded-xl p-4" style={{ background: "#0b141a" }}>
-        <div className="ml-auto max-w-[260px] overflow-hidden rounded-lg rounded-tr-sm shadow-sm" style={{ background: "#005c4b" }}>
+      <div className="pn-gris rounded-2xl p-4">
+        <div className="max-w-[280px] overflow-hidden rounded-2xl rounded-bl-md bg-white text-[#0b0d0b]">
           {headerImageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={headerImageUrl} alt="" className="h-28 w-full object-cover" />
           )}
-          <div className="px-2.5 pt-2 pb-1.5">
-            <p className="whitespace-pre-wrap break-words text-[13px] leading-snug text-white">{bodyText.trim() || "Escribe el mensaje para verlo aquí…"}</p>
-            <p className="mt-1 text-right text-[12px] text-white/60">10:42 a. m. ✓✓</p>
+          <div className="px-3.5 pt-3 pb-2">
+            <p className="whitespace-pre-wrap break-words text-[15px] leading-snug">{bodyText.trim() || "Escribe el mensaje para verlo aquí…"}</p>
+            <p className="mt-1 text-right text-[12px] text-[#4c534a]">10:42 a. m.</p>
           </div>
           {cta.length > 0 && (
-            <div className="border-t border-white/15">
+            <div className="border-t border-[#e4e7e0]">
               {cta.map((b, i) => (
-                <div key={i} className={`px-2 py-2 text-center text-[13px] font-medium ${i > 0 ? "border-t border-white/15" : ""}`} style={{ color: "#53bdeb" }}>
+                <div key={i} className={`px-2 py-2 text-center text-[14px] font-semibold ${i > 0 ? "border-t border-[#e4e7e0]" : ""}`}>
                   <IconText text={b.type === "PHONE_NUMBER" ? "📞" : "🔗"} /> {b.text}
                 </div>
               ))}
@@ -98,9 +98,9 @@ export function TemplateMessagePreview({ headerImageUrl, bodyText, buttons, stic
           )}
         </div>
         {quick.length > 0 && (
-          <div className="ml-auto mt-1.5 flex max-w-[260px] flex-col gap-1">
+          <div className="mt-1.5 flex max-w-[280px] flex-col gap-1">
             {quick.map((b, i) => (
-              <div key={i} className="rounded-lg px-2 py-2 text-center text-[13px] font-medium shadow-sm" style={{ background: "#202c33", color: "#53bdeb" }}>
+              <div key={i} className="rounded-2xl bg-white px-2 py-2 text-center text-[14px] font-semibold text-[#0b0d0b]">
                 ↩ {b.text}
               </div>
             ))}

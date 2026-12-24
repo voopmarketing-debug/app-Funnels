@@ -1,5 +1,5 @@
 import "./crm.css";
-import { Icon, IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -20,8 +20,11 @@ import { getContactUsage } from "@/lib/crmLimits";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { ImportContactsDialog } from "./ImportContactsDialog";
 import { ContactFormDialog } from "../ContactFormDialog";
-import { BroadcastHistory, type BroadcastRow } from "./BroadcastHistory";
+import { BroadcastDesk, type BroadcastRow } from "./BroadcastHistory";
 import { AgentSwitcher } from "../AgentSwitcher";
+import "../difusiones/difusiones.css";
+import { PageHead } from "@/app/dashboard/PageHead";
+import { EmptyState } from "@/app/dashboard/EmptyState";
 import { CrmLivePoller } from "./CrmLivePoller";
 import { FitHeight } from "./FitHeight";
 import { PipelineAiToggle } from "./PipelineAiToggle";
@@ -35,10 +38,13 @@ export async function CrmView({
   id,
   section,
   query,
+  broadcastId,
 }: {
   id: string;
   section: CrmSection;
   query: { tab?: string; conv?: string; pipeline?: string; archivados?: string };
+  /** Difusiones: the one whose report is open. */
+  broadcastId?: string;
 }) {
   const { tab: tabParam, conv, pipeline: pipelineParam } = query;
   const tab = section === "conversaciones" ? "chat" : section === "difusiones" ? "broadcasts" : tabParam === "list" ? "list" : "board";
@@ -305,26 +311,7 @@ export async function CrmView({
   // list with the chat's own ‹ button. Desktop keeps everything visible.
   const hideChromeOnMobile = tab === "chat" && !!selectedConversation ? "hidden md:block" : "";
 
-  const TITLES: Record<CrmSection, { title: string; blurb: React.ReactNode }> = {
-    conversaciones: {
-      title: "Conversaciones",
-      blurb: "Todos los chats de WhatsApp de tus clientes. Tu agente de IA responde solo; tú puedes tomar cualquier chat cuando quieras.",
-    },
-    difusiones: {
-      title: "Difusiones",
-      blurb: "Envía un mensaje a muchos clientes a la vez con una plantilla aprobada de WhatsApp y mira cuántos lo recibieron y lo leyeron.",
-    },
-    crm: {
-      title: "CRM",
-      blurb: (
-        <>
-          <span aria-hidden="true"><IconText text="🤖 " /></span>Tu agente de IA mueve a cada cliente de etapa solo, según cómo va la conversación: cuando muestra interés,
-          agenda o confirma su compra. Tú puedes moverlo a mano cuando quieras; el agente nunca lo regresa.
-        </>
-      ),
-    },
-  };
-  const { title, blurb } = TITLES[section];
+  const title = section === "difusiones" ? "Difusiones" : "Conversaciones";
 
   // CRM (Tablero / Lista): the whole screen, like Kommo. One toolbar and the board below it: no title, no
   // explanation, no back link. Funnel, its AI switch and the views on the left; search and the actions on the right.
@@ -416,126 +403,62 @@ export async function CrmView({
     );
   }
 
-  return (
-    <div className={section === "conversaciones" ? "space-y-4 md:space-y-3" : "space-y-4 md:space-y-6"}>
-      <CrmLivePoller businessId={id} />
-      {/* Conversaciones on a computer: one slim row (title + pickers) so the chat gets the whole height, like an inbox. */}
-      <div className={`${hideChromeOnMobile} ${section === "conversaciones" ? "md:hidden" : ""}`}>
-        <Link href={`/dashboard/businesses/${id}`} className={`hidden text-sm text-ink-muted underline hover:text-ink ${section === "conversaciones" ? "" : "sm:inline"}`}>
-          ← {business.name}
-        </Link>
-        {/* On a phone the title and the business picker share one row, and the long explanation
-            goes away so the list of chats starts right below. */}
-        <div className={`flex items-center justify-between gap-3 sm:mt-1 sm:flex-wrap sm:items-baseline sm:gap-4 ${section === "conversaciones" ? "md:mt-0 md:flex-nowrap md:items-center" : ""}`}>
-          <h1 className={section === "conversaciones" ? "text-xl font-bold md:text-lg" : "text-xl font-bold"}>{title}</h1>
-          <div className="flex min-w-0 items-center gap-2">
-            {section === "conversaciones" && allPipelines.length > 1 && (
-              <div className="hidden md:block">
-                <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
-              </div>
-            )}
+  if (section === "difusiones") {
+    const dialog = { businessName: business.name, pipelines: pipelineOptions, defaultPipelineId: selectedPipeline.id, templates: approvedTemplates, stageCounts: stageCountMap, totalConversations };
+    const create = <BroadcastDialog businessId={id} {...dialog} triggerLabel="Nueva difusión" triggerClassName="pn-btn pn-btn-lima" />;
+    return (
+      <div className="pn-pagina">
+        <CrmLivePoller businessId={id} />
+        <div className={broadcastId ? "max-md:hidden" : undefined}>
+          <PageHead title={title}>
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
-          </div>
+            {create}
+          </PageHead>
         </div>
-        {section !== "conversaciones" && <p className="mt-1 text-sm text-ink-muted">{blurb}</p>}
-      </div>
-
-      <div className="space-y-3">
-        {section === "crm" && contactUsage.limit !== null && contactUsage.status !== "good" && (
-          <p className="rounded-lg border border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 px-3 py-2 text-sm text-ink">
-            {contactUsage.status === "critical"
-              ? `Llegaste al máximo de ${contactUsage.limit.toLocaleString("es-CO")} contactos de tu plan: los que te escriban por WhatsApp se siguen guardando, pero ya no puedes agregar ni importar más.`
-              : `Tienes ${contactUsage.used.toLocaleString("es-CO")} de ${contactUsage.limit.toLocaleString("es-CO")} contactos de tu plan.`}{" "}
-            <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
-              Ampliar mi plan
-            </a>
-          </p>
-        )}
-        <div className={`${hideChromeOnMobile ? "hidden md:flex" : "flex"} ${section === "conversaciones" ? "md:hidden" : ""} flex-wrap items-center justify-between gap-2`}>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            {section === "crm" && <CrmTabs activeTab={tab} />}
-            {section !== "difusiones" && allPipelines.length > 1 && (
-              <PipelineSwitcher
-                pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))}
-                selectedPipelineId={selectedPipeline.id}
-              />
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {section === "crm" && (
-              <>
-                <ContactFormDialog mode="create" businessId={id} stages={stages} />
-                <ImportContactsDialog businessId={id} stages={stages} />
-                {/* Embudos/etapas live behind a button now — a big card on top
-                    of the board pushed the actual pipeline below the fold. */}
-                <PipelineSettingsButton count={allPipelines.length}>
-                  <PipelineManager businessId={id} pipelines={allPipelines} />
-                </PipelineSettingsButton>
-              </>
-            )}
-            {section !== "conversaciones" && (
-              <BroadcastDialog
-                businessId={id}
-                businessName={business.name}
-                pipelines={pipelineOptions}
-                defaultPipelineId={selectedPipeline.id}
-                templates={approvedTemplates}
-                stageCounts={stageCountMap}
-                totalConversations={totalConversations}
-              />
-            )}
-          </div>
-        </div>
-
-        {(tab === "board" || tab === "list") && (
-          <CrmWorkspace
-            view={tab}
-            businessId={id}
-            stages={stages}
-            pipelines={pipelineOptions}
-            currentPipelineId={selectedPipeline.id}
-            conversations={conversationSummaries}
-            templates={approvedTemplates}
-            stageCounts={stageCountMap}
-            totalConversations={totalConversations}
-            archivedView={archivedView}
-          />
-        )}
-        {tab === "broadcasts" && (
-          <BroadcastHistory
-            businessId={id}
-            broadcasts={broadcastsView}
-            dialog={{
-              businessName: business.name,
-              pipelines: pipelineOptions,
-              defaultPipelineId: selectedPipeline.id,
-              templates: approvedTemplates,
-              stageCounts: stageCountMap,
-              totalConversations,
-            }}
-          />
-        )}
-        {tab === "chat" && (
-          <ConversationSplitView
-            businessId={id}
-            stages={stages}
-            pipelines={pipelineOptions}
-            listHeader={
-              <>
-                <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="conversaciones" />
-                <ChannelSwitch businessId={id} active="whatsapp" facebook={!!social?.fbPageId} instagram={!!social?.igUserId} />
-                {allPipelines.length > 1 && (
-                  <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
-                )}
-              </>
-            }
-            conversations={conversationSummaries}
-            selectedConversationId={conv ?? null}
-            selectedConversation={selectedConversation}
-            templates={approvedTemplates}
-          />
+        {broadcastsView.length === 0 && !broadcastId ? (
+          <EmptyState scene="envio" title="Escríbele a todos de una vez" actions={create}>
+            Elige una plantilla aprobada y a quién va. Después verás quién la recibió, la leyó y respondió.
+          </EmptyState>
+        ) : (
+          <BroadcastDesk businessId={id} broadcasts={broadcastsView} dialog={dialog} selectedId={broadcastId} />
         )}
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 md:space-y-3">
+      <CrmLivePoller businessId={id} />
+      {/* On a computer the pickers live in the list's own header; on a phone the title and the agent share one row. */}
+      <div className={`${hideChromeOnMobile} md:hidden`}>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold">{title}</h1>
+          <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
+        </div>
+        {allPipelines.length > 1 && (
+          <div className="mt-3">
+            <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
+          </div>
+        )}
+      </div>
+      <ConversationSplitView
+        businessId={id}
+        stages={stages}
+        pipelines={pipelineOptions}
+        listHeader={
+          <>
+            <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="conversaciones" />
+            <ChannelSwitch businessId={id} active="whatsapp" facebook={!!social?.fbPageId} instagram={!!social?.igUserId} />
+            {allPipelines.length > 1 && (
+              <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
+            )}
+          </>
+        }
+        conversations={conversationSummaries}
+        selectedConversationId={conv ?? null}
+        selectedConversation={selectedConversation}
+        templates={approvedTemplates}
+      />
     </div>
   );
 }

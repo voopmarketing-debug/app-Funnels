@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { EmptyState } from "@/app/dashboard/EmptyState";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
+import { Switch } from "@/app/dashboard/Switch";
 import { askConfirm } from "@/components/ConfirmHost";
 import { duplicateCommentAutoReply, setCommentAutoReplyEnabled } from "@/lib/socialActions";
 
@@ -19,7 +22,6 @@ export type CommentRuleRow = {
 };
 
 const NETWORK_LABEL: Record<string, string> = { facebook: "Facebook", instagram: "Instagram" };
-const smallButton = "rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-40";
 
 // The comment answers (Facebook / Instagram) are made in Redes → Comentarios, but they are flows too:
 // listed here so everything that answers customers by itself is in one place.
@@ -39,91 +41,61 @@ export function CommentRulesList({ businessId, rows, canEdit }: { businessId: st
     });
   };
 
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold text-ink">Respuestas a comentarios</h2>
-          <p className="text-sm text-ink-muted">Facebook e Instagram: responden el comentario y escriben por privado. Aquí ves cuáles tienes y cuántas veces han respondido.</p>
-        </div>
-        {canEdit && (
-          <Link href={base} className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover">
-            + Crear respuesta a comentarios
-          </Link>
-        )}
-      </div>
+  const create = (
+    <Link href={base} className="pn-btn pn-btn-lima">
+      Crear respuesta
+    </Link>
+  );
 
-      {rows.length === 0 ? (
-        <div className="fl-card p-5 text-sm text-ink-muted">Todavía no tienes respuestas a comentarios. Crea la primera con el botón de arriba.</div>
-      ) : (
-        <div className="relative overflow-x-auto rounded-2xl border border-border">
-          <table className="w-full min-w-[56rem] text-sm">
-            <thead className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-muted">
-              <tr>
-                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Nombre</th>
-                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Palabras que la activan</th>
-                <th className="whitespace-nowrap px-4 py-3 text-left font-semibold">Publicaciones</th>
-                <th className="whitespace-nowrap px-4 py-3 text-right font-semibold">Respondió</th>
-                <th className="whitespace-nowrap px-4 py-3 text-center font-semibold">Estado</th>
-                {canEdit && <th className="px-4 py-3" />}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-surface-2/60">
-                  <td className="max-w-[16rem] px-4 py-3">
-                    <Link href={`${base}?editar=${r.id}`} className="block truncate font-semibold text-accent hover:underline">
-                      {r.name}
-                    </Link>
-                    <span className="text-xs text-ink-faint">{r.networks.map((n) => NETWORK_LABEL[n] ?? n).join(" · ")}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <ul className="flex flex-wrap gap-1.5">
-                      {r.keywords.slice(0, 4).map((k) => (
-                        <li key={k} className="whitespace-nowrap rounded-full border border-border bg-surface-2 px-2.5 py-0.5 text-xs text-ink">
-                          {k}
-                        </li>
-                      ))}
-                      {r.keywords.length > 4 && <li className="text-xs text-ink-faint">+{r.keywords.length - 4}</li>}
-                    </ul>
-                  </td>
-                  <td className="max-w-[16rem] truncate px-4 py-3 text-ink-muted">{r.posts}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">
-                    {r.replyCount.toLocaleString("es-CO")}
-                    <span className="block text-[11px] text-ink-faint">{r.lastTriggeredLabel ? `último ${r.lastTriggeredLabel}` : "sin respuestas aún"}</span>
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={r.enabled}
-                      aria-label={`${r.enabled ? "Apagar" : "Encender"} la respuesta ${r.name}`}
-                      disabled={!canEdit || busy === r.id}
-                      onClick={() => run(r.id, () => setCommentAutoReplyEnabled(businessId, r.id, !r.enabled))}
-                      className={`relative h-6 w-11 rounded-full border align-middle transition disabled:opacity-60 ${r.enabled ? "border-accent bg-accent" : "border-border-strong bg-surface-2"}`}
-                    >
-                      <span className={`absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow transition-all ${r.enabled ? "left-[22px]" : "left-0.5"}`} />
-                    </button>
-                    <span className="ml-2 text-xs text-ink-muted">{r.enabled ? "Encendida" : "Apagada"}</span>
-                  </td>
-                  {canEdit && (
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1.5">
-                        <Link href={`${base}?editar=${r.id}`} className={smallButton}>
-                          Editar
-                        </Link>
-                        <button type="button" disabled={busy === r.id} onClick={() => run(r.id, () => duplicateCommentAutoReply(businessId, r.id))} className={smallButton}>
-                          Duplicar
-                        </button>
-                      </div>
-                    </td>
-                  )}
-                </tr>
+  if (rows.length === 0)
+    return (
+      <EmptyState scene="redes" title="Responde los comentarios solo" actions={canEdit && create}>
+        Cuando comenten la palabra que elijas en Facebook o Instagram, reciben tu respuesta y un mensaje privado.
+      </EmptyState>
+    );
+
+  return (
+    <div className="grid gap-3">
+      {canEdit && <div className="flex justify-end">{create}</div>}
+      <ul className="au-flujos">
+        {rows.map((r) => (
+          <li key={r.id} className={`pn-card ${r.enabled ? "pn-lima" : ""}`}>
+            <div className="flex items-start justify-between gap-3">
+              <h3>
+                <Link href={`${base}?editar=${r.id}`}>{r.name}</Link>
+              </h3>
+              <Switch on={r.enabled} label={`${r.enabled ? "Apagar" : "Encender"} la respuesta ${r.name}`} disabled={!canEdit || busy === r.id} onClick={() => run(r.id, () => setCommentAutoReplyEnabled(businessId, r.id, !r.enabled))} />
+            </div>
+            <p className="au-disparo">
+              {r.networks.map((n) => NETWORK_LABEL[n] ?? n).join(" · ")} · {r.posts}
+            </p>
+            <ul className="au-palabras">
+              {r.keywords.slice(0, 6).map((k) => (
+                <li key={k}>{k}</li>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
+              {r.keywords.length > 6 && <li>+{r.keywords.length - 6}</li>}
+            </ul>
+            <div className="au-flujo-pie">
+              <p>
+                <span>
+                  <b>{r.replyCount.toLocaleString("es-CO")}</b> {r.replyCount === 1 ? "respuesta" : "respuestas"}
+                </span>
+                {r.lastTriggeredLabel && <span>última {r.lastTriggeredLabel}</span>}
+              </p>
+              {canEdit && (
+                <MoreMenu label={`Opciones de ${r.name}`} small>
+                  <Link href={`${base}?editar=${r.id}`} className="pn-op">
+                    Editar
+                  </Link>
+                  <button type="button" className="pn-op" disabled={busy === r.id} onClick={() => run(r.id, () => duplicateCommentAutoReply(businessId, r.id))}>
+                    Duplicar
+                  </button>
+                </MoreMenu>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -303,7 +303,7 @@ function Canvas({ flow, triggerSummaries, issues, selectedId, readOnly, data, ca
         className="fl-flow"
       >
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
-        {wide && <MiniMap pannable zoomable ariaLabel="Mapa del flujo" nodeColor={(n) => (n.type === "trigger" ? "#16a34a" : "#3b82f6")} maskColor="rgba(0,0,0,0.25)" style={{ marginRight: 15 + rightInset }} />}
+        {wide && <MiniMap pannable zoomable ariaLabel="Mapa del flujo" nodeColor={(n) => (n.type === "trigger" ? "#b5ff2b" : "#e4e7e0")} maskColor="rgba(0,0,0,0.25)" style={{ marginRight: 15 + rightInset }} />}
         <Panel position="top-right" className="flex flex-wrap items-center justify-end gap-2" style={{ marginRight: 15 + rightInset }}>
           {!readOnly && (
             <>

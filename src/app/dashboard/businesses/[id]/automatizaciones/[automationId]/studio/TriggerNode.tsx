@@ -22,11 +22,11 @@ export function TriggerNode({ data, selected }: NodeProps<TriggerFlowNode>) {
   return (
     <div
       style={{ width: TRIGGER_WIDTH }}
-      className={`relative cursor-pointer rounded-2xl border bg-surface p-3 shadow-sm ${selected ? "border-accent ring-2 ring-accent/40" : "border-[#16a34a]/60"}`}
+      className={`relative cursor-pointer rounded-2xl border bg-surface p-3 shadow-sm ${selected ? "border-accent ring-2 ring-accent/40" : "border-accent/60"}`}
     >
-      <p className="text-sm font-semibold text-[#16a34a]"><IconText text="⚡ Disparadores" /></p>
+      <p className="text-sm font-semibold text-accent"><IconText text="⚡ Disparadores" /></p>
       {shown.length === 0 ? (
-        <p className="mt-1 text-xs text-[#b97800]">Falta uno: toca aquí para agregarlo.</p>
+        <p className="mt-1 text-xs text-[#ff6b4a]">Falta uno: toca aquí para agregarlo.</p>
       ) : (
         <ul className="mt-1.5 space-y-1">
           {shown.map((s, i) => (
