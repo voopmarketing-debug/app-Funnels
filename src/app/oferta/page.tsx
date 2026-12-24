@@ -21,13 +21,13 @@ import { AGENDA_CALL_URL, AUDIENCE_LINE, BENEFITS, BONUSES, FAQ, SEGMENTS, START
 import { LANDING_VIDEOS } from "@/lib/landingVideos";
 import "./landing.css";
 
-// The offer landing: it is what funnelslabs.app shows (see proxy.ts). The canonical address is the main domain,
-// so the same page under the platform's address does not compete with it.
+// The original landing, now second: it lives at funnelslabs.app/oferta while it is compared with the new main page
+// (public/nueva/index.html, see proxy.ts). Search engines are sent to the main one.
 export const metadata: Metadata = {
   title: "Funnels Labs · Deja de perder citas por no contestar a tiempo en WhatsApp",
   description: "Contesta precios y horarios al instante, a cualquier hora, y deja la cita agendada. Para clínicas, estéticas, abogados, empresas de servicios y agencias.",
   alternates: { canonical: "https://funnelslabs.app" },
-  robots: { index: true, follow: true },
+  robots: { index: false, follow: true },
 };
 
 
@@ -39,7 +39,7 @@ const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphon
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light", ""];
 const BONUS_ICONS = [IconMegaphone, IconChat, IconSpark, IconScale, IconStar];
 
-// Marks the bookings that start here, to compare this page with its new version (/nueva).
+// Marks the bookings that start here, to compare this page with the new main one.
 const BOOK_URL = `${AGENDA_CALL_URL}?origen=principal`;
 
 /**

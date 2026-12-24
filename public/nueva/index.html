@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Un agente de IA que contesta, agenda y hace seguimiento en tu WhatsApp, con CRM, páginas web y automatizaciones. Agenda una demostración en vivo.">
+<link rel="canonical" href="https://funnelslabs.app">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://funnelslabs.app">
+<meta property="og:title" content="Funnels Labs · El sistema de ventas de tu negocio">
+<meta property="og:description" content="Un agente de IA que contesta, agenda y hace seguimiento en tu WhatsApp, con CRM, páginas web y automatizaciones. Agenda una demostración en vivo.">
+<meta property="og:image" content="https://funnelslabs.app/icon-512.png">
+<meta name="theme-color" content="#dfe2dd">
+<link rel="icon" href="https://funnelslabs.app/icon-192.png">
+<link rel="apple-touch-icon" href="https://funnelslabs.app/apple-touch-icon.png">
 <title>Funnels Labs · El sistema de ventas de tu negocio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -358,10 +367,16 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @media (max-width: 900px) { .cierre-g { grid-template-columns: 1fr; } }
 
 /* ═════════ 9 · Cinta de palabras ═════════ */
-.cinta { background: #fff; color: var(--texto); overflow: hidden; padding-block: 1.4rem; }
-.cinta div { display: flex; width: max-content; animation: cinta 26s linear infinite; }
-.cinta span { font-size: clamp(2.4rem, 7vw, 5.5rem); font-weight: 600; letter-spacing: -.05em; text-transform: uppercase; padding-right: 2.4rem; }
-.cinta span b { color: var(--lima-oscuro); }
+.cinta { background: var(--negro); color: #fff; padding-block: 3.5rem 5rem; border-top: 1px solid var(--linea-osc); overflow: hidden; }
+.cinta .mono { text-align: center; color: var(--lima); letter-spacing: .16em; margin-bottom: 1.8rem; }
+.corre { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.corre > div { display: flex; align-items: center; width: max-content; animation: cinta 38s linear infinite; }
+.corre:hover > div { animation-play-state: paused; }
+.corre.vuelve { margin-top: .4rem; }
+.corre.vuelve > div { animation-direction: reverse; animation-duration: 46s; }
+.corre span { font-size: clamp(2.4rem, 6.4vw, 5.2rem); font-weight: 600; line-height: 1.25; letter-spacing: -.05em; white-space: nowrap; }
+.corre.vuelve span { color: rgba(255, 255, 255, .34); }
+.estrella { flex: none; width: 1.7rem; height: 1.7rem; margin-inline: clamp(1.2rem, 3vw, 2.6rem); fill: var(--lima); }
 @keyframes cinta { to { transform: translateX(-50%); } }
 
 /* ═════════ 10 · Pie ═════════ */
@@ -381,6 +396,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rv, .ag { opacity: 1 !important; transform: none !important; }
+  /* la franja de palabras se mueve siempre, solo que más despacio */
+  .cinta .corre > div { animation: cinta 70s linear infinite !important; }
+  .cinta .corre.vuelve > div { animation: cinta 84s linear infinite reverse !important; }
   .hero-palabra span { opacity: 1; transform: none; }
   .barritas i { transform: none; }
   .lema path { stroke-dashoffset: 0; }
@@ -439,7 +457,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
       <li><a href="#demo">Demo</a></li>
       <li><a href="#empezar">Precios</a></li>
     </ul>
-    <a class="btn lima" href="https://funnelslabs.app/nueva/agenda"><span>Agendar<span class="largo"> demostración</span></span> <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+    <a class="btn lima" href="https://funnelslabs.app/agenda"><span>Agendar<span class="largo"> demostración</span></span> <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
   </div>
 </header>
 
@@ -489,7 +507,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <p class="hero-chip"><svg viewBox="0 0 48 20"><rect width="48" height="20" rx="10" fill="#0b0e0b"/><path d="M10 11h22" stroke="#b5ff2b" stroke-width="4" stroke-linecap="round"/></svg><span>Sistemas de ventas con <b>IA</b> para negocios</span></p>
     <h1>El sistema de<br><em>ventas</em><br>de tu negocio.</h1>
     <div class="hero-acciones">
-      <a class="btn vidrio" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      <a class="btn vidrio" href="https://funnelslabs.app/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
       <a class="liga" href="#agentes">Ver qué construimos</a>
     </div>
   </div>
@@ -540,7 +558,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
         <h3>Métricas claras</h3><p>Qué está funcionando en tus campañas y qué ajustar para vender más.</p>
       </article>
       <article class="tarj c6 oscura rv">
-        <div><h3>No lo armas solo</h3><p style="margin:.6rem 0 1.4rem">Te ayudamos a conectar tu número y a dejar tu sistema funcionando, con clases en vivo cada semana.</p><a class="btn" style="background:#fff;color:#0b0d0b" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
+        <div><h3>No lo armas solo</h3><p style="margin:.6rem 0 1.4rem">Te ayudamos a conectar tu número y a dejar tu sistema funcionando, con clases en vivo cada semana.</p><a class="btn" style="background:#fff;color:#0b0d0b" href="https://funnelslabs.app/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
         <div class="paneles">
           <div><strong>Lo que montamos <em>paso a paso</em></strong><ul><li><b>1</b> Tu agente de ventas</li><li><b>2</b> Tu CRM y tu web</li><li><b>3</b> Tus automatizaciones</li></ul></div>
           <div class="red-c"><strong>Todo conectado <em>en marcha</em></strong><svg class="red" viewBox="0 0 240 176" role="img" aria-label="Tu agente conectado con WhatsApp, tu agenda, tu CRM y tu página web"><g class="hilos" stroke="#b5ff2b" stroke-width="2" stroke-dasharray="4 5"><path d="M42 26L120 78M198 26L120 78M42 124L120 78M198 124L120 78"/></g><g transform="translate(42 26)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-chat"/></svg><text y="33">WhatsApp</text></g><g transform="translate(198 26)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-agenda"/></svg><text y="33">Citas</text></g><g transform="translate(42 124)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-personas"/></svg><text y="33">CRM</text></g><g transform="translate(198 124)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-web"/></svg><text y="33">Tu web</text></g><rect x="94" y="50" width="52" height="52" rx="16" fill="#b5ff2b"/><svg x="100" y="53" width="40" height="42" style="--c:#0b0e0b;--d:#26302a;--o:#b5ff2b"><use href="#bot"/></svg><text x="120" y="118" class="centro">Tu agente</text></svg><p class="nota">Llega un mensaje, tu agente responde, agenda la cita y guarda al cliente.</p></div>
@@ -603,7 +621,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 <!-- ═════════ 6 · Demo ═════════ -->
 <section class="sec claro" id="demo">
   <div class="wrap demo-sec">
-    <div class="rv"><h2>Mira a un agente trabajar</h2><p>Así se ve por dentro: recibe un mensaje, reconoce al cliente, propone una fecha y deja la cita en tu CRM. Solo te avisa cuando algo necesita de una persona.</p><a class="btn" href="https://funnelslabs.app/nueva/agenda">Quiero un agente así <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
+    <div class="rv"><h2>Mira a un agente trabajar</h2><p>Así se ve por dentro: recibe un mensaje, reconoce al cliente, propone una fecha y deja la cita en tu CRM. Solo te avisa cuando algo necesita de una persona.</p><a class="btn" href="https://funnelslabs.app/agenda">Quiero un agente así <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
     <div class="escena rv" style="--d:1">
       <div class="tablet">
         <div class="pant">
@@ -636,21 +654,21 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
         <div class="tags"><span>Para empezar</span><span>1 línea</span></div>
         <h3>Starter</h3><p class="precio"><b>$97</b> USD / mes</p><p>Tu sistema completo, para una línea de WhatsApp.</p>
         <ul><li>Un asistente de IA que atiende tu WhatsApp todo el día</li><li>Hasta 400 clientes al mes atendidos por la IA</li><li>CRM por etapas, difusiones y plantillas</li><li>2.000 envíos masivos al mes</li><li>Tu página web y tu agenda de citas, hechas con IA</li><li>KPIs y diagnóstico de ventas con IA</li><li>3 personas en tu equipo</li><li>Te ayudamos a conectar tu número</li></ul>
-        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+        <a class="btn" href="https://funnelslabs.app/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
       </article>
       <article class="plan rv" style="--d:1">
         <div class="lienzo"><div class="barras-plan"><i class="" style="height:30%"></i><i class="" style="height:38%"></i><i class="" style="height:44%"></i><i class="v" style="height:60%"></i><i class="v" style="height:74%"></i><i class="v" style="height:88%"></i><i class="n" style="height:100%"></i></div></div>
         <div class="tags"><span>Más volumen</span><span>Hasta 3 líneas</span></div>
         <h3>Pro</h3><p class="precio"><b>$297</b> USD / mes</p><p>Para varias sedes o mucho volumen.</p>
         <ul><li>Todo lo de Starter</li><li>Hasta 1.200 clientes al mes con la IA</li><li>Hasta 3 líneas de WhatsApp</li><li>10.000 envíos masivos por línea</li><li>Hasta 10 personas en tu equipo</li></ul>
-        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+        <a class="btn" href="https://funnelslabs.app/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
       </article>
       <article class="plan rv" style="--d:2">
         <div class="lienzo"><div class="fila-nodos"><span>Tú</span><span class="v"><b>IA</b></span><span>Listo</span></div></div>
         <div class="tags"><span>Con nosotros</span><span>A tu medida</span></div>
         <h3>Lo hacemos por ti</h3><p class="precio"><b class="t">A tu medida</b></p><p>Lo armamos y lo manejamos por ti. Tú no armas nada.</p>
         <ul><li>Plataforma incluida (plan Starter)</li><li>La dejamos lista y funcionando</li><li>Ajustamos respuestas y creamos automatizaciones por ti</li></ul>
-        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+        <a class="btn" href="https://funnelslabs.app/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
       </article>
     </div>
     <p class="mono bonos-t rv">Bonos incluidos con tu plan</p>
@@ -675,12 +693,16 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
         <details><summary>¿Y los que preguntan el precio y nunca vuelven a escribir?</summary><p>Les vuelve a escribir por WhatsApp a quienes no contestaron y reactiva a los que se enfriaron. Todo se resuelve en el chat: cada persona queda en su etapa del CRM y te llega una notificación cuando alguien agenda una cita.</p></details>
         <details><summary>¿Y si la IA le dice algo que no debe a un cliente?</summary><p>Tú le dices qué no debe responder, ves todos los chats y pausas la IA en el que quieras para responder tú. No da consejos médicos ni legales: informa, agenda y toma datos.</p></details>
       </div>
-      <aside class="reserva rv" style="--d:1"><h3>Reserva tu demostración</h3><p>Elige la fecha y la hora. Vemos tu negocio y te mostramos el sistema funcionando.</p><ul><li>Es gratis y en vivo</li><li>Te enviamos la invitación</li><li>Resolvemos tus dudas</li></ul><a class="btn" href="https://funnelslabs.app/nueva/agenda">Elegir fecha y hora <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></aside>
+      <aside class="reserva rv" style="--d:1"><h3>Reserva tu demostración</h3><p>Elige la fecha y la hora. Vemos tu negocio y te mostramos el sistema funcionando.</p><ul><li>Es gratis y en vivo</li><li>Te enviamos la invitación</li><li>Resolvemos tus dudas</li></ul><a class="btn" href="https://funnelslabs.app/agenda">Elegir fecha y hora <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></aside>
     </div>
   </div>
 </section>
 
-<div class="cinta" aria-hidden="true"><div></div></div>
+<section class="cinta" aria-label="Hecho para clínicas, odontólogos, estéticas, abogados, empresas de servicios y agencias">
+  <p class="mono">Hecho para</p>
+  <div class="corre" aria-hidden="true"><div><span>Clínicas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Odontólogos</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Estéticas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Abogados</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Empresas de servicios</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Agencias</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Clínicas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Odontólogos</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Estéticas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Abogados</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Empresas de servicios</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Agencias</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg></div></div>
+  <div class="corre vuelve" aria-hidden="true"><div><span>Contesta todo el día</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Agenda tus citas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>CRM por etapas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Difusiones por WhatsApp</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Páginas web con IA</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Instagram y Messenger</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Un asistente que te ayuda</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Contesta todo el día</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Agenda tus citas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>CRM por etapas</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Difusiones por WhatsApp</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Páginas web con IA</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Instagram y Messenger</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg><span>Un asistente que te ayuda</span><svg class="estrella" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z"/></svg></div></div>
+</section>
 
 <!-- ═════════ Pie ═════════ -->
 <footer class="pie">
@@ -688,8 +710,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <div class="pie-g">
       <div><p class="marca" style="color:#fff;margin-bottom:.8rem">FUNNELS LABS</p><p>Sistemas de ventas con IA para negocios.</p></div>
       <div><small>Plataforma</small><a href="#agentes">Agentes de IA</a><a href="#plataforma">Automatización</a><a href="#plataforma">CRM y embudos</a><a href="#conexiones">Conexiones</a></div>
-      <div><small>Empieza</small><a href="https://funnelslabs.app/nueva/agenda">Agendar demostración</a><a href="#empezar">Precios</a><a href="#metodo">Método</a><a href="#preguntas">Preguntas</a></div>
-      <div><small>Clientes</small><a href="https://agente.funnelslabs.app/login">Iniciar sesión</a></div>
+      <div><small>Empieza</small><a href="https://funnelslabs.app/agenda">Agendar demostración</a><a href="#empezar">Precios</a><a href="#metodo">Método</a><a href="#preguntas">Preguntas</a></div>
+      <div><small>Clientes</small><a href="https://agente.funnelslabs.app/login">Iniciar sesión</a><a href="https://agente.funnelslabs.app/privacidad">Privacidad</a><a href="https://agente.funnelslabs.app/terminos">Términos</a></div>
     </div>
     <div class="lema rv"><svg viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8h640l50 26h510" fill="none" stroke="#b5ff2b" stroke-width="1.5"/></svg>Tu negocio vendiendo, incluso cuando descansas.</div>
     <div class="legal"><span>© <b class="ano"></b> Funnels Labs</span><span>1 : agenda &nbsp;&nbsp; 2 : monta &nbsp;&nbsp; 3 : vende</span></div>
@@ -707,10 +729,6 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 
   /* Palabra gigante de la portada, letra por letra */
   $(".hero-palabra").innerHTML = "FUNNELS".split("").map((l, i) => `<span style="--i:${i}">${l}</span>`).join("");
-
-  /* Cinta de palabras que corre */
-  const fila = ["Responde", "Agenda", "Hace seguimiento", "Vende"].map((p, i) => `<span>${i % 2 ? `<b>${p}</b>` : p}</span>`).join("");
-  $(".cinta div").innerHTML = fila.repeat(4);
 
   /* Barra superior: se oscurece al bajar y muestra el avance */
   const nav = $(".nav"), prog = $(".barra-progreso b");

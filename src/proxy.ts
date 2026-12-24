@@ -23,8 +23,8 @@ import { STORE_APP_COOKIE, STORE_APP_COOKIE_MAX_AGE, STORE_APP_HIDDEN_PATHS, sto
 // that rewrites its /agenda page to /agenda-llamada.
 const APP_HOSTS = new Set(["agente.funnelslabs.app", "agenda.funnelslabs.app", "localhost:3000", "localhost"]);
 
-// The main domain shows only the offer page (and its test page /vsl) (the platform itself lives on agente.funnelslabs.app, which keeps
-// working as it is): "/" is the offer, its files load, and any other page goes to the platform's address.
+// The main domain shows only the landings (the main one, the original at /oferta and the test page /vsl) (the platform itself lives on agente.funnelslabs.app, which keeps
+// working as it is): "/" is the landing, its files load, and any other page goes to the platform's address.
 const OFFER_HOST = "funnelslabs.app";
 const PLATFORM_ORIGIN = "https://agente.funnelslabs.app";
 
@@ -35,13 +35,13 @@ export async function proxy(request: NextRequest) {
   if (hostname === OFFER_HOST || hostname === `www.${OFFER_HOST}`) {
     const { pathname, search } = request.nextUrl;
     if (hostname.startsWith("www.")) return NextResponse.redirect(`https://${OFFER_HOST}${pathname}${search}`, 308);
-    if (pathname === "/" || pathname === "/oferta") return NextResponse.rewrite(new URL("/oferta", request.url));
+    // The main page is the new version (one self-contained file, public/nueva/index.html) with its own booking page. The
+    // original one stays second, at /oferta, while the two are compared. /nueva is the address the new one had before.
+    if (pathname === "/" || pathname === "/nueva") return NextResponse.rewrite(new URL("/nueva/index.html", request.url));
+    if (pathname === "/agenda" || pathname === "/nueva/agenda") return NextResponse.rewrite(new URL("/agenda-llamada/nueva", request.url));
+    if (pathname === "/oferta") return NextResponse.next();
     // The test page in video-sales-letter format (funnelslabs.app/vsl).
     if (pathname === "/vsl") return NextResponse.next();
-    // The new version of the main page (one self-contained file, public/nueva/index.html) with its own booking page, being
-    // compared with the current one.
-    if (pathname === "/nueva") return NextResponse.rewrite(new URL("/nueva/index.html", request.url));
-    if (pathname === "/nueva/agenda") return NextResponse.rewrite(new URL("/agenda-llamada/nueva", request.url));
     // The free class: its sign-up page, the class itself and the two calls they make (sign-up and watch progress).
     if (pathname === "/clase" || pathname === "/clase/ver" || pathname === "/api/clase/registro" || pathname === "/api/clase/progreso") return NextResponse.next();
     // Files of the page (images, videos, fonts) have an extension.

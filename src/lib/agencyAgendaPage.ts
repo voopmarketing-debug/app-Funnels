@@ -229,7 +229,7 @@ function scriptFor(config: { sheetsUrl: string; crmUrl: string; origen?: AgendaO
 
 /**
  * The page plus the CSP that goes with it (the inline script is allowed by hash, nothing else runs).
- * `version: "nueva"` is the same booking, with the same steps, in the look of funnelslabs.app/nueva, and its bookings
+ * `version: "nueva"` is the same booking, with the same steps, in the look of the new main page, and its bookings
  * are marked as coming from there: the two landings are being compared.
  */
 export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: string; version?: "nueva" }): { html: string; csp: string } {
