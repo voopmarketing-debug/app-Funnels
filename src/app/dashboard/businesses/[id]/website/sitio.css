@@ -1,0 +1,201 @@
+/* Sitio web: your pages as windows, then the templates. */
+.sw-paginas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.sw-pagina,
+.sw-plantillas > li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 0.6rem;
+}
+.sw-pagina[data-borrando] {
+  opacity: 0.5;
+}
+.sw-foto,
+.sw-muestra {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: #fff;
+}
+.sw-foto {
+  aspect-ratio: 16 / 10.5;
+}
+.sw-foto iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 400%;
+  height: 400%;
+  border: 0;
+  pointer-events: none;
+  transform: scale(0.25);
+  transform-origin: top left;
+}
+.sw-editar {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -40%);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:is(.sw-foto, .sw-muestra):is(:hover, :focus-visible) .sw-editar {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+.sw-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0.5rem 0;
+}
+.sw-pie h3 {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-nombre-campo {
+  min-width: 0;
+  flex: 1;
+  border-radius: 0.7rem;
+  padding: 0.2rem 0.6rem;
+  background: var(--background);
+  color: var(--ink);
+  font-size: 1.05rem;
+  outline: 2px solid var(--accent);
+}
+.sw-numeros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding: 0.5rem 0.35rem 0.25rem 0.5rem;
+}
+.sw-numeros p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
+  color: var(--ink-muted);
+}
+.sw-numeros > p b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sw-desliza {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sw-desliza > * {
+  flex: none;
+}
+.sw-nichos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.sw-nichos button {
+  height: 2.3rem;
+  border-radius: 99px;
+  padding: 0 0.95rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.88rem;
+  transition: background-color 0.15s ease;
+}
+.sw-nichos button:hover {
+  background: var(--surface-3);
+}
+.sw-nichos button[aria-current="true"] {
+  background: #e4e7e0;
+  color: #0b0d0b;
+  font-weight: 600;
+}
+.sw-plantillas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.sw-plantilla-pie {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 0.15rem 0.1rem 0.4rem;
+}
+.sw-plantilla-pie b {
+  grid-column: 1 / -1;
+  align-self: start;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+.sw-plantilla-pie small {
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-plantilla-pie > .pn-btn:last-child {
+  grid-column: 3;
+}
+.sw-crear[open] {
+  display: grid;
+  gap: 0.6rem;
+}
+.sw-crear .pn-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  text-align: left;
+  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sw-crear .pn-card:active {
+  transform: scale(0.98);
+}
+.sw-crear .pn-card > :first-child {
+  grid-row: span 2;
+}
+.sw-crear b {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.sw-crear .pn-card span:last-child {
+  color: #3b4138;
+}
+.sw-agenda {
+  max-width: 34rem;
+}
+@media (min-width: 640px) {
+  .sw-paginas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .sw-paginas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sw-plantillas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

@@ -55,7 +55,7 @@ export function OpenChatButton({
         <ChatIcon className={`h-4 w-4 ${pending ? "animate-pulse" : ""}`} />
       </button>
       {error && (
-        <span role="alert" className="max-w-[12rem] text-right text-[11px] text-red-400">
+        <span role="alert" className="max-w-[12rem] text-right text-sm text-error">
           {error}
         </span>
       )}

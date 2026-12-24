@@ -34,7 +34,7 @@ export function MoreMenu({ label = "Más opciones", small = false, children }: {
           <circle cx="19" cy="12" r="2" />
         </svg>
       </button>
-      <div className="pn-mas-caja" hidden={!open}>
+      <div className="pn-mas-caja" hidden={!open} onClick={(e) => (e.target as Element).closest("[data-cierra]") && setOpen(false)}>
         {children}
       </div>
     </div>

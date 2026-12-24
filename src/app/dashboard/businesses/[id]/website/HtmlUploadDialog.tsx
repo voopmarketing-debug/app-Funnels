@@ -72,13 +72,13 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && !pending && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Subir mi HTML" className="flex max-h-[100dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-t-2xl border border-border bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-ink shadow-2xl sm:max-h-[92dvh] sm:rounded-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Subir mi HTML" className="flex max-h-[100dvh] w-full max-w-2xl flex-col gap-3 overflow-y-auto rounded-t-3xl border border-border-strong bg-surface p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-ink shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold">Subir mi HTML</h2>
-            <p className="text-[12px] text-ink-muted">Convierte una página que ya tienes en una página de tu cuenta. Se muestra sola, en un recuadro aislado: tu código funciona y no puede tocar el resto de la plataforma.</p>
+            <h2 className="text-2xl font-semibold tracking-tight">Subir mi HTML</h2>
+            <p className="text-ink-muted">Trae una página que ya tienes y publícala desde aquí.</p>
           </div>
-          <button type="button" onClick={onClose} disabled={pending} aria-label="Cerrar" className="flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-border text-lg hover:border-accent">
+          <button type="button" onClick={onClose} disabled={pending} aria-label="Cerrar" className="pn-btn" data-solo="">
             ×
           </button>
         </div>
@@ -96,7 +96,7 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
           }}
         />
         <div className="grid gap-2 sm:grid-cols-2">
-          <button type="button" onClick={() => fileRef.current?.click()} className="flex h-14 items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border-strong px-3 text-sm font-semibold transition hover:border-accent hover:text-accent">
+          <button type="button" onClick={() => fileRef.current?.click()} className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border-strong px-3 text-sm font-semibold transition hover:border-accent hover:text-accent">
             <UploadIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" /> {fileName ? "Cambiar archivo" : "Elegir un archivo .html"}
           </button>
           <button
@@ -107,14 +107,14 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
               setName("Página de prueba");
               setError(null);
             }}
-            className="flex h-14 items-center justify-center gap-2 rounded-xl border border-border px-3 text-sm font-semibold transition hover:border-accent hover:text-accent"
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-surface-2 px-3 text-sm font-semibold transition hover:border-accent hover:text-accent"
           >
             <SparklesIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" /> Probar con un ejemplo
           </button>
         </div>
-        {fileName && <p className="text-[12px] text-ink-muted">Archivo: <strong className="text-ink">{fileName}</strong></p>}
+        {fileName && <p className="text-sm text-ink-muted">Archivo: <strong className="text-ink">{fileName}</strong></p>}
 
-        <label htmlFor="html-upload-code" className="text-xs font-bold uppercase tracking-wide text-ink-faint">
+        <label htmlFor="html-upload-code" className="text-sm text-ink-muted">
           O pega tu código
         </label>
         <textarea
@@ -128,40 +128,40 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
           autoCapitalize="off"
           autoCorrect="off"
           placeholder={"<!doctype html>\n<html>…</html>"}
-          className="min-h-[9rem] w-full resize-y rounded-lg border border-border bg-background p-3 font-mono text-[12px] leading-snug outline-none focus:border-accent sm:min-h-[12rem]"
+          className="min-h-[9rem] w-full resize-y rounded-xl border border-border bg-background p-3 font-mono text-[12px] leading-snug outline-none focus:border-accent sm:min-h-[12rem]"
         />
-        <p className="-mt-2 text-right text-[12px] text-ink-faint">
+        <p className="-mt-2 text-right text-sm text-ink-muted">
           {code.length.toLocaleString("es")} / {MAX.toLocaleString("es")} caracteres
         </p>
 
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
-            <label htmlFor="html-upload-name" className="text-xs font-bold uppercase tracking-wide text-ink-faint">
+            <label htmlFor="html-upload-name" className="text-sm text-ink-muted">
               Nombre de la página
             </label>
-            <input id="html-upload-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Mi página HTML" className="mt-1 h-11 w-full rounded-lg border border-border bg-background px-3 text-base outline-none focus:border-accent sm:text-sm" />
+            <input id="html-upload-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Mi página HTML" className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-accent" />
           </div>
           {needsWhatsapp && (
             <div>
-              <label htmlFor="html-upload-wa" className="text-xs font-bold uppercase tracking-wide text-ink-faint">
+              <label htmlFor="html-upload-wa" className="text-sm text-ink-muted">
                 Tu WhatsApp
               </label>
-              <input id="html-upload-wa" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" placeholder="+57 300 123 4567" className="mt-1 h-11 w-full rounded-lg border border-border bg-background px-3 text-base outline-none focus:border-accent sm:text-sm" />
+              <input id="html-upload-wa" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" placeholder="+57 300 123 4567" className="mt-1 h-11 w-full rounded-xl border border-border bg-background px-3 text-base outline-none focus:border-accent" />
             </div>
           )}
         </div>
 
-        <p className="rounded-lg bg-surface-2 p-2.5 text-[12px] text-ink-muted">
+        <p className="rounded-2xl bg-surface-2 p-3.5 text-sm text-ink-muted">
           Si tu HTML trae un formulario sin dirección propia (sin action), guardamos cada contacto en tu CRM: usa un campo de nombre y uno de correo o teléfono. Las imágenes deben estar en internet (un enlace https).
         </p>
 
         {error && <p role="alert" className="rounded-lg border border-error/40 bg-error/5 p-2.5 text-sm text-error">{error}</p>}
 
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} disabled={pending} className="h-12 flex-1 rounded-xl border border-border text-sm font-semibold text-ink-muted hover:border-accent sm:flex-none sm:px-5">
+        <div className="flex justify-end gap-2">
+          <button type="button" onClick={onClose} disabled={pending} className="pn-btn">
             Cancelar
           </button>
-          <button type="button" onClick={create} disabled={pending || !code.trim()} className="h-12 flex-[2] rounded-xl bg-accent px-5 text-sm font-bold text-accent-ink transition hover:bg-accent-hover disabled:opacity-40 sm:flex-none">
+          <button type="button" onClick={create} disabled={pending || !code.trim()} className="pn-btn pn-btn-lima">
             {pending ? "Creando tu página…" : "Crear mi página"}
           </button>
         </div>
