@@ -1,4 +1,4 @@
-// Big white glyphs for the coloured tiles of the "Conexiones" grid.
+// Glyphs for the header of the "Conexiones" modals.
 const base = "h-10 w-10";
 
 export function WhatsAppLogo() {
@@ -24,62 +24,6 @@ export function CatalogLogo() {
       <rect x="3" y="4" width="18" height="16" rx="2.5" />
       <circle cx="8.5" cy="9.5" r="1.8" />
       <path d="M21 16l-5.2-5.2L6 20" />
-    </svg>
-  );
-}
-
-export function TemplateLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z" />
-      <path d="M8 8h8M8 11.5h5" />
-    </svg>
-  );
-}
-
-export function WebsiteLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
-    </svg>
-  );
-}
-
-export function TeamLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5" />
-      <circle cx="17" cy="9" r="2.4" />
-      <path d="M16.5 14.6c2.4.2 4 1.7 4.5 4.4" />
-    </svg>
-  );
-}
-
-export function ProductsLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z" />
-      <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-    </svg>
-  );
-}
-
-export function InventoryLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
-      <path d="M3.5 7.5 12 12l8.5-4.5M12 12v9" />
-    </svg>
-  );
-}
-
-export function SocialLogo() {
-  return (
-    <svg viewBox="0 0 24 24" className={base} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 19V11M10 19V5M16 19v-6M22 19H2" />
-      <circle cx="16" cy="8" r="2.2" />
     </svg>
   );
 }

@@ -1,0 +1,718 @@
+/* "Conexiones del agente": the cards of the agent's page, in the look of the landing. A connected card takes its colour
+   (data-tono); one that is still missing is dark with a dashed edge, so what is left to do stands out by itself. */
+.cx {
+  container-type: inline-size;
+}
+
+.cx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.cx-card {
+  /* pieces of the drawing: its paper, the ink on it, and the soft lines */
+  --papel: #262c27;
+  --tinta: #f4f4f0;
+  --linea: rgba(255, 255, 255, 0.2);
+  position: relative;
+  display: flex;
+  height: 12.75rem;
+  flex-direction: column;
+  overflow: hidden;
+  scroll-margin-top: 6rem;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 1.25rem;
+  padding: 0.8rem;
+  background: #161816;
+  color: #f4f4f0;
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s;
+}
+
+.cx-card[data-ancha="true"] {
+  grid-column: span 2;
+}
+
+#redes.cx-card,
+#equipo.cx-card {
+  height: 10.5rem;
+}
+
+.cx-card[data-tono="lima"] {
+  --papel: #fff;
+  --tinta: #0b0d0b;
+  --linea: #d5d9d1;
+  border-color: transparent;
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+
+.cx-card[data-tono="gris"] {
+  --papel: #fff;
+  --tinta: #0b0d0b;
+  --linea: #d5d9d1;
+  border-color: transparent;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+
+.cx-card[data-tono="blanco"] {
+  --papel: #eceee9;
+  --tinta: #0b0d0b;
+  --linea: #cdd2c9;
+  border-color: transparent;
+  background: #fff;
+  color: #0b0d0b;
+}
+
+.cx-card[data-tono="falta"] {
+  --papel: #1e221f;
+  --linea: rgba(255, 255, 255, 0.15);
+  border: 1.5px dashed rgba(255, 255, 255, 0.26);
+  background: #101210;
+}
+
+.cx-card:hover {
+  transform: translateY(-3px);
+}
+
+.cx-card[data-tono="falta"]:hover {
+  border-color: #b5ff2b;
+}
+
+.cx-card:has(.cx-toque:focus-visible) {
+  outline: 3px solid #b5ff2b;
+  outline-offset: 3px;
+}
+
+/* the whole card is the button */
+.cx-toque {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  cursor: pointer;
+  outline: none;
+}
+
+.cx-estado {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  z-index: 3;
+  max-width: calc(100% - 1.4rem);
+  overflow: hidden;
+  border-radius: 99px;
+  padding: 0.24rem 0.6rem;
+  background: rgba(181, 255, 43, 0.14);
+  color: #b5ff2b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-tono="lima"] > &,
+  [data-tono="gris"] > &,
+  [data-tono="blanco"] > & {
+    background: rgba(11, 13, 11, 0.09);
+    color: #0b0d0b;
+  }
+
+  [data-tono="falta"] > & {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f4f0;
+  }
+
+  .cx-card > &[data-aviso="true"] {
+    background: #ff6b4a;
+    color: #170400;
+  }
+}
+
+.cx-escena {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  margin: 1.75rem 0 0.7rem;
+
+  & i {
+    display: block;
+    height: 6px;
+    border-radius: 99px;
+    background: var(--linea);
+  }
+
+  & .cx-tinta {
+    background: var(--tinta);
+  }
+
+  & .cx-marca {
+    background: #b5ff2b;
+  }
+
+  /* not there yet: outlines instead of pieces */
+  & [data-vacia="true"] .cx-tinta,
+  & [data-vacia="true"] .cx-marca {
+    background: var(--linea);
+  }
+
+  & img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.cx-pie {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+
+  & > div {
+    min-width: 0;
+    flex: 1;
+  }
+
+  & h3 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  & p {
+    display: none;
+    margin-top: 0.2rem;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    opacity: 0.72;
+  }
+}
+
+.cx-accion {
+  display: flex;
+  height: 1.9rem;
+  min-width: 1.9rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 99px;
+  background: #0b0d0b;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+
+  & svg {
+    width: 0.95rem;
+    height: 0.95rem;
+  }
+
+  & span {
+    display: none;
+  }
+
+  [data-tono="negro"] & {
+    background: #2a302b;
+  }
+
+  [data-tono="falta"] & {
+    background: #b5ff2b;
+    color: #0b0d0b;
+  }
+}
+
+/* ---- drawings ---- */
+.cx-escena .cx-robot {
+  position: absolute;
+  right: 2.6rem;
+  bottom: -5.4rem;
+  width: 6.4rem;
+  height: auto;
+  transition: transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+
+  .cx-card:hover & {
+    transform: translateY(-6px);
+  }
+
+  .cx-card:hover & .cx-ojos {
+    transform-origin: 110px 109px;
+    animation: cx-parpadeo 1.6s 0.15s;
+  }
+}
+
+@keyframes cx-parpadeo {
+  0%,
+  12%,
+  40%,
+  52%,
+  100% {
+    transform: scaleY(1);
+  }
+  6%,
+  46% {
+    transform: scaleY(0.08);
+  }
+}
+
+.cx-chat {
+  display: flex;
+  margin-top: -1.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+
+.cx-globo {
+  border-radius: 0.25rem 0.9rem 0.9rem;
+  padding: 0.4rem 0.7rem;
+  background: var(--papel);
+  color: var(--tinta);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cx-globo-ia {
+  margin-left: 14%;
+  border-radius: 0.9rem 0.25rem 0.9rem 0.9rem;
+  background: #0b0d0b;
+  color: #fff;
+
+  [data-tono="falta"] & {
+    background: #2a302b;
+  }
+}
+
+[data-tono="falta"] .cx-globo {
+  opacity: 0.55;
+}
+
+.cx-hoja {
+  display: grid;
+  gap: 0.45rem;
+  border-radius: 0.85rem;
+  padding: 0.75rem;
+  background: var(--papel);
+}
+
+.cx-fotos {
+  position: absolute;
+  inset: 0;
+
+  & > span {
+    position: absolute;
+    top: 6%;
+    display: grid;
+    height: 84%;
+    max-width: 48%;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 0.9rem;
+    aspect-ratio: 1;
+    background: #343c35;
+    box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.7);
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  & > span:nth-child(1) {
+    left: 1%;
+    transform: rotate(-8deg);
+  }
+
+  & > span:nth-child(2) {
+    left: 25%;
+    background: #e4e7e0;
+    transform: rotate(2deg);
+  }
+
+  & > span:nth-child(3) {
+    left: 50%;
+    background: #b5ff2b;
+    color: #0b0d0b;
+    transform: rotate(9deg);
+  }
+
+  .cx-card:hover & > span:nth-child(1) {
+    transform: rotate(-12deg) translateX(-3px);
+  }
+
+  .cx-card:hover & > span:nth-child(3) {
+    transform: rotate(13deg) translateX(3px);
+  }
+
+  & svg {
+    width: 44%;
+  }
+
+  &[data-vacia="true"] > span {
+    border: 1.5px dashed var(--linea);
+    background: var(--papel);
+    color: rgba(255, 255, 255, 0.45);
+    box-shadow: none;
+  }
+}
+
+.cx-producto {
+  display: flex;
+  width: min(100%, 13rem);
+  height: 100%;
+  flex-direction: column;
+  gap: 0.45rem;
+  border-radius: 1rem;
+  padding: 0.45rem;
+  background: var(--papel);
+  color: var(--tinta);
+
+  &[data-vacia="true"] {
+    border: 1.5px dashed var(--linea);
+    color: rgba(255, 255, 255, 0.45);
+  }
+}
+
+.cx-producto-foto {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: #b5ff2b;
+  color: #0b0d0b;
+
+  & svg {
+    width: 1.6rem;
+  }
+
+  [data-vacia="true"] > & {
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+  }
+}
+
+.cx-producto-pie {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.2rem 0.05rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  & b {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & span {
+    flex: none;
+  }
+}
+
+.cx-barras {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  max-width: 17rem;
+  align-items: flex-end;
+  gap: 0.45rem;
+
+  & i {
+    flex: 1;
+    border-radius: 0.5rem;
+    background: linear-gradient(#b5ff2b, #7fbf00);
+  }
+
+  & i[data-poco="true"] {
+    background: #ff6b4a;
+  }
+
+  & i[data-vacia] {
+    border: 1.5px dashed var(--linea);
+    background: none;
+  }
+}
+
+.cx-plantilla {
+  width: 94%;
+  border-radius: 0.25rem 1rem 1rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--papel);
+
+  & p {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  & b {
+    border-radius: 0.3rem;
+    padding: 0.02rem 0.3rem;
+    background: rgba(181, 255, 43, 0.16);
+    color: #b5ff2b;
+    font-weight: 600;
+  }
+
+  &[data-vacia="true"] {
+    border: 1.5px dashed var(--linea);
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  &[data-vacia="true"] b {
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+  }
+}
+
+.cx-ventana {
+  display: grid;
+  width: 80%;
+  height: 100%;
+  align-content: start;
+  gap: 0.45rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: var(--papel);
+
+  & > i {
+    margin-inline: 0.65rem;
+  }
+
+  &[data-vacia="true"] {
+    border: 1.5px dashed var(--linea);
+  }
+}
+
+.cx-ventana-barra {
+  overflow: hidden;
+  padding: 0.22rem 0.65rem;
+  background: var(--linea);
+  color: var(--tinta);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  [data-vacia="true"] > & {
+    color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+.cx-cita {
+  position: absolute;
+  right: 0;
+  bottom: -0.2rem;
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: #0b0d0b;
+  color: #b5ff2b;
+
+  & svg {
+    width: 1.4rem;
+  }
+
+  [data-tono="falta"] & {
+    background: #262c27;
+    color: rgba(255, 255, 255, 0.5);
+  }
+}
+
+.cx-curva {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+
+  & .cx-curva-linea {
+    fill: none;
+    stroke: #b5ff2b;
+    stroke-width: 3;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &[data-vacia="true"] .cx-curva-linea {
+    stroke: rgba(255, 255, 255, 0.28);
+    stroke-width: 2;
+    stroke-dasharray: 5 7;
+  }
+}
+
+.cx-equipo {
+  display: flex;
+
+  & > span {
+    display: grid;
+    width: 3.6rem;
+    height: 3.6rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #0b0d0b;
+    box-shadow: 0 0 0 4px var(--fondo, #fff);
+    color: #b5ff2b;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  & > span + span {
+    margin-left: -0.55rem;
+  }
+
+  & > span:nth-child(2):not([data-vacia]) {
+    background: #b5ff2b;
+    color: #0b0d0b;
+  }
+
+  & > span:nth-child(3):not([data-vacia]) {
+    background: #cdd2c9;
+    color: #0b0d0b;
+  }
+
+  [data-tono="falta"] & > span {
+    --fondo: #101210;
+    background: #b5ff2b;
+    color: #0b0d0b;
+  }
+
+  & > span[data-vacia] {
+    border: 1.5px dashed var(--linea);
+    background: var(--papel) !important;
+    color: var(--tinta) !important;
+    font-weight: 500;
+  }
+}
+
+/* ---- progress over the cards ---- */
+.cx-avance {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+
+  & > span:last-child {
+    width: 8.5rem;
+    height: 0.45rem;
+    overflow: hidden;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.13);
+  }
+
+  & > span:last-child > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: #b5ff2b;
+  }
+}
+
+/* ---- room for the words ---- */
+@container (min-width: 35rem) {
+  .cx-grid {
+    gap: 0.875rem;
+  }
+
+  .cx-card,
+  #redes.cx-card,
+  #equipo.cx-card {
+    height: 15.5rem;
+    border-radius: 1.5rem;
+    padding: 1.1rem;
+  }
+
+  .cx-estado {
+    top: 0.95rem;
+    right: 0.95rem;
+    font-size: 0.72rem;
+  }
+
+  .cx-escena {
+    margin: 2rem 0 0.85rem;
+  }
+
+  .cx-chat {
+    margin-top: -2rem;
+    gap: 0.45rem;
+  }
+
+  .cx-pie h3 {
+    font-size: 1.0625rem;
+  }
+
+  .cx-pie p {
+    display: block;
+  }
+
+  .cx-globo {
+    font-size: 0.8125rem;
+  }
+
+  .cx-escena .cx-robot {
+    right: 8%;
+    bottom: -7.5rem;
+    width: 9.2rem;
+  }
+
+  .cx-plantilla p {
+    font-size: 0.8125rem;
+  }
+
+  .cx-producto-pie {
+    font-size: 0.8rem;
+  }
+
+  [data-tono="falta"] .cx-accion {
+    padding: 0 0.8rem;
+
+    & span {
+      display: block;
+    }
+  }
+
+  .cx-equipo > span {
+    width: 4.4rem;
+    height: 4.4rem;
+  }
+}
+
+@container (min-width: 52rem) {
+  .cx-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 105rem) {
+  .cx-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .cx-card,
+  #redes.cx-card,
+  #equipo.cx-card {
+    height: 17rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cx-card,
+  .cx-card * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .cx-card:hover {
+    transform: none;
+  }
+}

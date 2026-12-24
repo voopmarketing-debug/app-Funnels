@@ -24,20 +24,10 @@ import { ChatIcon, ClockIcon, BoltIcon, HourglassIcon } from "./analytics/StatIc
 import { WhatsAppHealthPanel } from "./WhatsAppHealthPanel";
 import { isRecentWebhookError } from "@/lib/whatsappHealth";
 import { IntegrationCard, type IntegrationStatus } from "./IntegrationCard";
-import { WhatsAppLogo, SparkLogo, CatalogLogo, TemplateLogo, WebsiteLogo, TeamLogo, ProductsLogo, InventoryLogo, SocialLogo } from "./IntegrationLogos";
+import { CatalogScene, ProductScene, PromptScene, Robot, SocialScene, StockScene, TeamScene, TemplateScene, WebsiteScene, WhatsAppScene } from "./ConnectionScenes";
+import { CatalogLogo, SparkLogo, WhatsAppLogo } from "./IntegrationLogos";
 
 // Fixed brand tiles — same in light and dark, like Kommo's integration logos.
-const TILE = {
-  whatsapp: "linear-gradient(135deg, #128c4a, #0b5d32)",
-  ai: "linear-gradient(135deg, #8b5cf6, #5b21b6)",
-  catalog: "linear-gradient(135deg, #3b82f6, #1d4ed8)",
-  templates: "linear-gradient(135deg, #14b8a6, #0f766e)",
-  social: "linear-gradient(135deg, #5b6cf0, #c93d84)",
-  website: "linear-gradient(135deg, #f59e0b, #c2410c)",
-  team: "linear-gradient(135deg, #ec4899, #9d174d)",
-  products: "linear-gradient(135deg, #f97316, #9a3412)",
-  inventory: "linear-gradient(135deg, #64748b, #334155)",
-};
 
 function formatPercent(value: number | null): string {
   return value === null ? "—" : `${Math.round(value)}%`;
@@ -118,7 +108,7 @@ export default async function BusinessPage({
   // entirely for them, not just visually hidden.
   const canManageBusiness = membership.role !== "MEMBER";
 
-  const [analytics, activeContacts, agentMedia, approvedTemplates, websiteCount, teamMembers, productCount, stockedProducts, social] = await Promise.all([
+  const [analytics, activeContacts, agentMedia, approvedTemplates, websiteCount, teamMembers, productCount, stockedProducts, social, lastTemplate, lastWebsite, team, lastProduct] = await Promise.all([
     getBusinessAnalytics(id, custom ?? rangeKey),
     getActiveContactsThisMonth(id),
     canManageBusiness
@@ -132,8 +122,13 @@ export default async function BusinessPage({
     prisma.website.count({ where: { businessId: id } }),
     prisma.membership.count({ where: { businessId: id, role: "MEMBER" } }),
     prisma.product.count({ where: { businessId: id } }),
-    prisma.product.findMany({ where: { businessId: id, trackStock: true }, select: { stock: true, lowStockAt: true } }),
+    prisma.product.findMany({ where: { businessId: id, trackStock: true }, select: { stock: true, lowStockAt: true }, orderBy: { stock: "desc" } }),
     prisma.socialConnection.findUnique({ where: { businessId: id }, select: { fbPageId: true, igUserId: true, adAccountId: true } }),
+    // What the drawings of the connection cards show: the business's own things.
+    prisma.messageTemplate.findFirst({ where: { businessId: id, status: "APPROVED" }, orderBy: { createdAt: "desc" }, select: { bodyText: true, variableTags: true } }),
+    prisma.website.findFirst({ where: { businessId: id }, orderBy: { updatedAt: "desc" }, select: { name: true } }),
+    prisma.membership.findMany({ where: { businessId: id, role: "MEMBER" }, take: 3, orderBy: { createdAt: "asc" }, select: { user: { select: { name: true, email: true } } } }),
+    prisma.product.findFirst({ where: { businessId: id, active: true }, orderBy: [{ position: "asc" }, { createdAt: "desc" }], select: { name: true, price: true, currency: true, imageUrl: true } }),
   ]);
   const soldOutCount = stockedProducts.filter((p) => p.stock <= 0).length;
   const lowStockCount = stockedProducts.filter((p) => p.stock > 0 && p.stock <= p.lowStockAt).length;
@@ -175,6 +170,10 @@ export default async function BusinessPage({
       ? { tone: "done", label: "Conectado" }
       : { tone: "todo", label: "Sin conectar" };
 
+  const socialConnected = !!social && !!(social.fbPageId || social.adAccountId);
+  const connections = [whatsappConnected && !whatsappBroken, promptReady, agentMedia.length > 0, productCount > 0, stockedProducts.length > 0, approvedTemplates > 0, websiteCount > 0, socialConnected, teamMembers > 0];
+  const connectedCount = connections.filter(Boolean).length;
+
   // The health panel is reassurance when all is well (shown under the
   // connections) and an alarm when it isn't (moved to the top).
   const healthProblem =
@@ -199,11 +198,8 @@ export default async function BusinessPage({
     <div className="space-y-6 md:space-y-8">
       <header className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            className="flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white [&_svg]:h-6 [&_svg]:w-6"
-            style={{ background: TILE.ai }}
-          >
-            <SparkLogo />
+          <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-accent [&_svg]:h-8 [&_svg]:w-8">
+            <Robot />
           </span>
           <div className="min-w-0">
             <h1 className="truncate text-xl font-bold">{business.name}</h1>
@@ -310,154 +306,174 @@ export default async function BusinessPage({
 
       {canManageBusiness ? (
         <section className="space-y-3">
-          <div>
-            <h2 className="text-base font-semibold">Conexiones del agente</h2>
-            <p className="text-xs text-ink-muted">
-              Todo lo que tu agente necesita para vender. Empieza por lo <span className="font-semibold text-accent">obligatorio</span>.
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+              <h2 className="text-lg font-semibold tracking-tight">Conexiones del agente</h2>
+              <p className="text-sm text-ink-muted">
+                {connectedCount === connections.length
+                  ? "Tu agente tiene todo lo que necesita para vender."
+                  : "Todo lo que tu agente necesita para vender. Las de borde punteado te faltan."}
+              </p>
+            </div>
+            <p className="cx-avance">
+              <span>
+                {connectedCount} de {connections.length} conectadas
+              </span>
+              <span aria-hidden="true">
+                <span style={{ width: `${(connectedCount / connections.length) * 100}%` }} />
+              </span>
             </p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-7 lg:grid-cols-3 xl:grid-cols-4">
-            <IntegrationCard
-              id="whatsapp"
-              title="WhatsApp Business"
-              description="Conecta tu número con los datos que te da Meta para que el agente reciba y responda mensajes."
-              logo={<WhatsAppLogo />}
-              logoBackground={TILE.whatsapp}
-              status={whatsappStatus}
-              actionLabel={whatsappConnected ? "Configurar" : "Conectar"}
-              required
-              dialogTitle="Conectar WhatsApp Business"
-            >
-              <WabaCredentialsForm
-                businessId={id}
-                wabaPhoneNumberId={business.wabaPhoneNumberId ?? ""}
-                wabaId={business.wabaId ?? ""}
-                isAgency={agencyViewer}
-                signup={
-                  process.env.META_APP_ID && process.env.META_WA_CONFIG_ID
-                    ? { appId: process.env.META_APP_ID, configId: process.env.META_WA_CONFIG_ID }
-                    : null
+          <div className="cx">
+            <div className="cx-grid">
+              <IntegrationCard
+                id="whatsapp"
+                title="WhatsApp Business"
+                description="Tu agente recibe y responde aquí."
+                logo={<WhatsAppLogo />}
+                scene={<WhatsAppScene on={whatsappConnected && !whatsappBroken} />}
+                tone="lima"
+                wide
+                status={whatsappStatus}
+                actionLabel={whatsappConnected ? "Configurar" : "Conectar"}
+                required
+                dialogTitle="Conectar WhatsApp Business"
+              >
+                <WabaCredentialsForm
+                  businessId={id}
+                  wabaPhoneNumberId={business.wabaPhoneNumberId ?? ""}
+                  wabaId={business.wabaId ?? ""}
+                  isAgency={agencyViewer}
+                  signup={
+                    process.env.META_APP_ID && process.env.META_WA_CONFIG_ID
+                      ? { appId: process.env.META_APP_ID, configId: process.env.META_WA_CONFIG_ID }
+                      : null
+                  }
+                />
+              </IntegrationCard>
+              <IntegrationCard
+                id="instrucciones"
+                title="Instrucciones del agente"
+                description="Qué vendes y cómo hablar."
+                logo={<SparkLogo />}
+                scene={<PromptScene ready={promptReady} />}
+                tone="gris"
+                status={promptReady ? { tone: "done", label: "Entrenado" } : { tone: "todo", label: "Sin entrenar" }}
+                actionLabel={promptReady ? "Editar" : "Entrenar"}
+                required
+                dialogTitle="Instrucciones del agente de IA"
+              >
+                <AgentForm
+                  // Remounts when the prompt changes elsewhere (e.g. applied from
+                  // the Asistente Funnels), so the editor never shows a stale copy.
+                  key={business.agent?.updatedAt.toISOString() ?? "none"}
+                  businessId={id}
+                  systemPrompt={business.agent?.systemPrompt ?? ""}
+                  tone={business.agent?.tone ?? "cercano"}
+                  replyLength={business.agent?.replyLength ?? "breve"}
+                  industry={business.industry}
+                />
+              </IntegrationCard>
+              <IntegrationCard
+                id="catalogo"
+                title="Fotos y catálogo"
+                description="La IA los envía cuando los piden."
+                logo={<CatalogLogo />}
+                scene={<CatalogScene photos={agentMedia.filter((m) => m.mediaType === "image").slice(0, 3).map((m) => m.url)} count={agentMedia.length} />}
+                tone="negro"
+                status={
+                  agentMedia.length > 0
+                    ? { tone: "done", label: `${agentMedia.length} ${agentMedia.length === 1 ? "archivo" : "archivos"}` }
+                    : { tone: "todo", label: "Sin archivos" }
                 }
+                actionLabel={agentMedia.length > 0 ? "Administrar" : "Agregar"}
+                dialogTitle="Fotos y catálogo para la IA"
+              >
+                <AgentMediaManager businessId={id} media={agentMedia} />
+              </IntegrationCard>
+              <IntegrationCard
+                id="productos"
+                title="Productos"
+                description="Tu catálogo con precios."
+                scene={<ProductScene product={lastProduct} />}
+                tone="blanco"
+                status={
+                  productCount > 0
+                    ? { tone: "done", label: `${productCount} ${productCount === 1 ? "producto" : "productos"}` }
+                    : { tone: "todo", label: "Sin productos" }
+                }
+                actionLabel={productCount > 0 ? "Administrar" : "Agregar"}
+                href={`/dashboard/businesses/${id}/productos`}
               />
-            </IntegrationCard>
-            <IntegrationCard
-              id="instrucciones"
-              title="Instrucciones del agente"
-              description="Qué vendes, precios, horarios y cómo debe hablarle la IA a tus clientes."
-              logo={<SparkLogo />}
-              logoBackground={TILE.ai}
-              status={promptReady ? { tone: "done", label: "Entrenado" } : { tone: "todo", label: "Sin entrenar" }}
-              actionLabel={promptReady ? "Editar" : "Entrenar"}
-              required
-              dialogTitle="Instrucciones del agente de IA"
-            >
-              <AgentForm
-                // Remounts when the prompt changes elsewhere (e.g. applied from
-                // the Asistente Funnels), so the editor never shows a stale copy.
-                key={business.agent?.updatedAt.toISOString() ?? "none"}
-                businessId={id}
-                systemPrompt={business.agent?.systemPrompt ?? ""}
-                tone={business.agent?.tone ?? "cercano"}
-                replyLength={business.agent?.replyLength ?? "breve"}
-                industry={business.industry}
+              <IntegrationCard
+                id="inventario"
+                title="Inventario"
+                description="Te avisa cuando algo se acaba."
+                scene={<StockScene products={stockedProducts} />}
+                tone="negro"
+                status={inventoryStatus}
+                actionLabel={stockedProducts.length > 0 ? "Ver inventario" : "Activar"}
+                href={`/dashboard/businesses/${id}/inventario`}
               />
-            </IntegrationCard>
-            <IntegrationCard
-              id="catalogo"
-              title="Fotos y catálogo"
-              description="Fotos de productos o un PDF que la IA envía sola cuando un cliente los pide."
-              logo={<CatalogLogo />}
-              logoBackground={TILE.catalog}
-              status={
-                agentMedia.length > 0
-                  ? { tone: "done", label: `${agentMedia.length} ${agentMedia.length === 1 ? "archivo" : "archivos"}` }
-                  : { tone: "todo", label: "Sin archivos" }
-              }
-              actionLabel={agentMedia.length > 0 ? "Administrar" : "Agregar"}
-              dialogTitle="Fotos y catálogo para la IA"
-            >
-              <AgentMediaManager businessId={id} media={agentMedia} />
-            </IntegrationCard>
-            <IntegrationCard
-              id="productos"
-              title="Productos"
-              description="Tu catálogo con fotos y precios para tiendas y páginas de producto con pedido por WhatsApp."
-              logo={<ProductsLogo />}
-              logoBackground={TILE.products}
-              status={
-                productCount > 0
-                  ? { tone: "done", label: `${productCount} ${productCount === 1 ? "producto" : "productos"}` }
-                  : { tone: "todo", label: "Sin productos" }
-              }
-              actionLabel={productCount > 0 ? "Administrar" : "Agregar"}
-              href={`/dashboard/businesses/${id}/productos`}
-            />
-            <IntegrationCard
-              id="inventario"
-              title="Inventario"
-              description="Unidades de cada producto: se descuentan con cada venta y te avisamos cuando algo se esté acabando."
-              logo={<InventoryLogo />}
-              logoBackground={TILE.inventory}
-              status={inventoryStatus}
-              actionLabel={stockedProducts.length > 0 ? "Ver inventario" : "Activar"}
-              href={`/dashboard/businesses/${id}/inventario`}
-            />
-            <IntegrationCard
-              id="plantillas"
-              title="Plantillas de WhatsApp"
-              description="Mensajes aprobados por Meta para escribir después de 24 h y enviar difusiones."
-              logo={<TemplateLogo />}
-              logoBackground={TILE.templates}
-              status={
-                approvedTemplates > 0
-                  ? { tone: "done", label: `${approvedTemplates} ${approvedTemplates === 1 ? "aprobada" : "aprobadas"}` }
-                  : { tone: "todo", label: business.wabaId ? "Ninguna aprobada" : "Requiere WABA ID" }
-              }
-              actionLabel={approvedTemplates > 0 ? "Ver plantillas" : "Crear"}
-              href={`/dashboard/businesses/${id}/templates`}
-            />
-            <IntegrationCard
-              id="sitio-web"
-              title="Sitio web y agenda"
-              description="Una página hecha con IA y un calendario de citas que llevan clientes a tu WhatsApp."
-              logo={<WebsiteLogo />}
-              logoBackground={TILE.website}
-              status={
-                websiteCount > 0
-                  ? { tone: "done", label: `${websiteCount} ${websiteCount === 1 ? "página" : "páginas"}` }
-                  : { tone: "todo", label: "Sin páginas" }
-              }
-              actionLabel={websiteCount > 0 ? "Ver páginas" : "Crear"}
-              href={`/dashboard/businesses/${id}/website`}
-            />
-            <IntegrationCard
-              id="redes"
-              title="Redes sociales"
-              description="Métricas de tu Facebook, Instagram y anuncios de Meta: seguidores, publicaciones, gasto, CPM y CPC."
-              logo={<SocialLogo />}
-              logoBackground={TILE.social}
-              status={
-                social && (social.fbPageId || social.adAccountId)
-                  ? { tone: "done", label: [social.fbPageId && "Facebook", social.igUserId && "Instagram", social.adAccountId && "Ads"].filter(Boolean).join(" · ") }
-                  : { tone: "todo", label: "Sin conectar" }
-              }
-              actionLabel={social ? "Ver métricas" : "Conectar"}
-              href={`/dashboard/businesses/${id}/redes`}
-            />
-            <IntegrationCard
-              id="equipo"
-              title="Equipo de ventas"
-              description="Invita a tus vendedores para que atiendan conversaciones desde el CRM."
-              logo={<TeamLogo />}
-              logoBackground={TILE.team}
-              status={
-                teamMembers > 0
-                  ? { tone: "done", label: `${teamMembers} ${teamMembers === 1 ? "vendedor" : "vendedores"}` }
-                  : { tone: "todo", label: "Solo tú" }
-              }
-              actionLabel={teamMembers > 0 ? "Administrar" : "Invitar"}
-              href="/dashboard/account"
-            />
+              <IntegrationCard
+                id="plantillas"
+                title="Plantillas de WhatsApp"
+                description={"Para escribir después de 24\u00a0h."}
+                scene={<TemplateScene body={lastTemplate?.bodyText ?? null} tags={Array.isArray(lastTemplate?.variableTags) ? lastTemplate.variableTags.map(String) : []} />}
+                tone="negro"
+                status={
+                  approvedTemplates > 0
+                    ? { tone: "done", label: `${approvedTemplates} ${approvedTemplates === 1 ? "aprobada" : "aprobadas"}` }
+                    : { tone: "todo", label: business.wabaId ? "Ninguna aprobada" : "Requiere WABA ID" }
+                }
+                actionLabel={approvedTemplates > 0 ? "Ver plantillas" : "Crear"}
+                href={`/dashboard/businesses/${id}/templates`}
+              />
+              <IntegrationCard
+                id="sitio-web"
+                title="Sitio web y agenda"
+                description="Páginas y citas en línea."
+                scene={<WebsiteScene name={lastWebsite?.name ?? null} />}
+                tone="gris"
+                status={
+                  websiteCount > 0
+                    ? { tone: "done", label: `${websiteCount} ${websiteCount === 1 ? "página" : "páginas"}` }
+                    : { tone: "todo", label: "Sin páginas" }
+                }
+                actionLabel={websiteCount > 0 ? "Ver páginas" : "Crear"}
+                href={`/dashboard/businesses/${id}/website`}
+              />
+              <IntegrationCard
+                id="redes"
+                title="Redes sociales"
+                description="Seguidores, publicaciones y anuncios en un solo lugar."
+                scene={<SocialScene on={socialConnected} />}
+                tone="negro"
+                wide
+                status={
+                  socialConnected && social
+                    ? { tone: "done", label: [social.fbPageId && "Facebook", social.igUserId && "Instagram", social.adAccountId && "Ads"].filter(Boolean).join(" · ") }
+                    : { tone: "todo", label: "Sin conectar" }
+                }
+                actionLabel={social ? "Ver métricas" : "Conectar"}
+                href={`/dashboard/businesses/${id}/redes`}
+              />
+              <IntegrationCard
+                id="equipo"
+                title="Equipo de ventas"
+                description="Invita a quienes atienden contigo."
+                scene={<TeamScene owner={session.user.name ?? session.user.email ?? ""} members={team.map((m) => m.user.name ?? m.user.email)} />}
+                tone="blanco"
+                wide
+                status={
+                  teamMembers > 0
+                    ? { tone: "done", label: `${teamMembers} ${teamMembers === 1 ? "vendedor" : "vendedores"}` }
+                    : { tone: "todo", label: "Solo tú" }
+                }
+                actionLabel={teamMembers > 0 ? "Administrar" : "Invitar"}
+                href="/dashboard/account"
+              />
+            </div>
           </div>
         </section>
       ) : (
