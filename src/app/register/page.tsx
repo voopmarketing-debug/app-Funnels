@@ -4,8 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { registerBusiness, type RegisterState } from "@/lib/actions";
 import { INDUSTRY_OPTIONS } from "@/lib/agentOptions";
-import { SignupShell, TrustChips } from "@/components/SignupShell";
-import { TRIAL_DAYS } from "@/lib/plans";
+import { SignupShell } from "@/components/SignupShell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
@@ -38,9 +37,6 @@ export default function RegisterPage() {
         <div className="space-y-2">
           <h1 className="text-2xl font-bold">Crea tu cuenta</h1>
           <p className="text-sm text-ink-muted">En el siguiente paso activas tu prueba gratis.</p>
-          <div className="lg:hidden">
-            <TrustChips items={[`${TRIAL_DAYS} días gratis`, "Sin cobro hoy", "Cancela cuando quieras"]} />
-          </div>
         </div>
 
         <div className="space-y-1">
