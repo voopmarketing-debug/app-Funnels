@@ -102,7 +102,7 @@ export function ContactsTable({
             aria-label="Seleccionar todos los contactos de una etapa"
             value=""
             onChange={(e) => e.target.value && pickStage(e.target.value)}
-            className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-ink-muted"
+            className="h-[2.1rem] rounded-full bg-surface-3 px-3 text-sm font-semibold"
           >
             <option value="">Seleccionar una etapa…</option>
             {stages.map((s) => (
@@ -114,7 +114,8 @@ export function ContactsTable({
         )}
         <Link
           href={`?tab=list&pipeline=${currentPipelineId}${archivedView ? "" : "&archivados=1"}`}
-          className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-ink-muted transition hover:text-ink"
+          className="pn-btn"
+          data-chico=""
         >
           {archivedView ? "Volver a los contactos" : "Ver archivados"}
         </Link>
@@ -162,10 +163,10 @@ export function ContactsTable({
           ])}
         />
       </div>
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="crm-tabla">
         <table className="w-full min-w-[46rem] text-left text-sm">
           <thead>
-            <tr className="border-b border-border text-xs font-semibold uppercase tracking-wide text-ink-muted">
+            <tr className="border-b border-border text-sm font-medium text-ink-muted">
               <th className="w-10 py-3 pl-4">
                 <input
                   type="checkbox"
@@ -200,17 +201,17 @@ export function ContactsTable({
                   </td>
                   <td className="px-4 py-2.5">
                     <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} className="group flex items-center gap-3">
-                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
+                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="md" />
                       <span className="min-w-0">
                         <span className={`block truncate text-ink group-hover:text-accent ${c.unreadCount > 0 ? "font-bold" : "font-semibold"}`}>
                           {contactLabel(c.customerName, c.customerPhone)}
                         </span>
                         {c.customerEmail && <span className="block truncate text-xs text-ink-faint">{c.customerEmail}</span>}
-                        {c.messagesPaused && <span className="mt-0.5 inline-block rounded border border-border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Mensajes en pausa</span>}
+                        {c.messagesPaused && <span className="mt-0.5 inline-block pn-chip">Mensajes en pausa</span>}
                       </span>
                     </Link>
                   </td>
-                  <td className="fl-mono whitespace-nowrap px-4 py-2.5 text-xs text-ink-muted">{formatPhone(c.customerPhone)}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-sm text-ink-muted">{formatPhone(c.customerPhone)}</td>
                   <td className="whitespace-nowrap px-4 py-2.5">
                     <StagePicker
                       pipelines={pipelines}
@@ -218,7 +219,7 @@ export function ContactsTable({
                       onPick={(stageId) => move(c.id, stageId, c.stageId)}
                       disabled={pending}
                       title={`Mover ${contactLabel(c.customerName, c.customerPhone)} a otra etapa o embudo`}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-ink transition hover:bg-border"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-3 py-1 text-sm text-ink transition hover:bg-border"
                     >
                       <span className={`h-1.5 w-1.5 rounded-full ${style ? style.dot : "bg-ink-faint"}`} />
                       {stage?.name ?? "Mover a…"}
@@ -230,7 +231,7 @@ export function ContactsTable({
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
                       {tags.slice(0, 3).map((t) => (
-                        <span key={t} className="rounded border border-border px-1.5 py-0.5 text-[11px] text-ink-muted">
+                        <span key={t} className="pn-chip">
                           {t}
                         </span>
                       ))}
@@ -238,7 +239,7 @@ export function ContactsTable({
                       {tags.length === 0 && <span className="text-xs text-ink-faint">—</span>}
                     </div>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 text-right text-xs text-ink-muted">{formatTime(c.lastMessageAt)}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm text-ink-muted">{formatTime(c.lastMessageAt)}</td>
                 </tr>
               );
             })}

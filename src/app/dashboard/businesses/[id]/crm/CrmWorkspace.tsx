@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/Icon";
 import { stageStyle } from "@/lib/crmStages";
 import type { PipelineOption } from "@/lib/crmPipelines";
 import { CrmBoard, type CrmStage, type CrmConversation } from "../CrmBoard";
@@ -20,9 +21,9 @@ const DATE_OPTIONS: { key: DateFilter; label: string }[] = [
 
 const PRESETS: { key: Preset; label: string; dot: string }[] = [
   { key: "all", label: "Todos los contactos", dot: "bg-accent" },
-  { key: "pending", label: "Sin respuesta", dot: "bg-amber-400" },
-  { key: "unread", label: "No leídos", dot: "bg-sky-400" },
-  { key: "appointment", label: "Con cita agendada", dot: "bg-accent-secondary" },
+  { key: "pending", label: "Sin respuesta", dot: "bg-[#ff6b4a]" },
+  { key: "unread", label: "No leídos", dot: "bg-[#e4e7e0]" },
+  { key: "appointment", label: "Con cita agendada", dot: "bg-[#8f978c]" },
 ];
 
 type Filters = {
@@ -165,70 +166,33 @@ export function CrmWorkspace({
   const audienceLabel = chips.map((c) => c.label).join(" · ").slice(0, 200);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div ref={rootRef} className="relative flex-none border-b border-border bg-surface">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2 md:px-4">
+    <div className="crm flex h-full min-h-0 flex-col">
+      <div ref={rootRef} className="relative z-10 flex-none">
+        <div className="crm-barra">
           {leading}
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            className="flex flex-none items-center gap-1.5 rounded-md bg-accent/15 px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent/25"
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${presetInfo.dot}`} />
-            {presetInfo.label}
-          </button>
-          <label className="flex min-w-[7rem] flex-1 items-center gap-2 px-1">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4 flex-none text-ink-faint" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              value={filters.query}
-              onChange={(e) => update({ query: e.target.value })}
-              onFocus={() => setOpen(true)}
-              placeholder="Buscar y filtrar"
-              aria-label="Buscar y filtrar contactos"
-              className="h-8 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-ink-faint md:text-sm"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            className={`flex flex-none items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition ${
-              open || isFiltered ? "border-accent/50 text-accent" : "border-border text-ink-muted hover:text-ink"
-            }`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
-              <path d="M4 6h16M7 12h10M10 18h4" />
-            </svg>
-            Filtros{isFiltered ? ` (${chips.length})` : ""}
-          </button>
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 pl-1">
-            <span className="whitespace-nowrap text-xs text-ink-muted">
-              <span className="font-semibold text-ink">{filtered.length}</span>
-              <span className="max-2xl:sr-only"> {filtered.length === 1 ? "contacto" : "contactos"}</span>
-            </span>
-            {isFiltered && filtered.length > 0 && (
-              <BroadcastDialog
-                businessId={businessId}
-                pipelines={pipelines}
-                defaultPipelineId={currentPipelineId}
-                templates={templates}
-                stageCounts={stageCounts}
-                totalConversations={totalConversations}
-                audience={{ ids: filtered.map((c) => c.id), label: audienceLabel }}
-                triggerLabel={`Difusión a ${filtered.length}`}
-                triggerClassName="whitespace-nowrap rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover"
+          <div className="crm-barra-d">
+            <label className="pn-busca crm-busca">
+              <Icon name="search" />
+              <input
+                type="search"
+                value={filters.query}
+                onChange={(e) => update({ query: e.target.value })}
+                placeholder="Buscar"
+                aria-label="Buscar contactos por nombre, teléfono, correo o etiqueta"
               />
-            )}
+            </label>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="pn-btn" data-tono={isFiltered ? "blanco" : undefined}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+              Filtros{isFiltered ? ` (${chips.length})` : ""}
+            </button>
             {trailing}
           </div>
         </div>
 
         {open && (
-          <div className="absolute inset-x-2 top-full z-30 mt-1 grid max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-surface shadow-2xl md:grid-cols-[13rem_minmax(0,1fr)_15rem]">
+          <div className="absolute inset-x-3 top-full z-30 grid max-h-[70vh] overflow-y-auto rounded-[1.4rem] border border-border-strong bg-surface shadow-2xl md:inset-x-5 md:grid-cols-[13rem_minmax(0,1fr)_15rem]">
             <div className="border-b border-border p-2 md:border-b-0 md:border-r">
               {PRESETS.map((p) => (
                 <button
@@ -246,7 +210,7 @@ export function CrmWorkspace({
             </div>
 
             <div className="space-y-4 border-b border-border p-4 md:border-b-0 md:border-r">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Propiedades</p>
+              <p className="text-sm font-semibold text-ink">Propiedades</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="space-y-1">
                   <span className="text-xs text-ink-muted">Fecha de creación</span>
@@ -300,7 +264,7 @@ export function CrmWorkspace({
             </div>
 
             <div className="space-y-2 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">Etiquetas</p>
+              <p className="text-sm font-semibold text-ink">Etiquetas</p>
               <input
                 value={tagQuery}
                 onChange={(e) => setTagQuery(e.target.value)}
@@ -351,7 +315,10 @@ export function CrmWorkspace({
       </div>
 
       {isFiltered && (
-        <div className="flex flex-none flex-wrap items-center gap-1.5 px-3 pt-2 md:px-4">
+        <div className="flex flex-none flex-wrap items-center gap-1.5 px-3 pb-2 md:px-5">
+          <span className="mr-1 text-sm">
+            <b className="font-semibold">{filtered.length}</b> {filtered.length === 1 ? "contacto" : "contactos"}
+          </span>
           {chips.map((chip) => (
             <span key={chip.label} className="flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs text-ink">
               {chip.label}
@@ -363,14 +330,27 @@ export function CrmWorkspace({
           <button type="button" onClick={() => setFilters(EMPTY)} className="px-1 text-xs font-semibold text-accent hover:underline">
             Limpiar todo
           </button>
+          {filtered.length > 0 && (
+            <BroadcastDialog
+              businessId={businessId}
+              pipelines={pipelines}
+              defaultPipelineId={currentPipelineId}
+              templates={templates}
+              stageCounts={stageCounts}
+              totalConversations={totalConversations}
+              audience={{ ids: filtered.map((c) => c.id), label: audienceLabel }}
+              triggerLabel={`Enviar difusión a ${filtered.length}`}
+              triggerClassName="pn-btn pn-btn-lima ml-auto"
+            />
+          )}
         </div>
       )}
 
-      <div className="min-h-0 flex-1 pt-2">
+      <div className="min-h-0 flex-1">
         {view === "board" ? (
           <CrmBoard businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} fill />
         ) : (
-          <div className="h-full overflow-auto px-3 pb-3 md:px-4">
+          <div className="h-full overflow-auto px-3 pb-3 md:px-5">
             <ContactsTable businessId={businessId} stages={stages} conversations={filtered} pipelines={pipelines} currentPipelineId={currentPipelineId} archivedView={archivedView} />
           </div>
         )}

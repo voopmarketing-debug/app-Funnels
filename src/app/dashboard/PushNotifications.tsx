@@ -180,7 +180,7 @@ export function PushBanner() {
   if (dismissed || (state !== "off" && state !== "ios-install")) return null;
   return (
     <>
-    <div className="mb-3 flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 text-sm sm:mb-4 sm:gap-3 sm:px-4 sm:py-3">
+    <div className="pn-gris mb-3 flex items-center gap-2 rounded-[1.4rem] py-2 pl-4 pr-2 text-sm sm:mb-4 sm:gap-3">
       <p className="min-w-0 flex-1 text-ink">
         <strong className="sm:hidden"><IconText text={`${state === "ios-install" ? "🔔 Activa los avisos en tu iPhone" : "🔔 Avisos de chats nuevos"}`} /></strong>
         <strong className="hidden sm:inline"><IconText text="🔔 Entérate al instante cuando un cliente te escriba." /></strong>{" "}

@@ -229,7 +229,7 @@ function ActionCard({ action: initial }: { action: ChatAction }) {
   return (
     <div className="space-y-2.5 rounded-2xl border border-accent/40 bg-surface p-3 shadow-sm">
       <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <span className="fl-ai-badge flex h-6 w-6 flex-none items-center justify-center rounded-lg text-xs text-white" aria-hidden="true">
+        <span className="fl-ai-badge flex h-6 w-6 flex-none items-center justify-center rounded-lg text-xs text-accent-ink" aria-hidden="true">
           ✦
         </span>
         {preview.title}
@@ -649,7 +649,7 @@ export function AssistantChat() {
             aria-label="Abrir el Asistente Funnels"
             className="fl-raised flex items-center gap-2 rounded-full bg-surface p-2.5 text-sm font-semibold text-ink shadow-lg transition hover:-translate-y-0.5 md:px-4 md:py-3"
           >
-            <span className="fl-ai-badge flex h-8 w-8 items-center justify-center rounded-full text-base text-white md:h-7 md:w-7 md:text-sm" aria-hidden="true">
+            <span className="fl-ai-badge flex h-8 w-8 items-center justify-center rounded-full text-base text-accent-ink md:h-7 md:w-7 md:text-sm" aria-hidden="true">
               ✦
             </span>
             <span className="hidden md:inline">Asistente</span>
@@ -675,7 +675,7 @@ export function AssistantChat() {
           className="fixed inset-0 z-50 flex flex-col bg-surface pb-[env(safe-area-inset-bottom,0px)] pt-[env(safe-area-inset-top,0px)] md:inset-auto md:bottom-6 md:right-6 md:h-[min(42rem,calc(100dvh-3rem))] md:w-[26rem] md:rounded-3xl md:border md:border-border md:pb-0 md:pt-0 md:shadow-2xl"
         >
           <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-            <span className="fl-ai-badge flex h-9 w-9 flex-none items-center justify-center rounded-xl text-white" aria-hidden="true">
+            <span className="fl-ai-badge flex h-9 w-9 flex-none items-center justify-center rounded-xl text-accent-ink" aria-hidden="true">
               ✦
             </span>
             <div className="min-w-0 flex-1">

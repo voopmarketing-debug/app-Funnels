@@ -1,0 +1,528 @@
+/* The look every platform screen shares: black + lime + warm grey, flat pieces with round corners. Same family as Inicio
+   (conexiones.css), Conversaciones (chats.css) and the menu. The rules work on what the screens already use (Tailwind
+   utilities and .fl-* classes), so a screen that has not been redrawn still belongs to the family. */
+
+.fl-app,
+.fl-app dialog,
+.fl-app .pn-oscuro {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --surface: #161816;
+  --surface-2: #20241f;
+  --surface-3: #2b312b;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --ink: #f4f4f0;
+  --ink-muted: #a9ada6;
+  --ink-faint: #8f958c;
+  --accent: #b5ff2b;
+  --accent-hover: #a5ef18;
+  --accent-ink: #0b0d0b;
+  --accent-secondary: #e4e7e0;
+  --error: #ff7a5c;
+  --status-good: #b5ff2b;
+  --status-warn: #e4e7e0;
+  --status-bad: #ff8a6f;
+  --status-trial: #e4e7e0;
+  --glow-secondary: 228, 231, 224;
+  --glow-blue: 143, 149, 140;
+}
+
+.fl-app {
+  --radius-md: 0.65rem;
+  --radius-lg: 0.85rem;
+  --radius-xl: 1.05rem;
+  --radius-2xl: 1.4rem;
+  --radius-3xl: 1.6rem;
+  color: var(--ink);
+}
+
+.fl-app .fl-ambient-bg {
+  background: #0a0a0a;
+}
+
+/* ── Light surfaces: whatever sits inside takes dark ink, and its main button turns black ── */
+.fl-app .pn-gris,
+.fl-app .pn-lima,
+.fl-app .pn-blanco,
+.fl-app .pn-coral {
+  color-scheme: light;
+  --ink: #0b0d0b;
+  --ink-muted: #52584f;
+  --ink-faint: #61675e;
+  --surface: #fff;
+  --surface-2: #f1f3ee;
+  --surface-3: #dfe3da;
+  --border: rgba(11, 13, 11, 0.13);
+  --border-strong: rgba(11, 13, 11, 0.3);
+  --accent: #0b0d0b;
+  --accent-hover: #2b312b;
+  --accent-ink: #fff;
+  --accent-secondary: #52584f;
+  --error: #b3300f;
+  --status-good: #2f5d00;
+  --status-warn: #52584f;
+  --status-bad: #b3300f;
+  --glow-accent: 11, 13, 11;
+  color: var(--ink);
+}
+
+.fl-app .pn-gris {
+  background: #e4e7e0;
+}
+.fl-app .pn-lima {
+  --ink-muted: #35500a;
+  --ink-faint: #3d5a0c;
+  --surface-3: rgba(11, 13, 11, 0.14);
+  background: #b5ff2b;
+}
+.fl-app .pn-blanco {
+  --surface: #f1f3ee;
+  background: #fff;
+}
+.fl-app .pn-coral {
+  --ink-muted: #54190a;
+  background: #ff6b4a;
+}
+
+@layer components {
+  /* ── Cards ── */
+  .fl-app .fl-card,
+  .fl-app .fl-card-hero {
+    border-color: var(--border);
+    border-radius: 1.4rem;
+    background: var(--surface);
+    box-shadow: none;
+  }
+  .fl-app .fl-card-interactive:hover {
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .fl-app dialog {
+    border-radius: 1.6rem;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* ── Buttons: round and flat. The corner stops growing at 1.35rem, so a big selectable card stays a card ── */
+.fl-app :is(button, a, [role="button"]).bg-accent,
+.fl-app :is(button, a).border-border-strong:not(.bg-accent) {
+  border-radius: 1.35rem;
+  background-image: none;
+  box-shadow: none;
+  transform: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.fl-app :is(button, a, [role="button"]).bg-accent:not(:disabled):hover {
+  background-color: var(--accent-hover);
+  box-shadow: none;
+  transform: none;
+}
+.fl-app :is(button, a).border-border-strong:not(.bg-accent) {
+  border-color: transparent;
+  background-color: var(--surface-3);
+}
+.fl-app :is(button, a).border-border-strong:not(.bg-accent, :disabled):hover {
+  background-color: color-mix(in srgb, var(--ink) 20%, var(--surface));
+  box-shadow: none;
+  transform: none;
+}
+
+@layer components {
+  .fl-app .fl-raised {
+    border-color: var(--border);
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  .fl-app .fl-raised:hover {
+    border-color: var(--border-strong);
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* ── Switchers and chips ── */
+  .fl-app .fl-seg {
+    gap: 0.15rem;
+    border: 0;
+    border-radius: 1.35rem;
+    padding: 0.25rem;
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  .fl-app .fl-seg-item {
+    border-radius: 1.35rem;
+    font-weight: 500;
+  }
+  .fl-app .fl-seg-item:not([aria-checked="true"], [aria-current], [aria-selected="true"]):hover {
+    background: var(--surface-3);
+    box-shadow: none;
+  }
+  .fl-app .fl-seg-item:is([aria-checked="true"], [aria-current], [aria-selected="true"]) {
+    background: var(--accent);
+    box-shadow: none;
+    font-weight: 600;
+    transform: none;
+  }
+  .fl-app .fl-chip {
+    border-color: transparent;
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  .fl-app .fl-chip:hover {
+    background: var(--surface-3);
+    transform: none;
+  }
+  .fl-app .fl-chip:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]) {
+    border-color: transparent;
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--accent-ink);
+  }
+  .fl-app .fl-option:not(:disabled):hover {
+    box-shadow: none;
+    transform: none;
+  }
+  .fl-app .fl-option:is([aria-pressed="true"], [aria-checked="true"]) {
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+}
+
+/* ── What the AI does: lime, not a rainbow ── */
+.fl-app .fl-ai-badge {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.fl-app .fl-ai-frame {
+  animation: none;
+  background: var(--border-strong);
+  box-shadow: none;
+}
+
+/* ── Type: no shouting capitals ── */
+.fl-app .uppercase {
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+.fl-app :is(h1, h2, h3) {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+/* ── Header of a screen (PageHead.tsx) ── */
+.pn-pagina {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.pn-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+.pn-head-t {
+  min-width: 0;
+}
+.pn-head h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.05em;
+  line-height: 1.12;
+}
+.pn-head p {
+  max-width: 44rem;
+  margin-top: 0.2rem;
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+  text-wrap: pretty;
+}
+.pn-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.3rem;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.pn-volver:hover {
+  color: var(--ink);
+}
+.pn-head-r {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ── Pieces ── */
+.pn-btn {
+  display: inline-flex;
+  height: 2.5rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 99px;
+  padding: 0 1.05rem;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.pn-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 20%, var(--surface));
+}
+.pn-btn:disabled {
+  opacity: 0.55;
+}
+.pn-btn-lima,
+.pn-btn[data-tono="lima"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.pn-btn-lima:hover:not(:disabled),
+.pn-btn[data-tono="lima"]:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.pn-btn[data-tono="blanco"] {
+  background: #fff;
+  color: #0b0d0b;
+}
+.pn-btn[data-chico] {
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  font-size: 0.8rem;
+}
+.pn-btn[data-solo] {
+  width: 2.5rem;
+  padding: 0;
+}
+
+.pn-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 1.4rem;
+  padding: 1.15rem;
+  background: var(--surface);
+}
+.pn-card:is(.pn-gris, .pn-lima, .pn-blanco, .pn-coral) {
+  border-color: transparent;
+}
+.pn-t {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.pn-n {
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pn-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 99px;
+  padding: 0.2rem 0.65rem;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pn-chip[data-tono="lima"] {
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.pn-chip[data-tono="gris"] {
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.pn-chip[data-tono="coral"] {
+  background: #ff6b4a;
+  color: #0b0d0b;
+}
+.pn-chip[data-tono="negro"] {
+  background: #0b0d0b;
+  color: #fff;
+}
+.pn-barra {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-3);
+}
+.pn-barra > i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+}
+.pn-barra[data-tono="coral"] > i {
+  background: #ff6b4a;
+}
+.pn-barra[data-tono="gris"] > i {
+  background: #e4e7e0;
+}
+.pn-ico {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: var(--surface-3);
+  font-size: 1.15rem;
+}
+.pn-ico[data-tono="lima"] {
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.pn-ico[data-tono="negro"] {
+  background: #0b0d0b;
+  color: #b5ff2b;
+}
+.pn-ico[data-tono="coral"] {
+  background: #ff6b4a;
+  color: #0b0d0b;
+}
+.pn-fila {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.8rem;
+  border-radius: 1.05rem;
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-2);
+}
+
+/* ── Nothing here yet (EmptyState.tsx): a drawing, one idea and one button ── */
+.pn-vacio {
+  display: grid;
+  min-height: min(24rem, 60dvh);
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  border-radius: 1.6rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+.pn-vacio > svg {
+  width: min(15rem, 70%);
+  height: auto;
+  margin-bottom: 0.75rem;
+}
+.pn-vacio h2 {
+  font-size: 1.6rem;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.pn-vacio p {
+  max-width: 30rem;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+.pn-vacio-b {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+/* ── The three-dots menu (MoreMenu.tsx) ── */
+.pn-mas {
+  position: relative;
+  flex: none;
+}
+.pn-mas-caja {
+  position: absolute;
+  z-index: 45;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  width: max-content;
+  min-width: 14rem;
+  max-width: calc(100vw - 2rem);
+  gap: 0.15rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 1.3rem;
+  padding: 0.4rem;
+  background: var(--surface);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.7);
+}
+.pn-mas-caja[hidden] {
+  display: none;
+}
+.pn-op {
+  display: flex;
+  width: 100%;
+  min-height: 2.6rem;
+  align-items: center;
+  gap: 0.7rem;
+  border-radius: 0.95rem;
+  padding: 0.45rem 0.8rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+}
+.pn-op:hover {
+  background: var(--surface-3);
+}
+.pn-op[data-tono="coral"] {
+  color: var(--error);
+}
+
+/* ── Search box ── */
+.pn-busca {
+  display: flex;
+  height: 2.5rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: 99px;
+  padding: 0 0.95rem;
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+.pn-busca:focus-within {
+  border-color: var(--accent);
+}
+.pn-busca input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+}
+.pn-busca input::placeholder {
+  color: var(--ink-faint);
+}
+@media (max-width: 767px) {
+  .pn-busca input {
+    font-size: 16px;
+  }
+}

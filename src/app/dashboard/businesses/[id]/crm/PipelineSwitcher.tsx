@@ -12,7 +12,7 @@ export function PipelineSwitcher({
 }: {
   pipelines: { id: string; name: string }[];
   selectedPipelineId: string;
-  /** The funnel's name as the heading of the CRM toolbar (bold capitals) instead of a small dropdown. */
+  /** The funnel's name as the heading of the CRM toolbar instead of a small dropdown. */
   title?: boolean;
 }) {
   const router = useRouter();
@@ -28,7 +28,7 @@ export function PipelineSwitcher({
         params.delete("conv");
         router.push(`${pathname}?${params.toString()}`);
       }}
-      className={title ? "fl-select-key h-8 max-w-[16rem] py-0 pl-3 text-sm font-bold uppercase tracking-wide text-ink outline-none" : "fl-select-key py-2 pl-3 text-xs font-semibold text-ink outline-none"}
+      className={title ? "crm-embudo" : "fl-select-key py-2 pl-3 text-xs font-semibold text-ink outline-none"}
       title="Cambiar de embudo"
     >
       {pipelines.map((p) => (

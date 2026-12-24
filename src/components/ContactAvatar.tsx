@@ -4,10 +4,7 @@ import { contactInitial, isBsuid } from "@/lib/contactDisplay";
 // itself for contacts without one — each chat gets a stable colour picked from
 // its phone, with the initial (or a generic silhouette when the name has no
 // letters) so conversations are recognisable at a glance.
-const PALETTE = [
-  "#0ea5a4", "#2563eb", "#7c3aed", "#db2777", "#ea580c",
-  "#ca8a04", "#16a34a", "#0891b2", "#9333ea", "#dc2626",
-];
+const PALETTE = ["#e4e7e0", "#b5ff2b", "#c6ccc0", "#d6f59b", "#9aa296"];
 
 function hash(s: string): number {
   let h = 0;
@@ -39,10 +36,10 @@ export function ContactAvatar({
     <span
       aria-hidden="true"
       style={{ backgroundColor: color }}
-      className={`fl-mono inline-flex flex-none select-none items-center justify-center rounded-full font-bold text-white ${SIZES[size]} ${className}`}
+      className={`inline-flex flex-none select-none items-center justify-center rounded-[34%] font-semibold text-[#0b0d0b] ${SIZES[size]} ${className}`}
     >
       {hasLetter ? (
-        contactInitial(name, phone).slice(0, 1)
+        contactInitial(name, phone).slice(0, 1).toUpperCase()
       ) : (
         <svg viewBox="0 0 24 24" className="h-[60%] w-[60%]" fill="currentColor" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />

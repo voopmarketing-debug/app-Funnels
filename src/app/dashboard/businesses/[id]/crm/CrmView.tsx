@@ -1,4 +1,5 @@
-import { IconText } from "@/components/Icon";
+import "./crm.css";
+import { Icon, IconText } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
@@ -8,6 +9,7 @@ import { isReplyWindowOpen } from "@/lib/messageWindow";
 import { PipelineManager } from "../PipelineManager";
 import { CrmWorkspace } from "./CrmWorkspace";
 import { PipelineSettingsButton } from "./PipelineSettingsButton";
+import { MoreMenu } from "@/app/dashboard/MoreMenu";
 import { CrmTabs } from "./CrmTabs";
 import { PipelineSwitcher } from "./PipelineSwitcher";
 import { ConversationSplitView } from "./ConversationSplitView";
@@ -339,9 +341,9 @@ export async function CrmView({
         <div className="flex h-full flex-col bg-background max-md:h-[calc(100dvh-7rem)] max-md:min-h-[26rem]">
           <CrmLivePoller businessId={id} />
           {usageWarning && (
-            <p className="flex-none border-b border-[var(--status-warn)]/40 bg-[var(--status-warn)]/10 px-4 py-1.5 text-xs text-ink">
+            <p className="flex-none pn-gris px-4 py-2 text-sm">
               {usageWarning}{" "}
-              <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
+              <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
                 Ampliar mi plan
               </a>
             </p>
@@ -363,18 +365,19 @@ export async function CrmView({
                   {allPipelines.length > 1 ? (
                     <PipelineSwitcher pipelines={pipelineList} selectedPipelineId={selectedPipeline.id} title />
                   ) : (
-                    <h1 className="truncate text-sm font-bold uppercase tracking-wide text-ink">{selectedPipeline.name}</h1>
+                    <h1 className="crm-nombre">{selectedPipeline.name}</h1>
                   )}
                   <PipelineAiToggle key={selectedPipeline.id} businessId={id} pipelineId={selectedPipeline.id} enabled={selectedPipeline.aiEnabled} />
-                  <CrmTabs activeTab={tab} compact />
                 </>
               }
               trailing={
                 <>
-                  <ImportContactsDialog businessId={id} stages={stages} iconOnly />
-                  <PipelineSettingsButton count={allPipelines.length} iconOnly>
+                  <CrmTabs activeTab={tab} />
+                  <MoreMenu>
+                  <PipelineSettingsButton count={allPipelines.length} menuItem>
                     <PipelineManager businessId={id} pipelines={allPipelines} />
                   </PipelineSettingsButton>
+                  <ImportContactsDialog businessId={id} stages={stages} menuItem />
                   <BroadcastDialog
                     businessId={id}
                     businessName={business.name}
@@ -383,23 +386,26 @@ export async function CrmView({
                     templates={approvedTemplates}
                     stageCounts={stageCountMap}
                     totalConversations={totalConversations}
-                    triggerLabel={<IconText text="✉️" />}
-                    triggerTitle="Nueva difusión"
-                    triggerClassName="h-8 w-8 rounded-md border border-border-strong text-sm text-ink transition hover:border-accent hover:text-accent"
+                    triggerLabel={
+                      <>
+                        <Icon name="megaphone" /> Nueva difusión
+                      </>
+                    }
+                    triggerClassName="pn-op"
                   />
                   <Link
                     href={`/dashboard/businesses/${id}/automatizaciones`}
-                    title="Automatizaciones"
-                    className="whitespace-nowrap rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                    className="pn-op"
                   >
-                    <IconText text="⚡" /><span className="max-md:hidden"> Automatiza</span>
+                    <Icon name="bolt" /> Automatizar este embudo
                   </Link>
+                  </MoreMenu>
                   <ContactFormDialog
                     mode="create"
                     businessId={id}
                     stages={stages}
-                    triggerLabel="+ Nuevo lead"
-                    triggerClassName="whitespace-nowrap rounded-md bg-accent px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide text-accent-ink transition hover:bg-accent-hover"
+                    triggerLabel="+ Nuevo contacto"
+                    triggerClassName="pn-btn pn-btn-lima"
                   />
                 </>
               }

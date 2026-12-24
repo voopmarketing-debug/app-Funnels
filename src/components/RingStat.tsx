@@ -8,7 +8,7 @@ export function RingStat({
   strokeWidth = 9,
   trackColor = "var(--border)",
   gradientFrom = "var(--accent)",
-  gradientTo = "var(--accent-secondary)",
+  gradientTo = "var(--accent)",
   gradientId,
   children,
 }: {

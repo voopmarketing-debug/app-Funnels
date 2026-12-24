@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon, IconText } from "@/components/Icon";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { importContacts, type ImportContactsResult } from "@/lib/actions";
@@ -49,7 +49,7 @@ function downloadTemplate() {
   URL.revokeObjectURL(url);
 }
 
-export function ImportContactsDialog({ businessId, stages, iconOnly = false }: { businessId: string; stages: { id: string; name: string }[]; iconOnly?: boolean }) {
+export function ImportContactsDialog({ businessId, stages, menuItem = false }: { businessId: string; stages: { id: string; name: string }[]; menuItem?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
   return (
@@ -62,9 +62,9 @@ export function ImportContactsDialog({ businessId, stages, iconOnly = false }: {
         }}
         title="Importar contactos"
         aria-label="Importar contactos"
-        className={`rounded-md border border-border-strong text-xs font-semibold text-ink transition hover:border-accent hover:text-accent ${iconOnly ? "h-8 w-8" : "px-3 py-1.5"}`}
+        className={menuItem ? "pn-op" : "pn-btn"}
       >
-        {iconOnly ? "⇪" : "⇪ Importar"}
+        <Icon name="arrowUp" /> {menuItem ? "Importar contactos" : "Importar"}
       </button>
       <dialog ref={dialogRef} className="fl-card-hero w-[calc(100%-2rem)] max-w-lg p-0">
         <ImportForm key={formKey} businessId={businessId} stages={stages} onClose={() => dialogRef.current?.close()} />

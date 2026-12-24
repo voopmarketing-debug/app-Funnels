@@ -103,7 +103,7 @@ export function StagePicker({
               {groups.length === 0 && <p className="px-3 py-6 text-center text-sm text-ink-muted">No hay resultados.</p>}
               {groups.map((p) => (
                 <div key={p.id} className="mb-1.5">
-                  <p className="flex items-center gap-2 px-2.5 pt-2 pb-1 text-[11px] font-bold tracking-wide text-ink-faint uppercase">
+                  <p className="flex items-center gap-2 px-2.5 pt-2 pb-1 text-xs font-semibold text-ink-faint">
                     <span className="truncate">{p.name}</span>
                     {p.isDefault && <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold tracking-normal normal-case text-ink-muted">Principal</span>}
                   </p>

@@ -1,11 +1,10 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
 import { useCallback, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContact } from "@/lib/actions";
-import { stageStyle } from "@/lib/crmStages";
+import { isWonStage } from "@/lib/crmStages";
 import { contactLabel } from "@/lib/contactDisplay";
 import { ContactAvatar } from "@/components/ContactAvatar";
 import { previewIcon, previewText, useListTimeFormatter } from "./crm/crmDisplay";
@@ -76,13 +75,11 @@ export function CrmBoard({
   const stageOf = (c: CrmConversation) => movedTo[c.id] ?? c.stageId;
 
   return (
-    // Kommo-style board: quiet columns with a coloured rule under each
-    // header, cards that show who, when, the last message and tags.
+    // Each stage is a light card with its count; the one where the sale is closed is lime.
     <>
-      <div className={`flex snap-x gap-3 overflow-x-auto ${fill ? "h-full min-h-0 px-3 pb-3 pt-1 md:px-4" : "h-[calc(100dvh-20rem)] min-h-[26rem] pb-2"}`}>
+      <div className={`crm-tablero ${fill ? "h-full px-3 pb-3 md:px-5 md:pb-4" : "h-[calc(100dvh-20rem)] min-h-[26rem] pb-2"}`}>
         {stages.map((stage, stageIndex) => {
           const items = conversations.filter((c) => stageOf(c) === stage.id);
-          const style = stageStyle(stage.position);
           const isDropTarget = dragOverStageId === stage.id;
 
           return (
@@ -101,30 +98,23 @@ export function CrmBoard({
                 setDraggingId(null);
                 if (conversationId) moveToStage(conversationId, stage.id);
               }}
-              className={`flex w-[85vw] max-w-[19rem] flex-none snap-start flex-col rounded-xl transition sm:w-72 md:min-w-[17rem] md:max-w-[27rem] md:flex-1 ${
-                isDropTarget ? "bg-accent/10 ring-2 ring-accent/50" : "bg-surface-2/40"
-              }`}
+              data-soltar={isDropTarget || undefined}
+              className={`crm-col ${isWonStage(stage.name) ? "pn-lima" : "pn-gris"}`}
             >
-              <header className="relative px-3 pt-3 text-center">
+              <header className="crm-col-h">
+                <h3>{stage.name}</h3>
                 <Link
                   href={`/dashboard/businesses/${businessId}/automatizaciones?receta=seguimiento&etapa=${stage.id}`}
                   title="Automatizar esta etapa: seguimientos, promociones y recordatorios"
                   aria-label={`Automatizar la etapa ${stage.name}`}
-                  className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-ink-faint transition hover:bg-surface hover:text-accent"
                 >
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
-                    <path d="M11 1 3 11.5h5L7 19l9-11.5h-5L11 1Z" />
-                  </svg>
+                  <Icon name="bolt" size={17} />
                 </Link>
-                <h3 className="truncate text-xs font-bold uppercase tracking-wider text-ink">{stage.name}</h3>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  {items.length} {items.length === 1 ? "contacto" : "contactos"}
-                </p>
-                <div className={`mt-2.5 h-0.5 rounded-full ${style.dot}`} />
+                <b>{items.length}</b>
               </header>
 
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
-                {/* Kommo's "Lead rápido": a new contact straight into the first column. */}
+              <div className="crm-col-l">
+                {/* A new contact straight into the first column. */}
                 {stageIndex === 0 && <QuickLead businessId={businessId} stageId={stage.id} />}
                 {items.map((c) => {
                   const preview = previewText(c);
@@ -143,50 +133,39 @@ export function CrmBoard({
                         setDraggingId(null);
                         setDragOverStageId(null);
                       }}
-                      className={`group relative cursor-grab rounded-lg border border-border bg-surface p-3 shadow-sm transition hover:border-accent/50 active:cursor-grabbing ${
-                        draggingId === c.id ? "opacity-40" : ""
-                      }`}
+                      data-moviendo={draggingId === c.id || undefined}
+                      className="crm-carta group"
                     >
-                      <div className="flex gap-2.5">
-                        <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline gap-2 pr-6">
-                            <Link
-                              href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`}
-                              draggable={false}
-                              className={`min-w-0 flex-1 truncate text-sm text-ink hover:text-accent ${isUnread ? "font-bold" : "font-semibold"}`}
-                            >
-                              {contactLabel(c.customerName, c.customerPhone)}
-                            </Link>
-                          </div>
-                          <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-ink-faint">
-                            <span>{formatTime(c.lastMessageAt)}</span>
-                            {isUnread && (
-                              <span className="fl-mono flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-ink">
-                                {c.unreadCount > 9 ? "9+" : c.unreadCount}
+                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="lg" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} draggable={false} className="crm-carta-n">
+                            {contactLabel(c.customerName, c.customerPhone)}
+                          </Link>
+                          <span className="crm-carta-t">{formatTime(c.lastMessageAt)}</span>
+                        </div>
+                        <div className="mt-0.5 flex items-start justify-between gap-2">
+                          <p className="crm-carta-m">
+                            {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
+                            {preview}
+                          </p>
+                          {isUnread && <span className="crm-carta-s">{c.unreadCount > 9 ? "9+" : c.unreadCount}</span>}
+                        </div>
+                        {(tags.length > 0 || c.appointmentAt) && (
+                          <div className="mt-2 flex flex-wrap gap-1">
+                            {c.appointmentAt && (
+                              <span className="pn-chip" data-tono="negro">
+                                <Icon name="calendar" /> Con cita
                               </span>
                             )}
-                            {c.appointmentAt && <span title="Tiene cita agendada"><IconText text="📅" /></span>}
-                          </p>
-                          {preview && (
-                            <p className="mt-1 line-clamp-2 break-words text-xs text-ink-muted">
-                              {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
-                              {preview}
-                            </p>
-                          )}
-                          {tags.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1">
-                              {tags.slice(0, 2).map((t) => (
-                                <span key={t} className="max-w-full truncate rounded border border-border px-1.5 py-0.5 text-[11px] text-ink-muted">
-                                  {t}
-                                </span>
-                              ))}
-                              {tags.length > 2 && (
-                                <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-ink-faint">+{tags.length - 2}</span>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                            {tags.slice(0, 2).map((t) => (
+                              <span key={t} className="pn-chip crm-etq">
+                                <span className="truncate">{t}</span>
+                              </span>
+                            ))}
+                            {tags.length > 2 && <span className="pn-chip">+{tags.length - 2}</span>}
+                          </div>
+                        )}
                       </div>
                       {/* Moving without drag & drop (phones, keyboards) and to another embudo. */}
                       <StagePicker
@@ -195,7 +174,7 @@ export function CrmBoard({
                         onPick={(stageId) => moveToStage(c.id, stageId)}
                         disabled={isPending}
                         title={`Mover ${contactLabel(c.customerName, c.customerPhone)} a otra etapa o embudo`}
-                        className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-md text-ink-faint transition hover:bg-surface-2 hover:text-ink md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+                        className="crm-mover"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-3.5 w-3.5" aria-hidden="true">
                           <path d="M7 7h11l-3-3M17 17H6l3 3" />
@@ -206,7 +185,7 @@ export function CrmBoard({
                 })}
 
                 {items.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-border px-2 py-6 text-center text-xs text-ink-faint">
+                  <p className="crm-hueco">
                     {isDropTarget ? "Suelta aquí" : "Arrastra contactos aquí"}
                   </p>
                 )}
@@ -220,7 +199,7 @@ export function CrmBoard({
   );
 }
 
-/** The dashed "Lead rápido" card: name and WhatsApp number, Enter to add. */
+/** The dashed "Agregar rápido" card: name and WhatsApp number, Enter to add. */
 function QuickLead({ businessId, stageId }: { businessId: string; stageId: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -250,16 +229,16 @@ function QuickLead({ businessId, stageId }: { businessId: string; stageId: strin
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="w-full rounded-lg border border-dashed border-border-strong px-3 py-4 text-center text-sm font-medium text-ink-muted transition hover:border-accent hover:text-ink"
+        className="crm-rapido"
       >
-        Lead rápido
+        + Agregar rápido
       </button>
     );
   }
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-lg border border-accent/50 bg-surface p-3">
-      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" aria-label="Nombre del lead" maxLength={120} className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
-      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp (con indicativo)" aria-label="WhatsApp del lead" inputMode="tel" className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
+    <form onSubmit={submit} className="flex-none space-y-2 rounded-[1.1rem] bg-surface p-3">
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" aria-label="Nombre del contacto" maxLength={120} className="w-full rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
+      <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp (con indicativo)" aria-label="WhatsApp del contacto" inputMode="tel" className="w-full rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
       {error && <p className="text-xs text-error">{error}</p>}
       <div className="flex items-center justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="rounded-md px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink">

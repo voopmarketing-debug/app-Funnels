@@ -9,7 +9,7 @@ export const DEFAULT_PIPELINE_STAGE_NAMES = [
 ];
 
 // Tailwind class fragments cycled by column position — kept to the brand's
-// existing palette (accent lime, accent-secondary purple, error red) instead
+// existing palette (accent lime, accent-secondary grey, error red) instead
 // of introducing new colors, and independent of whatever the business names
 // its stages.
 const STAGE_COLOR_PALETTE: { dot: string; border: string }[] = [
@@ -22,4 +22,10 @@ const STAGE_COLOR_PALETTE: { dot: string; border: string }[] = [
 
 export function stageStyle(position: number): { dot: string; border: string } {
   return STAGE_COLOR_PALETTE[position % STAGE_COLOR_PALETTE.length];
+}
+
+/** The stage where the sale is closed: the board paints it lime. Businesses name it their own way. */
+export function isWonStage(name: string): boolean {
+  const n = name.toLowerCase();
+  return !/\bno\b|perdid/.test(n) && /ganad|vendid|compr[oó]|pagad|pag[oó]\b|cerrad|cliente/.test(n);
 }

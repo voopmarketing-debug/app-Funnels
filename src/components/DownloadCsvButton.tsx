@@ -38,7 +38,7 @@ export function DownloadCsvButton({
       disabled={rows.length === 0}
       className={
         className ??
-        "flex items-center gap-1.5 rounded-md border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
+        "flex h-[2.1rem] items-center gap-1.5 rounded-full border border-border-strong px-3.5 text-sm font-semibold text-ink transition disabled:cursor-not-allowed disabled:opacity-40"
       }
     >
       <DownloadIcon /> {label}
