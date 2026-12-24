@@ -216,7 +216,7 @@
 }
 
 .cz-bg .cz-bg-img {
-  filter: brightness(1.18) saturate(1.1) contrast(1.05);
+  filter: brightness(1.02) saturate(1.1) contrast(1.05);
 }
 
 .cz-bg .cz-bg-amb,
@@ -249,6 +249,96 @@
 
 .cz-fog-b {
   background: radial-gradient(35% 28% at 60% 70%, rgba(181, 255, 43, 0.18), transparent 70%), radial-gradient(28% 22% at 15% 25%, rgba(60, 200, 110, 0.16), transparent 70%);
+}
+
+/* Reflectores de estreno: haces de luz que salen de la ciudad y se cruzan en el cielo. Se mueven siempre (así los pidió
+   el dueño): con «reducir movimiento» activado solo van más despacio. */
+.cz-luces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.86;
+}
+
+.cz-haz {
+  --t: 11s;
+  position: absolute;
+  bottom: -6%;
+  left: var(--x);
+  width: var(--w, 15rem);
+  height: var(--alto, 145%);
+  margin-left: calc(var(--w, 15rem) / -2);
+  transform-origin: 50% 100%;
+  transform: rotate(var(--de));
+  animation: cz-barrer var(--t) ease-in-out var(--r, 0s) infinite alternate;
+  will-change: transform;
+}
+
+.cz-haz > i {
+  position: absolute;
+  inset: 0;
+  filter: blur(7px);
+}
+
+.cz-haz > i::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(48.5% 100%, 51.5% 100%, 100% 0, 0 0);
+  background:
+    linear-gradient(90deg, transparent 12%, rgba(236, 255, 200, 0.5) 50%, transparent 88%),
+    linear-gradient(to top, rgba(226, 255, 170, 0.95), rgba(181, 255, 43, 0.5) 38%, rgba(181, 255, 43, 0.2) 75%, transparent);
+}
+
+.cz-haz-logo {
+  --x: 13%;
+  --w: clamp(6.5rem, 11vw, 10.5rem);
+  --alto: 92%;
+  --de: -7deg;
+  --a: 17deg;
+  --t: 13s;
+}
+
+.cz-haz-b { --x: 34%; --de: 24deg; --a: -26deg; --t: 10s; --r: -4s; }
+.cz-haz-c { --x: 67%; --de: -28deg; --a: 20deg; --t: 12s; --r: -7s; }
+.cz-haz-d { --x: 90%; --de: 14deg; --a: -30deg; --t: 9s; --r: -2s; }
+.cz-haz-e { --x: 97%; --w: 10rem; --de: -34deg; --a: 4deg; --t: 14s; --r: -9s; }
+
+.cz-senal {
+  position: absolute;
+  top: calc(var(--w) / -2);
+  left: 0;
+  display: grid;
+  width: var(--w);
+  height: var(--w);
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 255, 210, 0.95), rgba(181, 255, 43, 0.85) 58%, rgba(181, 255, 43, 0.5) 72%, transparent 74%);
+  box-shadow: 0 0 60px 18px rgba(181, 255, 43, 0.35);
+}
+
+/* La figura es la sombra: el logo en oscuro dentro del círculo de luz */
+.cz-senal svg {
+  width: 48%;
+  filter: brightness(0);
+}
+
+@keyframes cz-barrer {
+  to {
+    transform: rotate(var(--a));
+  }
+}
+
+@media (max-width: 700px) {
+  .cz-haz { --w: 9rem; }
+  .cz-haz-logo { --x: 20%; --w: 6.2rem; --alto: 90%; --de: -4deg; --a: 15deg; }
+  .cz-haz-b { --x: 52%; }
+  .cz-haz-e { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cz-haz { animation-duration: calc(var(--t) * 2.2); }
 }
 
 /* Solo un velo suave detrás del texto y el pie que se funde con el bloque siguiente: los bordes quedan limpios para que se vea la ciudad */

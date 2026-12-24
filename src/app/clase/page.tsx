@@ -59,6 +59,20 @@ export default function ClasePage() {
           <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-lit" />
           <div className="cz-fog cz-fog-a" />
           <div className="cz-fog cz-fog-b" />
+          {/* Reflectores que barren el cielo; el primero termina en el logo proyectado sobre las nubes */}
+          <div className="cz-luces">
+            <div className="cz-haz cz-haz-logo">
+              <i />
+              <span className="cz-senal">
+                <FunnelsLogoMark />
+              </span>
+            </div>
+            {["b", "c", "d", "e"].map((k) => (
+              <div key={k} className={`cz-haz cz-haz-${k}`}>
+                <i />
+              </div>
+            ))}
+          </div>
         </div>
         <HeroGlow />
         <div className="cz-wrap cz-hero-in">
@@ -108,7 +122,7 @@ export default function ClasePage() {
             <p className="cz-eyebrow">Quién te va a enseñar</p>
             <h2 className="cz-h2">He manejado más de 100 millones en pauta. Ahora te enseño a no perder ventas</h2>
             <p className="cz-lead">
-              Soy {FOUNDER.name}, {FOUNDER.role}. En Weibook y Bodytech vi cómo se pierden ventas porque <strong>nadie contesta a tiempo</strong>. Por eso creé una plataforma donde un agente de IA responde, agenda y hace seguimiento por ti, las 24 horas.
+              Soy {FOUNDER.name}, {FOUNDER.role}. En Weibook y Bodytech vi cómo se pierden ventas porque <strong>nadie contesta a tiempo</strong>. Por eso creé una plataforma donde un agente de IA <strong>conoce todos tus productos y servicios</strong>: responde, vende, agenda y hace seguimiento por ti, las 24 horas.
             </p>
             <ul className="cz-fix">
               {FIXES.map(([pain, fix]) => (
