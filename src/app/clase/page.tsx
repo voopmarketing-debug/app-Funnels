@@ -78,7 +78,6 @@ export default function ClasePage() {
             </span>
           </p>
           <ClassCta primary where="clase-hero" label="Ver clase gratuita" />
-          <p className="cz-note">Gratis · solo tu nombre y tu correo</p>
         </div>
       </section>
 

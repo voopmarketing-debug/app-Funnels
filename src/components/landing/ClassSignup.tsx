@@ -72,7 +72,6 @@ export function ClassInlineForm({ where, light = false }: { where: string; light
           {notice}
         </p>
       )}
-      <p className="cz-form-note">Solo tu nombre y tu correo.</p>
     </form>
   );
 }
