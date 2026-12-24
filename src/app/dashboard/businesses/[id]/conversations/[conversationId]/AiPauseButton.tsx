@@ -73,8 +73,8 @@ export function AiPauseButton({
   );
 }
 
-// Shown on top of the chat when it waits for a person: the customer sent
-// something the AI can't read, or the AI is paused here.
+// Shown on top of the chat when the customer sent something the AI can't read.
+// A paused AI shows no notice: the switch above already says who answers.
 export function HumanAttentionBanner({
   businessId,
   conversationId,
@@ -88,7 +88,7 @@ export function HumanAttentionBanner({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  if (!needsHuman && !aiPaused) return null;
+  if (!needsHuman) return null;
 
   const run = (fn: () => Promise<void>) =>
     startTransition(async () => {
@@ -96,51 +96,32 @@ export function HumanAttentionBanner({
       router.refresh();
     });
 
-  if (needsHuman) {
-    return (
-      <div className="ch-aviso" data-tono="urgente">
-        <p className="min-w-[12rem] flex-1 text-sm text-ink">
-          <span className="font-semibold">Este chat te necesita.</span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
-          de «ver una vez»), así que no respondió. Míralo en el celular.
-        </p>
-        <div className="flex flex-none gap-2">
-          {!aiPaused && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, true))}
-              className="ch-boton" data-tono="suave"
-            >
-              Pausar la IA en este chat
-            </button>
-          )}
+  return (
+    <div className="ch-aviso" data-tono="urgente">
+      <p className="min-w-[12rem] flex-1 text-sm text-ink">
+        <span className="font-semibold">Este chat te necesita.</span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
+        de «ver una vez»), así que no respondió. Míralo en el celular.
+      </p>
+      <div className="flex flex-none gap-2">
+        {!aiPaused && (
           <button
             type="button"
             disabled={isPending}
-            onClick={() => run(() => dismissNeedsHuman(businessId, conversationId))}
-            className="ch-boton"
+            onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, true))}
+            className="ch-boton" data-tono="suave"
           >
-            Ya lo revisé
+            Pausar la IA en este chat
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => run(() => dismissNeedsHuman(businessId, conversationId))}
+          className="ch-boton"
+        >
+          Ya lo revisé
+        </button>
       </div>
-    );
-  }
-
-  return (
-    <div className="ch-aviso">
-      <p className="min-w-[12rem] flex-1 text-sm text-ink-muted">
-        <span className="font-semibold text-ink">Tú atiendes este chat.</span> La IA no le responde hasta que la vuelvas a activar.
-      </p>
-      <button
-        type="button"
-        disabled={isPending}
-        onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, false))}
-        className="ch-boton"
-        data-tono="suave"
-      >
-        Que responda la IA
-      </button>
     </div>
   );
 }
