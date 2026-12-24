@@ -61,7 +61,7 @@ export function NotificationBell({ notifications, unreadCount, inMenu = false }:
         <BellIcon />
         {inMenu && <span className="fl-nav-text">Notificaciones</span>}
         {inMenu && unreadCount > 0 && (
-          <span className="fl-nav-badge bg-accent text-accent-ink">{unreadCount > 99 ? "99+" : unreadCount}</span>
+          <span className="fl-nav-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
         )}
         {!inMenu && unreadCount > 0 && (
           <span className="fl-mono absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold text-accent-ink">
@@ -71,7 +71,7 @@ export function NotificationBell({ notifications, unreadCount, inMenu = false }:
       </button>
 
       {open && (
-        <div className="fixed inset-x-4 top-14 z-50 rounded-xl border border-border bg-surface shadow-2xl md:inset-x-auto md:left-[15.25rem] md:top-2 md:w-96">
+        <div className="fixed inset-x-4 top-14 z-50 rounded-xl border border-border bg-surface shadow-2xl md:inset-x-auto md:left-[17.75rem] md:top-2 md:w-96">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
             <span className="fl-mono text-xs tracking-wide text-ink-muted uppercase">Notificaciones</span>
             <div className="flex items-center gap-2">

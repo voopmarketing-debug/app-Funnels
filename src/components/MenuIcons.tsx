@@ -158,14 +158,6 @@ export const NewsIcon = () => (
   </Icon>
 );
 
-export const ProfileIcon = () => (
-  <Icon>
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="9.700" r="3.300" fill={lima} stroke="none" />
-    <path d="M6.500 18.800c1-2.300 3-3.500 5.500-3.500s4.500 1.200 5.500 3.500" />
-  </Icon>
-);
-
 /** A person who answers: the headset. */
 export const SupportIcon = () => (
   <Icon>

@@ -789,34 +789,192 @@ select.fl-select-key:focus-visible {
 }
 
 /* ---- Menu ---------------------------------------------------------------------------------------------------------- */
-.fl-nav-badge {
-  display: flex;
-  height: 1.25rem;
-  min-width: 1.25rem;
-  margin-left: auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  padding-inline: 0.35rem;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
+/* One list with air: the groups are told apart by space, and what is used now and then sits in the card at the foot.
+   Same pieces on a computer (.fl-rail) and in the phone's drawer (.fl-nav-drawer). */
+.fl-rail,
+.fl-nav-drawer {
+  --nav-row: 2.75rem;
+  letter-spacing: -0.012em;
+
+  .fl-nav-list {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    padding: 0.35rem 0.75rem;
+  }
+
+  /* Rows are as tall as the design asks and give in together on a short screen, before the list has to scroll. */
+  .fl-nav-list > .fl-nav-item,
+  .fl-nav-list [role="group"] > .fl-nav-item,
+  .fl-nav-bell {
+    height: auto;
+    min-height: 1.85rem;
+    flex: 0 1 var(--nav-row);
+  }
+
+  .fl-nav-bell,
+  .fl-nav-bell > div {
+    display: grid;
+  }
+
+  .fl-nav-space {
+    min-height: 0.35rem;
+    flex: 0 1 0.85rem;
+  }
+
+  .fl-nav-item {
+    position: relative;
+    gap: 0.8rem;
+    border-radius: 0.9rem;
+    padding: 0 0.7rem;
+    color: color-mix(in srgb, var(--ink) 92%, transparent);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .fl-nav-item:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+
+  /* The lime piece of each icon (components/MenuIcons.tsx) turns dark on the open section, which is lime itself. */
+  :is(.fl-nav-item, .fl-nav-extra)[data-active="true"] {
+    --ico: currentColor;
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+
+  .fl-nav-badge {
+    display: flex;
+    height: 1.35rem;
+    min-width: 1.35rem;
+    margin-left: auto;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding-inline: 0.45rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .fl-nav-item[data-active="true"] .fl-nav-badge {
+    background: var(--accent-ink);
+    color: var(--accent);
+  }
+
+  .fl-nav-foot {
+    display: grid;
+    flex: none;
+    gap: 0.5rem;
+    margin: 0.35rem 0.4rem 0.4rem;
+    border-radius: 1.15rem;
+    padding: 0.45rem;
+    background: var(--surface-2);
+  }
+
+  .fl-nav-extras {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .fl-nav-extra,
+  .fl-nav-exit {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    transition: background-color 0.15s ease;
+  }
+
+  .fl-nav-extra {
+    display: flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.45rem;
+    border-radius: 0.8rem;
+    padding: 0 0.6rem;
+    color: var(--ink);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .fl-nav-extra > svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+
+  .fl-nav-extra:not([data-active="true"]):hover,
+  .fl-nav-exit:hover {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .fl-nav-me {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .fl-nav-me > .fl-nav-item {
+    height: 2.6rem;
+    padding: 0 0.4rem 0 0;
+    gap: 0.65rem;
+    font-weight: 600;
+  }
+
+  .fl-nav-avatar {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .fl-nav-me > .fl-nav-item[data-active="true"] .fl-nav-avatar {
+    background: var(--accent-ink);
+    color: var(--accent);
+  }
+
+  .fl-nav-exit {
+    display: grid;
+    width: 2.4rem;
+    height: 2.4rem;
+    flex: none;
+    place-items: center;
+    border-radius: 999px;
+  }
+
+  .fl-nav-exit > svg {
+    width: 19px;
+    height: 19px;
+  }
 }
 
-/* The lime piece of each menu icon (components/MenuIcons.tsx) turns dark on the active row, which is lime */
-.fl-nav-item[data-active="true"] {
-  --ico: currentColor;
+.fl-nav-drawer {
+  --nav-row: 2.9rem;
 }
 
-/* Desktop menu: 3.5rem of icons that open to 14rem over the page. Icons never move: only the panel grows. */
+/* Computer: 4rem of icons that open to 16.5rem over the page. Nothing changes place: only the panel grows. */
 .fl-rail {
   display: none;
 }
 
 @media (min-width: 768px) {
   .fl-rail {
-    --rail: 3.5rem;
-    --rail-open: 14rem;
+    --rail: 4rem;
+    --rail-open: 16.5rem;
     display: block;
     flex: none;
     width: calc(var(--rail) + 0.5rem);
@@ -828,11 +986,6 @@ select.fl-select-key:focus-visible {
   }
 
   .fl-rail-panel {
-    /* every row takes an equal share of the screen (a title counts as 0.8 of a row), between readable limits */
-    --filas: 15;
-    --titulos: 5;
-    --row: clamp(1.45rem, calc((100dvh - 6.2rem) / (var(--filas) + 0.8 * var(--titulos))), 2.6rem);
-    --title: calc(var(--row) * 0.8);
     position: fixed;
     top: 0.5rem;
     bottom: 0.5rem;
@@ -841,86 +994,32 @@ select.fl-select-key:focus-visible {
     display: flex;
     width: var(--rail);
     flex-direction: column;
-    gap: 0.25rem;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 1.1rem;
+    border-radius: 1.5rem;
     background: var(--surface);
-    padding-block: 0.5rem;
     transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.22s ease;
 
-    .fl-nav-list,
-    .fl-nav-foot {
-      padding-inline: 0.5rem;
+    .fl-nav-head {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.7rem 0.7rem 0.35rem;
     }
 
     .fl-nav-list {
-      gap: 0;
-      overflow-x: hidden;
-      scrollbar-width: none;
-    }
-
-    .fl-nav-list > div,
-    .fl-nav-list > div > div {
-      flex: none;
-      gap: 0;
-    }
-
-    .fl-nav-foot {
-      flex: none;
-      gap: 0;
-      padding-top: 0.25rem;
-    }
-
-    .fl-nav-item {
-      position: relative;
-      height: var(--row);
-      flex: none;
-      gap: 0.8rem;
-      padding: 0 0.5rem;
-      color: color-mix(in srgb, var(--ink) 86%, transparent);
-      font-size: 0.875rem;
-      white-space: nowrap;
-    }
-
-    .fl-nav-item:hover {
-      color: var(--ink);
-    }
-
-    .fl-nav-item[data-active="true"] {
-      color: var(--accent-ink);
-      font-weight: 600;
-    }
-
-    .fl-nav-item > svg:first-child {
-      width: 22px;
-      height: 22px;
-      flex: none;
-    }
-
-    .fl-nav-title {
-      position: relative;
-      display: flex;
-      height: var(--title);
-      align-items: flex-end;
-      padding: 0 0.6rem 0.2rem;
-      color: color-mix(in srgb, var(--ink) 58%, transparent);
-      font-size: 0.6875rem;
-      font-weight: 600;
-      letter-spacing: 0.07em;
-      line-height: 1;
-      text-transform: uppercase;
-      white-space: nowrap;
+      padding-inline: 0.6rem;
     }
 
     .fl-nav-pin {
       display: grid;
-      width: 2rem;
-      height: 2rem;
+      width: 2.1rem;
+      height: 2.1rem;
       flex: none;
       place-items: center;
-      border-radius: 0.6rem;
-      color: color-mix(in srgb, var(--ink) 70%, transparent);
+      border-radius: 999px;
+      color: color-mix(in srgb, var(--ink) 75%, transparent);
     }
 
     .fl-nav-pin:hover {
@@ -930,6 +1029,12 @@ select.fl-select-key:focus-visible {
 
     .fl-nav-pin-touch {
       display: none;
+      flex: none;
+      padding-inline: 0.6rem;
+    }
+
+    .fl-nav-pin-touch .fl-nav-item {
+      height: 2.5rem;
     }
 
     @media (hover: none) {
@@ -938,77 +1043,91 @@ select.fl-select-key:focus-visible {
       }
     }
 
-    /* closed: a short line stands where the group's title is */
-    .fl-nav-title::before {
-      content: "";
-      position: absolute;
-      top: 60%;
-      left: 0.7rem;
-      width: 1.1rem;
-      height: 1px;
-      background: var(--border-strong);
-      transition: opacity 0.15s ease;
+    /* The foot keeps its open width while closed, so the photo of the person stays put and nothing reflows. */
+    .fl-nav-foot {
+      width: calc(var(--rail-open) - 0.8rem - 2px);
+      transition: background-color 0.15s ease;
     }
 
     .fl-nav-text {
       white-space: nowrap;
-      opacity: 0;
+    }
+
+    .fl-nav-text,
+    .fl-nav-extras,
+    .fl-nav-exit {
       transition: opacity 0.15s ease;
     }
 
     /* closed: the count sits on the corner of the icon */
     .fl-nav-badge {
       position: absolute;
-      top: 0.1rem;
-      left: 1.25rem;
-      height: 1rem;
-      min-width: 1rem;
-      padding-inline: 0.2rem;
+      top: 0.15rem;
+      left: 1.35rem;
+      height: 1.05rem;
+      min-width: 1.05rem;
+      padding-inline: 0.25rem;
       font-size: 10px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        width: var(--rail-open);
+      }
     }
 
     &:has(:focus-visible),
     &:has([data-bell="abierta"]),
     html[data-nav="fija"] & {
       width: var(--rail-open);
+    }
+  }
 
-      .fl-nav-text {
-        opacity: 1;
-      }
-
-      .fl-nav-title::before {
+  html:not([data-nav="fija"]) .fl-rail-panel:not(:has(:focus-visible), :has([data-bell="abierta"])) {
+    @media (hover: none) {
+      .fl-nav-text,
+      .fl-nav-extras,
+      .fl-nav-exit {
         opacity: 0;
       }
 
-      .fl-nav-badge {
-        position: static;
-        height: 1.25rem;
-        min-width: 1.25rem;
-        padding-inline: 0.35rem;
-        font-size: 11px;
+      .fl-nav-foot {
+        background: transparent;
       }
     }
 
     @media (hover: hover) {
-      &:hover {
-        width: var(--rail-open);
-
-        .fl-nav-text {
-          opacity: 1;
-        }
-
-        .fl-nav-title::before {
+      &:not(:hover) {
+        .fl-nav-text,
+        .fl-nav-extras,
+        .fl-nav-exit {
           opacity: 0;
         }
 
-        .fl-nav-badge {
-          position: static;
-          height: 1.25rem;
-          min-width: 1.25rem;
-          padding-inline: 0.35rem;
-          font-size: 11px;
+        .fl-nav-foot {
+          background: transparent;
         }
       }
+    }
+  }
+
+  /* open: the count goes back to the end of its row */
+  .fl-rail-panel:is(:has(:focus-visible), :has([data-bell="abierta"])) .fl-nav-badge,
+  html[data-nav="fija"] .fl-rail-panel .fl-nav-badge {
+    position: static;
+    height: 1.35rem;
+    min-width: 1.35rem;
+    padding-inline: 0.45rem;
+    font-size: 0.75rem;
+  }
+
+  @media (hover: hover) {
+    .fl-rail-panel:hover .fl-nav-badge {
+      position: static;
+      height: 1.35rem;
+      min-width: 1.35rem;
+      padding-inline: 0.45rem;
+      font-size: 0.75rem;
     }
   }
 
@@ -1020,7 +1139,7 @@ select.fl-select-key:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .fl-rail,
   .fl-rail-panel,
-  .fl-rail-panel .fl-nav-text {
+  .fl-rail-panel :is(.fl-nav-text, .fl-nav-extras, .fl-nav-exit, .fl-nav-foot) {
     transition: none;
   }
 }

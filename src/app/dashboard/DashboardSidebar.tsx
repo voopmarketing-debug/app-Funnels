@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
-import { AgentIcon, BoardIcon, BroadcastIcon, ChatIcon, ClientsIcon, ExitIcon, FlowIcon, GaugeIcon, HomeIcon, NewsIcon, PlugIcon, ProfileIcon, ProfitIcon, SocialIcon, SparkIcon, SupportIcon, TemplateIcon, WebsiteIcon } from "@/components/MenuIcons";
+import { AgentIcon, BoardIcon, BroadcastIcon, ChatIcon, ClientsIcon, ExitIcon, FlowIcon, GaugeIcon, HomeIcon, NewsIcon, PlugIcon, ProfitIcon, SocialIcon, SparkIcon, SupportIcon, TemplateIcon, WebsiteIcon } from "@/components/MenuIcons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { NAV_PINNED_KEY, navPinned } from "@/lib/theme";
@@ -72,7 +72,7 @@ type NavItem = { href: string; label: string; icon: React.ReactNode; active: boo
 function UnreadBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <span className="fl-nav-badge bg-[var(--status-bad,#d03b3b)] text-white" aria-label={`${count} sin leer`}>
+    <span className="fl-nav-badge" aria-label={`${count} sin leer`}>
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -84,28 +84,24 @@ function AsyncUnreadBadge({ promise }: { promise: Promise<number> }) {
 }
 type NavGroup = { id: string; title: string; items: NavItem[] };
 
-/** Every option is always in sight: a group is only a title over its links. */
+/** Every option is always in sight: what separates one group from the next is only space (its name is for screen readers). */
 function NavGroupSection({ group }: { group: NavGroup }) {
   return (
-    <div className="flex flex-col gap-1">
-      <p className="fl-nav-title px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-        <span className="fl-nav-text">{group.title}</span>
-      </p>
-      <div className="flex flex-col gap-1">
-        {group.items.map((item) => (
-          <Link key={item.href} href={item.href} className="fl-nav-item" data-active={item.active}>
-            {item.icon}
-            <span className="fl-nav-text">{item.label}</span>
-            {typeof item.badge === "number" ? (
-              <UnreadBadge count={item.badge} />
-            ) : item.badge ? (
-              <Suspense fallback={null}>
-                <AsyncUnreadBadge promise={item.badge} />
-              </Suspense>
-            ) : null}
-          </Link>
-        ))}
-      </div>
+    <div role="group" aria-label={group.title} className="contents">
+      <span className="fl-nav-space" aria-hidden="true" />
+      {group.items.map((item) => (
+        <Link key={item.href} href={item.href} className="fl-nav-item" data-active={item.active}>
+          {item.icon}
+          <span className="fl-nav-text">{item.label}</span>
+          {typeof item.badge === "number" ? (
+            <UnreadBadge count={item.badge} />
+          ) : item.badge ? (
+            <Suspense fallback={null}>
+              <AsyncUnreadBadge promise={item.badge} />
+            </Suspense>
+          ) : null}
+        </Link>
+      ))}
     </div>
   );
 }
@@ -119,13 +115,16 @@ function NavLinks({
   pathname,
   unreadChats,
   onSignOut,
-  rail = false,
+  initials,
+  bell,
 }: {
   isAgencyAdmin: boolean;
   primaryBusinessId: string | null;
   pathname: string;
-  /** The desktop menu (always unfolded, rows that share the whole height). */
-  rail?: boolean;
+  /** The person's initials, on the profile button. */
+  initials: string;
+  /** The notifications row (desktop only: on a phone the bell lives in the top bar). */
+  bell?: React.ReactNode;
   unreadChats: number | Promise<number>;
   onSignOut: () => Promise<void>;
 }) {
@@ -151,66 +150,46 @@ function NavLinks({
   // Empty groups (a login without a business, or a non-agency login) drop out.
   const groups: NavGroup[] = [
     {
-      id: "comunicaciones",
-      title: "Comunicaciones",
+      id: "atender",
+      title: "Atender",
       items: [
         biz && item(`${biz}/conversaciones`, "Conversaciones", <ChatIcon />, undefined, unreadChats),
-        biz && item(`${biz}/difusiones`, "Difusiones", <BroadcastIcon />),
-        biz && item(`${biz}/templates`, "Plantillas", <TemplateIcon />),
+        biz && item(`${biz}/crm`, "CRM", <BoardIcon />),
+        isAgencyAdmin && item("/dashboard/clients", "Clientes", <ClientsIcon />),
       ].filter((x): x is NavItem => !!x),
     },
     {
-      id: "ventas",
-      title: "Ventas",
-      items: [biz && item(`${biz}/crm`, "CRM", <BoardIcon />), isAgencyAdmin && item("/dashboard/clients", "Clientes", <ClientsIcon />)].filter(
-        (x): x is NavItem => !!x,
-      ),
-    },
-    {
-      id: "ia",
-      title: "IA y flujos",
+      id: "enviar",
+      title: "Enviar",
       items: [
-        // The agent's setup page (connections, instructions, catalog, team) for
-        // the current business; the list of every agent is one click away from there.
-        // The day-to-day summary of the agent (what Inicio used to be): messages today, first steps, appointments, news.
-        biz && item("/dashboard", "Agente de ventas IA", <AgentIcon />),
+        biz && item(`${biz}/difusiones`, "Difusiones", <BroadcastIcon />),
+        biz && item(`${biz}/templates`, "Plantillas", <TemplateIcon />),
         biz && item(`${biz}/automatizaciones`, "Automatizaciones", <FlowIcon />),
       ].filter((x): x is NavItem => !!x),
     },
     {
-      id: "marketing",
-      title: "Marketing",
+      id: "atraer",
+      title: "Atraer",
       items: [biz && item(`${biz}/redes`, "Redes sociales", <SocialIcon />), biz && item(`${biz}/website`, "Sitio web", <WebsiteIcon />)].filter(
         (x): x is NavItem => !!x,
       ),
     },
     {
-      id: "analisis",
-      title: "Análisis",
-      items: [biz && item(`${biz}/analytics`, "KPIs", <GaugeIcon />), isAgencyAdmin && item("/dashboard/rentabilidad", "Rentabilidad", <ProfitIcon />)].filter(
-        (x): x is NavItem => !!x,
-      ),
-    },
-    {
-      id: "integraciones",
-      title: "Integraciones",
-      items: [isAgencyAdmin && item("/dashboard/meta", "Conexión Meta", <PlugIcon />)].filter((x): x is NavItem => !!x),
+      id: "medir",
+      title: "Medir",
+      items: [
+        // The day-to-day summary of the agent: messages today, first steps, appointments, news.
+        biz && item("/dashboard", "Agente de ventas IA", <AgentIcon />),
+        biz && item(`${biz}/analytics`, "KPIs", <GaugeIcon />),
+        isAgencyAdmin && item("/dashboard/rentabilidad", "Rentabilidad", <ProfitIcon />),
+      ].filter((x): x is NavItem => !!x),
     },
   ].filter((g) => g.items.length > 0);
 
-  // The desktop rows share the whole height of the screen (globals.css divides it by these two numbers): notifications,
-  // Inicio, every section, and the ones at the foot (Novedades is only for the agency).
-  const railRows = 2 + groups.reduce((n, g) => n + g.items.length, 0) + 4 + (isAgencyAdmin ? 1 : 0);
-  useEffect(() => {
-    if (!rail) return;
-    const panel = listRef.current?.closest<HTMLElement>(".fl-rail-panel");
-    panel?.style.setProperty("--filas", String(railRows));
-    panel?.style.setProperty("--titulos", String(groups.length));
-  }, [rail, railRows, groups.length]);
-
   return (
     <>
-      <nav ref={listRef} className="fl-nav-list flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
+      <nav ref={listRef} className="fl-nav-list">
+        {bell && <div className="fl-nav-bell">{bell}</div>}
         <Link href={biz ?? "/dashboard"} className="fl-nav-item" data-active={homeActive}>
           <HomeIcon />
           <span className="fl-nav-text">Inicio</span>
@@ -220,33 +199,44 @@ function NavLinks({
         ))}
       </nav>
 
-      <div className="fl-nav-foot flex flex-col gap-1 border-t border-border px-3 pt-3">
-        {/* The floating button can be hidden; this always opens the assistant. */}
-        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fl-assistant-open"))} className="fl-nav-item">
-          <SparkIcon />
-          <span className="fl-nav-text">Asistente</span>
-        </button>
-        {isAgencyAdmin && (
-          <Link href="/dashboard/novedades" className="fl-nav-item" data-active={isActive("/dashboard/novedades")}>
-            <NewsIcon />
-            <span className="fl-nav-text">Novedades</span>
-          </Link>
-        )}
-        <Link href="/dashboard/account" className="fl-nav-item" data-active={isActive("/dashboard/account")}>
-          <ProfileIcon />
-          <span className="fl-nav-text">Mi perfil</span>
-        </Link>
-        <ThemeToggle className="fl-nav-item" showLabel />
-        <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="fl-nav-item">
-          <SupportIcon />
-          <span className="fl-nav-text">Soporte</span>
-        </a>
-        <form action={onSignOut}>
-          <button type="submit" className="fl-nav-item">
-            <ExitIcon />
-            <span className="fl-nav-text">Salir</span>
+      <div className="fl-nav-foot">
+        <div className="fl-nav-extras">
+          {/* The floating button can be hidden; this always opens the assistant. */}
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fl-assistant-open"))} className="fl-nav-extra">
+            <SparkIcon />
+            Asistente
           </button>
-        </form>
+          <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="fl-nav-extra">
+            <SupportIcon />
+            Soporte
+          </a>
+          {isAgencyAdmin && (
+            <>
+              <Link href="/dashboard/novedades" className="fl-nav-extra" data-active={isActive("/dashboard/novedades")}>
+                <NewsIcon />
+                Novedades
+              </Link>
+              <Link href="/dashboard/meta" className="fl-nav-extra" data-active={isActive("/dashboard/meta")} title="Conexión Meta" aria-label="Conexión Meta">
+                <PlugIcon />
+                Meta
+              </Link>
+            </>
+          )}
+          <ThemeToggle className="fl-nav-extra" showLabel />
+        </div>
+        <div className="fl-nav-me">
+          <Link href="/dashboard/account" className="fl-nav-item" data-active={isActive("/dashboard/account")}>
+            <span className="fl-nav-avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <span className="fl-nav-text">Mi perfil</span>
+          </Link>
+          <form action={onSignOut}>
+            <button type="submit" className="fl-nav-exit" aria-label="Salir" title="Salir">
+              <ExitIcon />
+            </button>
+          </form>
+        </div>
       </div>
     </>
   );
@@ -257,6 +247,7 @@ export function DashboardSidebar({
   primaryBusinessId,
   unreadChats,
   onSignOut,
+  initials,
   mobileActions,
   menuBell,
 }: {
@@ -265,6 +256,7 @@ export function DashboardSidebar({
   // Chats with customer messages nobody on the team has opened yet.
   unreadChats: number | Promise<number>;
   onSignOut: () => Promise<void>;
+  initials: string;
   // Rendered in the mobile top bar next to the menu button (e.g. the
   // notification bell), so mobile doesn't need a second header row.
   mobileActions?: React.ReactNode;
@@ -340,7 +332,7 @@ export function DashboardSidebar({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} aria-hidden="true" />
-          <aside onClick={handleNavTap} className="relative flex h-full w-64 flex-col gap-2 bg-surface py-5 shadow-xl">
+          <aside onClick={handleNavTap} className="fl-nav-drawer relative flex h-full w-72 max-w-[86vw] flex-col gap-1 bg-surface pt-4 shadow-xl">
             <div className="mb-2 flex items-center justify-between px-4">
               <Link href="/dashboard/inicio" className="flex items-center gap-2.5">
                 <FunnelsLogoBadge size="sm" />
@@ -355,7 +347,7 @@ export function DashboardSidebar({
                 <CloseIcon />
               </button>
             </div>
-            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
+            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} initials={initials} />
           </aside>
         </div>
       )}
@@ -364,16 +356,15 @@ export function DashboardSidebar({
           page keeps the whole width. "Dejarlo abierto" pins it. All the sizes and states are in globals.css (.fl-rail). */}
       <aside onClick={handleNavTap} className="fl-rail">
         <div className="fl-rail-panel">
-          <div className="flex flex-none items-center justify-between pr-2">
-            <Link href="/dashboard/inicio" className="flex items-center gap-3 px-2" aria-label="Funnels Labs, inicio">
+          <div className="fl-nav-head">
+            <Link href="/dashboard/inicio" className="flex items-center gap-3" aria-label="Funnels Labs, inicio">
               <FunnelsLogoBadge />
               <span className="fl-nav-text text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
             </Link>
             <PinButton atTop />
           </div>
-          <div className="flex-none px-2">{menuBell}</div>
-          <NavLinks rail isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
-          <div className="fl-nav-pin-touch flex-none px-2">
+          <NavLinks bell={menuBell} isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} initials={initials} />
+          <div className="fl-nav-pin-touch">
             <PinButton />
           </div>
         </div>

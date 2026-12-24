@@ -80,7 +80,7 @@ function MessageBubble({ m }: { m: InboxMessage }) {
           a.kind === "image" ? (
             <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.url} alt="Imagen enviada" className="max-h-64 rounded-xl object-cover" loading="lazy" />
+              <img src={a.url} alt="Imagen enviada" className="max-h-64 max-w-full rounded-xl object-contain" loading="lazy" />
             </a>
           ) : a.kind === "video" ? (
             <video key={i} src={a.url} controls className="max-h-64 rounded-xl" />

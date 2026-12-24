@@ -25,7 +25,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const [storeApp, isAgencyAdmin, me, primaryBusiness] = await Promise.all([
     isStoreApp(),
     isAgencyAccount(userId),
-    prisma.user.findUnique({ where: { id: userId }, select: { activationRequired: true, emailVerifiedAt: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, activationRequired: true, emailVerifiedAt: true } }),
     // KPIs, CRM and Conversaciones are per-business pages, but the sidebar is global: those nav items
     // link straight to a first business the user has access to (their own, or the first one the
     // agency administers). Hidden entirely if they have no business yet.
@@ -42,6 +42,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // The red badge on "Conversaciones" is the slowest question of the frame: it is asked now, but
   // the page does not wait for it (the badge appears when the answer arrives).
   const unreadChats = primaryBusiness ? countUnreadChats(primaryBusiness.businessId) : Promise.resolve(0);
+
+  const initials =
+    (me?.name || me?.email || "")
+      .split(/\s+/)
+      .map((w) => w[0] ?? "")
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "FL";
 
   async function handleSignOut() {
     "use server";
@@ -63,6 +71,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         primaryBusinessId={primaryBusiness?.businessId ?? null}
         unreadChats={unreadChats}
         onSignOut={handleSignOut}
+        initials={initials}
         mobileActions={
           <Suspense fallback={<BellPlaceholder />}>
             <NotificationBellLoader userId={userId} />
