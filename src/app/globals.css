@@ -14,8 +14,8 @@
   /* KPI status pill text (good / attention / needs work). */
   --status-good: #b5ff2b;
   /* Social charts (Redes sociales): Facebook / Instagram, validated for CVD on dark. */
-  --series-fb: #5b6cf0;
-  --series-ig: #e2559c;
+  --series-fb: #e4e7e0;
+  --series-ig: #b5ff2b;
   --status-warn: #e4e7e0;
   --status-bad: #ff8a6f;
   --status-trial: #e4e7e0;

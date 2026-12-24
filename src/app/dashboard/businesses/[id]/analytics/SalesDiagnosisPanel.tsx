@@ -103,14 +103,14 @@ export function SalesDiagnosisPanel({
   const verdict = d ? scoreVerdict(d.puntuacion) : null;
 
   return (
-    <section className="fl-ai-frame rounded-[1.35rem] p-[1.5px]">
-      <div className="space-y-4 rounded-[1.3rem] bg-surface p-4 md:p-5">
+    <section className="pn-card">
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-            <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg text-white">✦</span>
+            <span className="fl-ai-badge flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg">✦</span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-base font-semibold leading-tight text-ink">Diagnóstico de ventas con IA</span>
+                <span className="pn-t">Diagnóstico de ventas con IA</span>
                 {d && verdict && !open && (
                   <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: verdict.bg, color: verdict.text }}>
                     {d.puntuacion}/10
@@ -184,7 +184,7 @@ export function SalesDiagnosisPanel({
               <div className="flex gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-4">
                 <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">1</span>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-accent">Empieza por aquí</p>
+                  <p className="text-sm font-semibold text-accent">Empieza por aquí</p>
                   <p className="mt-0.5 text-[15px] font-medium leading-relaxed text-ink">{d.recomendaciones[0]}</p>
                 </div>
               </div>
@@ -221,7 +221,7 @@ export function SalesDiagnosisPanel({
                     ) : tab === "fix" ? (
                       <span className="mt-2 h-2 w-2 flex-none rounded-full bg-error" />
                     ) : (
-                      <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#0ca30c]/15 text-[11px] font-bold text-[var(--status-good)]">✓</span>
+                      <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-[#b5ff2b]/15 text-[11px] font-bold text-[var(--status-good)]">✓</span>
                     )}
                     <span>{item}</span>
                   </li>
@@ -240,13 +240,13 @@ export function SalesDiagnosisPanel({
 const TABS = [
   { key: "todo", label: "Qué hacer", dot: "bg-accent" },
   { key: "fix", label: "Te cuesta", dot: "bg-error" },
-  { key: "good", label: "Lo bueno", dot: "bg-[#0ca30c]" },
+  { key: "good", label: "Lo bueno", dot: "bg-[#b5ff2b]" },
 ] as const;
 
 function scoreVerdict(score: number): { label: string; color: string; bg: string; text: string } {
-  if (score >= 8) return { label: "Tu agente vende muy bien", color: "#0ca30c", bg: "rgba(12,163,12,0.12)", text: "var(--status-good)" };
-  if (score >= 5) return { label: "Va bien, pero puede vender más", color: "#fab219", bg: "rgba(250,178,25,0.16)", text: "var(--status-warn)" };
-  return { label: "Está dejando ventas sobre la mesa", color: "#d03b3b", bg: "rgba(208,59,59,0.12)", text: "var(--status-bad)" };
+  if (score >= 8) return { label: "Tu agente vende muy bien", color: "#b5ff2b", bg: "rgba(181,255,43,0.16)", text: "var(--status-good)" };
+  if (score >= 5) return { label: "Va bien, pero puede vender más", color: "#e4e7e0", bg: "rgba(228,231,224,0.16)", text: "var(--status-warn)" };
+  return { label: "Está dejando ventas sobre la mesa", color: "#ff6b4a", bg: "rgba(255,107,74,0.18)", text: "var(--status-bad)" };
 }
 
 export function ScoreRing({ score, color }: { score: number; color: string }) {

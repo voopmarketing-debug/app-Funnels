@@ -1,10 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBusinessAnalytics, isDateRangeKey, type DateRangeKey } from "@/lib/analytics";
 import { getSalesSummary } from "@/lib/salesMetrics";
+import { getCustomerFunnel } from "@/lib/customerFunnel";
 import { getAppointmentsList } from "@/lib/appointmentsList";
+import { PageHead } from "@/app/dashboard/PageHead";
+import { CustomerFunnel, FunnelTip } from "./CustomerFunnel";
 import { SalesSection } from "./SalesSection";
 import { AppointmentsCard } from "./AppointmentsCard";
 import {
@@ -14,7 +16,6 @@ import {
   ClockIcon,
   AlertIcon,
   HourglassIcon,
-  CostIcon,
   GlobeIcon,
   WhatsAppSmallIcon,
   CalendarLinkIcon,
@@ -28,7 +29,7 @@ import { StageDistributionChart } from "./StageDistributionChart";
 import { SalesDiagnosisPanel } from "./SalesDiagnosisPanel";
 import { RangePills } from "./RangePills";
 import { AgentSwitcher } from "../AgentSwitcher";
-import { Card, Donut, HeroBanner, KpiTile, Legend, SummaryList } from "../redes/DashboardParts";
+import { Card, Donut, KpiTile, Legend, SummaryList } from "../redes/DashboardParts";
 import { LevelPill } from "../redes/kpiParts";
 import type { Level } from "@/lib/contentKpis";
 import type { SalesDiagnosis } from "@/lib/diagnosis";
@@ -130,7 +131,7 @@ export default async function AnalyticsPage({
     orderBy: { createdAt: "asc" },
   });
 
-  const [analytics, sales, appointments] = await Promise.all([getBusinessAnalytics(id, rangeKey), getSalesSummary(id, rangeKey), getAppointmentsList(id, rangeKey)]);
+  const [analytics, sales, appointments, funnel] = await Promise.all([getBusinessAnalytics(id, rangeKey), getSalesSummary(id, rangeKey), getAppointmentsList(id, rangeKey), getCustomerFunnel(id, rangeKey)]);
 
   const diagnosis =
     business.agent?.diagnosisReport && business.agent.diagnosisGeneratedAt
@@ -145,90 +146,62 @@ export default async function AnalyticsPage({
   const messages = analytics.messagesByRole;
   const messageTotal = messages.cliente + messages.ia + messages.humano;
   const messageSlices = [
-    { label: "Clientes", value: messages.cliente, color: "#3987e5" },
-    { label: "IA", value: messages.ia, color: "#199e70" },
-    { label: "Tu equipo", value: messages.humano, color: "#d95926" },
+    { label: "Clientes", value: messages.cliente, color: "#e4e7e0" },
+    { label: "IA", value: messages.ia, color: "#b5ff2b" },
+    { label: "Tu equipo", value: messages.humano, color: "#7d857a" },
   ];
   const conversion = analytics.appointmentConversionRate;
   const views = analytics.websiteViews;
   return (
-    <div className="min-w-0 space-y-5 md:space-y-6">
-      <header className="space-y-3 md:space-y-4">
-        <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
-          ← {business.name}
-        </Link>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-baseline gap-2 sm:block">
-            <h1 className="text-2xl font-bold">KPIs</h1>
-            <p className="text-sm text-ink-muted sm:mt-1">{period}</p>
-          </div>
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="analytics" />
-            <RangePills value={rangeKey} />
-          </div>
-        </div>
-      </header>
+    <div className="pn-pagina">
+      <PageHead title="KPIs">
+        <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="analytics" />
+        <RangePills value={rangeKey} />
+      </PageHead>
 
-      <HeroBanner
-        icon={<ChatIcon />}
-        label="Clientes nuevos"
-        value={n0(analytics.newConversations)}
-        badge={<span className="rounded-md bg-white/95 px-1.5 py-0.5 text-xs font-bold tabular-nums text-slate-700">{n0(analytics.totalConversations)} en total</span>}
-        stats={[
-          { label: "Mensajes", value: n0(messageTotal) },
-          { label: "Activos en 24 h", value: n0(analytics.activeLast24h) },
-          { label: "Registros web", value: n0(analytics.websiteLeads) },
-        ]}
-      />
+      <CustomerFunnel steps={funnel} />
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <KpiTile
-          label="Citas agendadas"
-          value={n0(analytics.appointmentsBooked)}
-          tone="fb"
-          icon={<CalendarCheckIcon />}
-          hint="Citas con fecha dentro del período, agendadas por la IA o desde el CRM"
-          footer={<span className="text-ink-muted">en el período</span>}
-        />
-        <KpiTile
-          label="Conversión a cita"
-          value={conversion === null ? "—" : `${Math.round(conversion)}%`}
-          tone="ig"
-          icon={<FunnelIcon />}
-          hint="De cada 100 clientes nuevos, cuántos agendan. Meta: 20% o más"
-          footer={pill(conversionStatus(conversion))}
-        />
+      <div className="kp-fila">
         <KpiTile
           label="Atendido por la IA"
           value={formatPercent(analytics.automationRate)}
-          tone="amber"
           icon={<BoltIcon />}
           hint="De cada 100 respuestas, cuántas las contestó la IA sola. Meta: 80% o más"
           footer={pill(automationStatus(analytics.automationRate))}
         />
         <KpiTile
-          label="Tiempo de respuesta"
+          label="Responde en"
           value={formatMinutes(analytics.responseTime.avgMinutes)}
-          tone="violet"
           icon={<ClockIcon />}
           hint="Promedio hasta que el cliente recibe respuesta. Meta: menos de 5 min"
           footer={pill(responseTimeStatus(analytics.responseTime.avgMinutes))}
         />
+        <KpiTile
+          label="Esperando respuesta"
+          value={n0(analytics.awaitingReply)}
+          icon={<HourglassIcon />}
+          hint="Clientes que escribieron y nadie les ha respondido"
+          footer={pill(awaitingReplyStatus(analytics.awaitingReply))}
+        />
+        <FunnelTip businessId={id} steps={funnel} />
       </div>
 
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <AppointmentsCard businessId={id} period={appointments.period} upcoming={appointments.upcoming} periodLabel={period} />
-
-      <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Resumen">
           <SummaryList
             rows={[
-              { label: "Esperando respuesta", value: n0(analytics.awaitingReply), tone: "violet", icon: <HourglassIcon />, change: pill(awaitingReplyStatus(analytics.awaitingReply)) },
-              { label: "Fallas técnicas", value: formatPercent(analytics.errorRate), tone: "amber", icon: <AlertIcon />, change: pill(errorStatus(analytics.errorRate)) },
-              { label: "Clientes en total", value: n0(analytics.totalConversations), tone: "fb", icon: <ChatIcon />, change: null },
-              { label: "Mensajes de la IA", value: n0(messages.ia), tone: "ig", icon: <MessageIcon />, change: null },
+              { label: "Citas en el período", value: n0(analytics.appointmentsBooked), icon: <CalendarCheckIcon />, change: null },
+              { label: "De cada 100, agendan", value: conversion === null ? "—" : `${Math.round(conversion)}`, icon: <FunnelIcon />, change: pill(conversionStatus(conversion)) },
+              { label: "Fallas técnicas", value: formatPercent(analytics.errorRate), icon: <AlertIcon />, change: pill(errorStatus(analytics.errorRate)) },
+              { label: "Clientes en total", value: n0(analytics.totalConversations), icon: <ChatIcon />, change: null },
+              { label: "Activos en 24 h", value: n0(analytics.activeLast24h), icon: <MessageIcon />, change: null },
             ]}
           />
         </Card>
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
         <Card title="Mensajes">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Donut slices={messageSlices} center={n0(messageTotal)} sub="mensajes" />
@@ -245,7 +218,7 @@ export default async function AnalyticsPage({
       </div>
 
       {/* The daily charts get half a row each, so a week's days (or two) all fit under the bars. */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Card title="Clientes nuevos por día">
           <ConversationsTrendChart data={analytics.conversationsTrend} />
         </Card>
@@ -256,12 +229,11 @@ export default async function AnalyticsPage({
 
       <SalesSection businessId={id} summary={sales} />
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        <KpiTile label="Visitas a tu web" value={n0(views)} tone="fb" icon={<GlobeIcon />} hint="Veces que se abrieron tus páginas" footer={<span className="text-ink-muted">en el período</span>} />
+      <div className="pn-rejilla">
+        <KpiTile label="Visitas a tu web" value={n0(views)} icon={<GlobeIcon />} hint="Veces que se abrieron tus páginas" footer={<span className="text-ink-muted">en el período</span>} />
         <KpiTile
           label="Clics a WhatsApp"
           value={n0(analytics.websiteClicksWhatsapp)}
-          tone="ig"
           icon={<WhatsAppSmallIcon />}
           hint="Visitantes que te escribieron desde la web"
           footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteClicksWhatsapp / views) * 100)}% de las visitas` : "sin visitas"}</span>}
@@ -269,7 +241,6 @@ export default async function AnalyticsPage({
         <KpiTile
           label="Clics a tu agenda"
           value={n0(analytics.websiteClicksAgenda)}
-          tone="amber"
           icon={<CalendarLinkIcon />}
           hint="Visitantes que fueron a tu agenda o enlace"
           footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteClicksAgenda / views) * 100)}% de las visitas` : "sin visitas"}</span>}
@@ -277,7 +248,6 @@ export default async function AnalyticsPage({
         <KpiTile
           label="Registros"
           value={n0(analytics.websiteLeads)}
-          tone="violet"
           icon={<RegisterFormIcon />}
           hint="Personas que dejaron su nombre y WhatsApp en tu formulario"
           footer={<span className="text-ink-muted">{views > 0 ? `${Math.round((analytics.websiteLeads / views) * 100)}% de las visitas` : "sin visitas"}</span>}
@@ -285,19 +255,15 @@ export default async function AnalyticsPage({
       </div>
 
       {isAgency && (
-        <div className="grid gap-4 lg:grid-cols-4">
-          <Card title="Costo real de IA" className="lg:col-span-2">
-            <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full text-white [&_svg]:h-5 [&_svg]:w-5" style={{ background: "#d99200" }} aria-hidden="true">
-                <CostIcon />
-              </span>
-              <div>
-                <p className="text-3xl font-bold tabular-nums text-ink">{formatCostUsd(analytics.realAiCostUsd)}</p>
-                <p className="text-xs text-ink-muted">Solo lo ves tú (agencia) · detalle en Rentabilidad</p>
-              </div>
-            </div>
-          </Card>
-        </div>
+        <Card>
+          <p className="flex flex-wrap items-baseline justify-between gap-2">
+            <span>
+              <span className="pn-t">Costo real de IA</span>
+              <span className="ml-2 text-sm text-ink-muted">Solo lo ves tú. El detalle está en Rentabilidad.</span>
+            </span>
+            <span className="text-2xl font-semibold tabular-nums tracking-tight">{formatCostUsd(analytics.realAiCostUsd)}</span>
+          </p>
+        </Card>
       )}
 
       <SalesDiagnosisPanel businessId={id} businessName={business.name} initialDiagnosis={diagnosis} />

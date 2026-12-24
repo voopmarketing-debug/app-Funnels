@@ -5,18 +5,17 @@ import type { Level, Tone } from "@/lib/contentKpis";
 // told by its dot alone.
 
 export const LEVEL_STYLE: Record<Level, { dot: string; bg: string; fg: string; label: string }> = {
-  good: { dot: "#0ca30c", bg: "rgba(12,163,12,0.12)", fg: "var(--status-good)", label: "Bien" },
-  ok: { dot: "#fab219", bg: "rgba(250,178,25,0.16)", fg: "var(--status-warn)", label: "Aceptable" },
-  weak: { dot: "#d03b3b", bg: "rgba(208,59,59,0.12)", fg: "var(--status-bad)", label: "Mejorar" },
+  good: { dot: "#b5ff2b", bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", label: "Bien" },
+  ok: { dot: "#e4e7e0", bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", label: "Aceptable" },
+  weak: { dot: "#ff6b4a", bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", label: "Mejorar" },
 };
 
-export const TONE_DOT: Record<Tone, string> = { good: "#0ca30c", warn: "#fab219", bad: "#d03b3b" };
+export const TONE_DOT: Record<Tone, string> = { good: "#b5ff2b", warn: "#e4e7e0", bad: "#ff6b4a" };
 
 export function LevelPill({ level }: { level: Level }) {
   const s = LEVEL_STYLE[level];
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: s.bg, color: s.fg }}>
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: s.dot }} />
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-[#0b0d0b]" style={{ background: s.dot }}>
       {s.label}
     </span>
   );
@@ -57,7 +56,7 @@ export function BarList({ rows, color = "var(--series-fb)" }: { rows: BarRow[]; 
             <span className="flex items-center gap-2 font-medium text-ink">
               {r.label}
               {r.badge && (
-                <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: `${TONE_DOT[r.badge.tone]}22`, color: "var(--ink)" }}>
+                <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ background: `${TONE_DOT[r.badge.tone]}22`, color: "var(--ink)" }}>
                   {r.badge.text}
                 </span>
               )}

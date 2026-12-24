@@ -78,7 +78,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected, h
         </div>
       )}
       {error && (
-        <p role="alert" className="rounded-xl border border-[#d03b3b]/40 bg-[#d03b3b]/10 px-4 py-3 text-sm text-ink">
+        <p role="alert" className="rounded-xl border border-[#ff6b4a]/40 bg-[#ff6b4a]/10 px-4 py-3 text-sm text-ink">
           {error}
         </p>
       )}
@@ -209,7 +209,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected, h
                             });
                             if (sure) run(r.id, () => deleteAutomation(businessId, r.id));
                           }}
-                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#d03b3b] transition hover:bg-[#d03b3b]/10 disabled:opacity-40"
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#ff6b4a] transition hover:bg-[#ff6b4a]/10 disabled:opacity-40"
                         >
                           Borrar
                         </button>

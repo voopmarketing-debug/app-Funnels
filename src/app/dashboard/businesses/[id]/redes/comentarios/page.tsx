@@ -363,7 +363,7 @@ export default async function ComentariosPage({
                     {c.likeCount > 0 && <span className="text-xs text-ink-faint"><IconText text={`♥ ${c.likeCount}`} /></span>}
                     {c.hidden && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted"><IconText text="🙈 Oculto" /></span>}
                     {c.answered ? (
-                      <span className="rounded-full bg-[#0ca30c]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--status-good)]">✓ Respondido</span>
+                      <span className="rounded-full bg-[#b5ff2b]/15 px-2 py-0.5 text-[11px] font-semibold text-[var(--status-good)]">✓ Respondido</span>
                     ) : c.done ? (
                       <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold text-ink-muted">✓ Listo</span>
                     ) : null}

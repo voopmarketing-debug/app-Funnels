@@ -30,7 +30,6 @@ function SpendBanner({ spend, before, main }: { spend: string; before: { now: nu
   const pct = before.prev > 0 ? ((before.now - before.prev) / before.prev) * 100 : null;
   return (
     <HeroBanner
-      icon={<CostIcon />}
       label="Invertiste"
       value={spend}
       badge={
@@ -125,7 +124,7 @@ export async function AdsReport({ businessId, range, canManage }: { businessId: 
     ] satisfies EventOption[]
   ).filter((e) => e.total > 0 || e.key === "linkClicks");
   // Spend per campaign: the four biggest and the rest together.
-  const DONUT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#d99200", "#7c5cf0"];
+  const DONUT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#8f978c", "#c6ccc0"];
   const bySpend = [...ads.campaigns].filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
   const slices = bySpend.slice(0, 4).map((c, i) => ({ label: c.name, value: c.spend, color: DONUT_COLORS[i] }));
   const rest = bySpend.slice(4).reduce((a, c) => a + c.spend, 0);

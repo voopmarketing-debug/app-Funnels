@@ -8,18 +8,11 @@ import { dec, fmt } from "./ui";
 // engagement rate, who the audience is and the best posts. Everything is numbers and small charts, no explanations.
 
 type Tone = "fb" | "ig" | "accent" | "amber" | "violet";
-const TONE_BG: Record<Tone, string> = {
-  fb: "var(--series-fb)",
-  ig: "var(--series-ig)",
-  accent: "var(--accent)",
-  amber: "#d99200",
-  violet: "#7c5cf0",
-};
 
 export function Card({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
   return (
     <section className={`fl-card min-w-0 p-4 md:p-5 ${className}`}>
-      {title && <h3 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-ink">{title}</h3>}
+      {title && <h3 className="pn-t mb-3">{title}</h3>}
       {children}
     </section>
   );
@@ -44,69 +37,44 @@ export function Change({ now, before, className = "", invert = false }: { now: n
 
 export function FollowersBanner({ total, gained, base, networks }: { total: number | null; gained: number | null; base: number | null; networks: { label: string; value: number | null }[] }) {
   return (
-    <section className="flex flex-col gap-3 rounded-2xl px-3.5 py-3.5 text-white shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:px-5 sm:py-4 md:px-6" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-5 [&_svg]:w-5 sm:h-11 sm:w-11" style={{ color: "var(--series-ig)" }} aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <circle cx="9" cy="8.5" r="3.2" />
-            <path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c1.6.5 2.7 1.9 3 4.4" />
-          </svg>
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-white/85 sm:text-sm">Seguidores</p>
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-bold tabular-nums leading-none md:text-4xl">{fmt(total)}</span>
-            {gained != null && (
-              <span className="rounded-md bg-white/95 px-2 py-0.5 text-sm font-bold tabular-nums" style={{ color: gained >= 0 ? "#157a15" : "#b42828" }}>
-                {gained >= 0 ? "+" : ""}
-                {fmt(gained)}
-                {base ? ` · ${gained >= 0 ? "+" : ""}${dec((gained / base) * 100, 1)}%` : ""}
-              </span>
-            )}
-          </p>
-        </div>
-      </div>
-      {networks.length > 1 && (
-        <div className="grid gap-1.5 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(networks.length, 3)}, minmax(0, 1fr))` }}>
-          {networks.map((n) => (
-            <div key={n.label} className="min-w-0 rounded-xl bg-white/12 px-1.5 py-1.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
-              <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{n.label}</p>
-              <p className="text-lg font-bold tabular-nums leading-tight sm:text-xl">{fmt(n.value)}</p>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
+    <HeroBanner
+      label="Seguidores"
+      value={fmt(total)}
+      badge={
+        gained != null && (
+          <span className="pn-chip" data-tono={gained >= 0 ? "negro" : "coral"}>
+            {gained >= 0 ? "+" : ""}
+            {fmt(gained)}
+            {base ? ` · ${gained >= 0 ? "+" : ""}${dec((gained / base) * 100, 1)}%` : ""}
+          </span>
+        )
+      }
+      stats={networks.length > 1 ? networks.map((n) => ({ label: n.label, value: fmt(n.value) })) : undefined}
+    />
   );
 }
 
-/** The same gradient banner with any big number: an icon, a label, the value, an optional badge and the figures that go with it. */
-export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNode; label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
+/** The lime banner with one big number, an optional badge and the figures that go with it. */
+export function HeroBanner({ label, value, badge, stats }: { label: string; value: string; badge?: ReactNode; stats?: { label: string; value: string; sub?: string }[] }) {
   return (
-    // On a phone the big number sits on top and the figures go in one even row below it; from `sm` they sit beside it.
-    <section className="flex flex-col gap-3 rounded-2xl px-3.5 py-3.5 text-white shadow-md sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:px-5 sm:py-4 md:px-6" style={{ background: "linear-gradient(115deg, var(--series-fb), var(--series-ig))" }}>
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-white/95 [&_svg]:h-5 [&_svg]:w-5 sm:h-11 sm:w-11" style={{ color: "var(--series-ig)" }} aria-hidden="true">
-          {icon}
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-white/85 sm:text-sm">{label}</p>
-          <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-3xl font-bold tabular-nums leading-none md:text-4xl">{value}</span>
-            {badge}
-          </p>
-        </div>
+    <section className="pn-card pn-lima pn-gran">
+      <div className="min-w-0">
+        <p className="pn-t">{label}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="pn-gran-n">{value}</span>
+          {badge}
+        </p>
       </div>
       {stats && stats.length > 0 && (
-        <div className="grid gap-1.5 sm:ml-auto sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2" style={{ gridTemplateColumns: `repeat(${Math.min(stats.length, 3)}, minmax(0, 1fr))` }}>
+        <dl className="pn-gran-d">
           {stats.map((m) => (
-            <div key={m.label} className="min-w-0 rounded-xl bg-white/12 px-1.5 py-1.5 text-center sm:rounded-none sm:bg-transparent sm:p-0 sm:text-right">
-              <p className="truncate text-[11px] font-medium text-white/85 sm:text-xs">{m.label}</p>
-              <p className="text-lg font-bold tabular-nums leading-tight sm:text-xl">{m.value}</p>
-              {m.sub && <p className="text-xs text-white/85">{m.sub}</p>}
+            <div key={m.label} className="min-w-0">
+              <dd>{m.value}</dd>
+              <dt>{m.label}</dt>
+              {m.sub && <dt>{m.sub}</dt>}
             </div>
           ))}
-        </div>
+        </dl>
       )}
     </section>
   );
@@ -114,37 +82,34 @@ export function HeroBanner({ icon, label, value, badge, stats }: { icon: ReactNo
 
 // ---- Headline numbers -----------------------------------------------------------------------------------------------
 
-export function KpiTile({ label, value, tone, icon, now, before, hint, invert, footer }: { label: string; value: string; tone: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean; footer?: ReactNode }) {
+export function KpiTile({ label, value, icon, now, before, hint, invert, footer }: { label: string; value: string; tone?: Tone; icon: ReactNode; now?: number | null; before?: number | null; hint?: string; invert?: boolean; footer?: ReactNode }) {
   return (
-    // On a phone the tile is a compact row (icon beside the figures) so the four of them fit on the first screen; from `sm` it is the tall centred tile.
-    <div className="fl-card flex min-w-0 items-center gap-2.5 px-2.5 py-3 text-left sm:flex-col sm:gap-1 sm:px-3 sm:py-4 sm:text-center" title={hint}>
-      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-white sm:h-11 sm:w-11 [&_svg]:h-4 [&_svg]:w-4 sm:[&_svg]:h-5 sm:[&_svg]:w-5" style={{ background: TONE_BG[tone] }} aria-hidden="true">
-        {icon}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col items-start sm:w-full sm:flex-none sm:items-center">
-        <p className="max-w-full truncate text-[9px] font-bold uppercase tracking-normal text-ink sm:mt-1 sm:text-[11px] sm:tracking-wide" title={label}>{label}</p>
-        <p className="text-xl font-bold leading-tight tabular-nums text-ink sm:text-2xl">{value}</p>
-        <p className="min-h-4 text-xs">
-          {footer ?? <Change now={now} before={before} invert={invert} />}
-        </p>
-      </div>
+    <div className="pn-card pn-dato" title={hint}>
+      <p className="pn-dato-t">
+        <span>{label}</span>
+        <i aria-hidden="true">{icon}</i>
+      </p>
+      <p className="pn-dato-n" data-largo={value.length > 8 || undefined}>
+        {value}
+      </p>
+      <p className="pn-dato-p">{footer ?? <Change now={now} before={before} invert={invert} />}</p>
     </div>
   );
 }
 
 // ---- Summary list ---------------------------------------------------------------------------------------------------
 
-export function SummaryList({ rows }: { rows: { label: string; value: string; tone: Tone; icon: ReactNode; change?: ReactNode }[] }) {
+export function SummaryList({ rows }: { rows: { label: string; value: string; tone?: Tone; icon: ReactNode; change?: ReactNode }[] }) {
   return (
-    <ul className="space-y-3">
+    <ul className="grid gap-2">
       {rows.map((r) => (
-        <li key={r.label} className="flex items-center gap-3">
-          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-white [&_svg]:h-4 [&_svg]:w-4" style={{ background: TONE_BG[r.tone] }} aria-hidden="true">
+        <li key={r.label} className="pn-fila">
+          <span className="flex-none [&_svg]:h-5 [&_svg]:w-5" aria-hidden="true">
             {r.icon}
           </span>
-          <span className="min-w-0 flex-1 truncate text-sm text-ink">{r.label}</span>
-          <span className="text-sm font-semibold tabular-nums text-ink">{r.value}</span>
-          <span className="w-[4.5rem] whitespace-nowrap text-right text-xs">{r.change}</span>
+          <span className="min-w-0 flex-1 text-sm">{r.label}</span>
+          <span className="flex-none text-base font-semibold tabular-nums">{r.value}</span>
+          {r.change && <span className="flex-none whitespace-nowrap text-right text-xs">{r.change}</span>}
         </li>
       ))}
     </ul>
@@ -183,7 +148,7 @@ export function Donut({ slices, center, sub }: { slices: DonutSlice[]; center: s
           offset += len;
           return seg;
         })}
-      <text x="70" y={sub ? 68 : 76} textAnchor="middle" className="fill-ink text-[22px] font-bold" style={{ fill: "var(--ink)" }}>
+      <text x="70" y={sub ? 68 : 76} textAnchor="middle" className="fill-ink text-[24px] font-semibold" style={{ fill: "var(--ink)" }}>
         {center}
       </text>
       {sub && (
@@ -219,7 +184,7 @@ export function EngagementCard({ rate, posts }: { rate: number | null; posts: So
   const slices: DonutSlice[] = [
     { label: "Me gusta", value: likes, color: "var(--series-fb)" },
     { label: "Comentarios", value: comments, color: "var(--series-ig)" },
-    { label: "Guardados", value: saves, color: "#d99200" },
+    { label: "Guardados", value: saves, color: "#8f978c" },
     { label: "Compartidos", value: shares, color: "var(--accent)" },
   ];
   const known = slices.reduce((a, s) => a + s.value, 0);
@@ -234,7 +199,7 @@ export function EngagementCard({ rate, posts }: { rate: number | null; posts: So
 
 // ---- Audience -------------------------------------------------------------------------------------------------------
 
-const GENDER_COLORS = ["var(--series-ig)", "var(--series-fb)", "#d99200"];
+const GENDER_COLORS = ["var(--series-ig)", "var(--series-fb)", "#8f978c"];
 
 export function AudienceCard({ audience }: { audience: InstagramAudience }) {
   const pct = (v: number, list: { value: number }[]) => {
@@ -319,9 +284,9 @@ export function BestPosts({ posts }: { posts: SocialPost[] }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.thumbnail} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" />
                 ) : (
-                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{p.type}</span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-2 text-xs text-ink-faint">{p.type}</span>
                 )}
-                <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-accent-ink">{i + 1}</span>
+                <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-ink">{i + 1}</span>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-semibold text-ink">{p.text || p.type}</span>
@@ -373,17 +338,17 @@ export function ColumnChart({ columns, color = "var(--series-ig)" }: { columns: 
           )}
           <div className="flex h-44 w-full items-end justify-center">
             <div
-              className="w-full max-w-14 rounded-t-xl"
+              className="w-full max-w-14 rounded-xl"
               style={{
                 height: `${Math.max(4, (c.value / max) * 100)}%`,
                 background: c.best
                   ? `repeating-linear-gradient(135deg, ${color}, ${color} 5px, color-mix(in srgb, ${color} 78%, white) 5px, color-mix(in srgb, ${color} 78%, white) 10px)`
-                  : `color-mix(in srgb, ${color} 38%, transparent)`,
+                  : `color-mix(in srgb, ${color} 55%, transparent)`,
               }}
             />
           </div>
           <span className="max-w-full truncate text-xs font-medium text-ink">{c.label}</span>
-          {c.sub && <span className="-mt-1 max-w-full truncate text-[11px] text-ink-muted">{c.sub}</span>}
+          {c.sub && <span className="-mt-1 max-w-full truncate text-xs text-ink-muted">{c.sub}</span>}
         </div>
       ))}
     </div>
@@ -406,13 +371,13 @@ export function BarRows({ rows, color = "var(--series-ig)" }: { rows: { key: str
               // eslint-disable-next-line @next/next/no-img-element
               <img src={r.thumbnail} alt="" className="h-12 w-12 flex-none rounded-lg object-cover" loading="lazy" />
             ) : (
-              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-surface-2 text-[10px] text-ink-faint">{r.kind ?? ""}</span>
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-lg bg-surface-2 text-xs text-ink-faint">{r.kind ?? ""}</span>
             ))}
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate text-sm font-medium text-ink">
                 {r.label}
-                {r.best && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-accent">La mejor</span>}
+                {r.best && <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-accent">La mejor</span>}
               </span>
               <span className="flex-none text-sm font-bold tabular-nums text-ink">{r.text}</span>
             </div>
@@ -425,7 +390,7 @@ export function BarRows({ rows, color = "var(--series-ig)" }: { rows: { key: str
                 }}
               />
             </div>
-            {r.sub && <p className="mt-1 truncate text-[11px] text-ink-muted">{r.sub}</p>}
+            {r.sub && <p className="mt-1 truncate text-xs text-ink-muted">{r.sub}</p>}
           </div>
         </li>
       ))}

@@ -67,7 +67,7 @@ function toLocalInput(iso: string | null): string {
 
 function statusOf(a: AdminAnnouncement, now: number): { label: string; className: string } {
   if (!a.published) return { label: "Borrador", className: "bg-surface-2 text-ink-muted" };
-  if (a.startsAt && new Date(a.startsAt).getTime() > now) return { label: "Programado", className: "bg-[#3987e526] text-[#3987e5]" };
+  if (a.startsAt && new Date(a.startsAt).getTime() > now) return { label: "Programado", className: "bg-[#e4e7e026] text-[#e4e7e0]" };
   if (a.endsAt && new Date(a.endsAt).getTime() < now) return { label: "Vencido", className: "bg-error/15 text-error" };
   return { label: "Publicado", className: "bg-accent/15 text-accent" };
 }

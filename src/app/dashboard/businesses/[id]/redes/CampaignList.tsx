@@ -32,13 +32,13 @@ export type CampaignCard = {
 };
 
 const VERDICT_STYLE: Record<CampaignVerdict, { bg: string; fg: string; dot: string }> = {
-  escalar: { bg: "rgba(12,163,12,0.12)", fg: "var(--status-good)", dot: "#0ca30c" },
-  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#0ca30c" },
-  optimizar: { bg: "rgba(250,178,25,0.16)", fg: "var(--status-warn)", dot: "#fab219" },
-  pausar: { bg: "rgba(208,59,59,0.12)", fg: "var(--status-bad)", dot: "#d03b3b" },
+  escalar: { bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "#b5ff2b" },
+  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#b5ff2b" },
+  optimizar: { bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "#e4e7e0" },
+  pausar: { bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "#ff6b4a" },
   poco_dato: { bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)", dot: "#8a8a86" },
 };
-const TIP_DOT = { good: "#0ca30c", warn: "#fab219", bad: "#d03b3b" };
+const TIP_DOT = { good: "#b5ff2b", warn: "#e4e7e0", bad: "#ff6b4a" };
 const VERDICT_ORDER: CampaignVerdict[] = ["pausar", "optimizar", "escalar", "mantener", "poco_dato"];
 
 const STATUS: Record<string, { label: string; on: boolean }> = {
@@ -110,7 +110,7 @@ function Row({ c, money }: { c: CampaignCard; money: (n: number | null | undefin
             </span>
             {status && (
               <span className="inline-flex items-center gap-1 text-ink-muted">
-                <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#0ca30c" : "#8a8a86" }} />
+                <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#b5ff2b" : "#8a8a86" }} />
                 {status.label}
               </span>
             )}

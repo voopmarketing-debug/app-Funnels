@@ -57,9 +57,9 @@ export function AutoBookingLinkCard({
         </button>
       </div>
 
-      {on && !hasAgendaPage && <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm text-ink">Falta una página de agenda: sin ella no hay enlace que enviar. Crea una en <strong>Sitio web</strong>.</p>}
+      {on && !hasAgendaPage && <p className="rounded-lg border border-[#e4e7e0]/50 bg-[#e4e7e0]/10 px-3 py-2 text-sm text-ink">Falta una página de agenda: sin ella no hay enlace que enviar. Crea una en <strong>Sitio web</strong>.</p>}
       {on && hasAgendaPage && !templateReady && (
-        <p className="rounded-lg border border-[#fab219]/50 bg-[#fab219]/10 px-3 py-2 text-sm text-ink">
+        <p className="rounded-lg border border-[#e4e7e0]/50 bg-[#e4e7e0]/10 px-3 py-2 text-sm text-ink">
           Todavía no veo la plantilla <span className="fl-mono">link_agendamiento</span> aprobada aquí. Créala abajo con {"{{1}}"} para el nombre y {"{{2}}"} para el enlace; hasta que esté aprobada no se envía nada.
         </p>
       )}

@@ -24,7 +24,7 @@ type Template = {
 };
 
 const STATUS_STYLE: Record<Template["status"], string> = {
-  PENDING: "bg-[#fab219]/15 text-[#fab219]",
+  PENDING: "bg-[#e4e7e0]/15 text-[#e4e7e0]",
   APPROVED: "bg-accent/15 text-accent",
   REJECTED: "bg-error/15 text-error",
 };
@@ -90,7 +90,7 @@ export function TemplateManager({
   return (
     <div className="space-y-4">
       {!hasWabaId && (
-        <div className="rounded-md border-2 border-[#fab219]/50 bg-surface p-4 text-sm text-ink">
+        <div className="rounded-md border-2 border-[#e4e7e0]/50 bg-surface p-4 text-sm text-ink">
           Antes de crear plantillas hay que <strong>conectar tu WhatsApp</strong> (o completar su <strong>WABA ID</strong>): sin eso Meta no deja crearlas. Ve a la página del negocio y abre la tarjeta «WhatsApp Business».
         </div>
       )}

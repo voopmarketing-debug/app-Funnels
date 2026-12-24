@@ -1,0 +1,111 @@
+/* KPIs: the funnel on top, then the numbers. */
+.kp-embudo ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  height: 21rem;
+}
+.kp-embudo li {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.kp-paso {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+  padding: 0 0.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.kp-paso small {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.kp-barra {
+  display: flex;
+  height: calc((100% - 2rem) * 0.6 * var(--parte, 1) + 6.4rem);
+  max-height: calc(100% - 2rem);
+  min-height: 0;
+  flex: 0 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 1.3rem;
+  padding: 1.05rem 1.15rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.kp-embudo li:last-child .kp-barra {
+  background: #b5ff2b;
+}
+.kp-barra b {
+  overflow: hidden;
+  font-size: clamp(1.8rem, 3.4vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kp-embudo li:first-child .kp-barra b {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+}
+.kp-fila {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.35fr);
+  gap: 0.75rem;
+}
+.kp-consejo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.kp-consejo p {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.kp-consejo .pn-btn {
+  margin-top: auto;
+}
+@media (max-width: 1023px) {
+  .kp-fila {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .kp-consejo {
+    grid-column: 1 / -1;
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 639px) {
+  /* The funnel lies down: each step is a bar as wide as its share. */
+  .kp-embudo ol {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kp-paso {
+    margin-bottom: 0.3rem;
+  }
+  .kp-barra {
+    width: max(var(--alto), 6.5rem);
+    height: 3.4rem;
+    flex-direction: row;
+    align-items: center;
+    border-radius: 1rem;
+    padding: 0 0.9rem;
+  }
+  .kp-embudo li .kp-barra b,
+  .kp-embudo li:first-child .kp-barra b {
+    font-size: 1.6rem;
+  }
+  .kp-fila {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kp-fila > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}

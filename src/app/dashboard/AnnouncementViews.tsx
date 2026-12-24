@@ -59,12 +59,7 @@ export function AnnouncementBanner({ announcement, preview = false }: { announce
   }
 
   return (
-    <section className="fl-card-hero @container relative overflow-hidden p-5 md:p-8">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-40 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(var(--glow-accent), 0.55), transparent 70%)" }}
-      />
+    <section className="pn-card pn-gris @container relative overflow-hidden md:p-7">
       {!preview && (
         <button
           type="button"
@@ -78,7 +73,7 @@ export function AnnouncementBanner({ announcement, preview = false }: { announce
       <div className="relative grid items-center gap-6 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
         <div className="space-y-3">
           {announcement.badge && (
-            <span className="inline-block rounded-full bg-accent/15 px-2.5 py-1 text-[13px] font-semibold uppercase tracking-wide text-accent">
+            <span className="pn-chip" data-tono="negro">
               {announcement.badge}
             </span>
           )}
@@ -88,7 +83,7 @@ export function AnnouncementBanner({ announcement, preview = false }: { announce
             <CtaLink
               href={announcement.ctaUrl}
               label={announcement.ctaLabel}
-              className="inline-flex rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
+              className="pn-btn pn-btn-lima"
             />
           )}
         </div>
@@ -114,24 +109,24 @@ export function AnnouncementBanner({ announcement, preview = false }: { announce
 /** One entry of the "Novedades" grid. */
 export function NewsCard({ item }: { item: AnnouncementView }) {
   return (
-    <article className="fl-card fl-card-hover flex flex-col overflow-hidden">
+    <article className="pn-card flex flex-col overflow-hidden !p-0">
       {item.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
         <img src={item.imageUrl} alt="" className="aspect-[16/9] w-full object-cover" />
       )}
       <div className="flex flex-1 flex-col gap-2 p-4">
         {item.badge && (
-          <span className="self-start rounded-full bg-accent-secondary/15 px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-accent-secondary">
+          <span className="pn-chip self-start" data-tono="lima">
             {item.badge}
           </span>
         )}
-        <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
-        <p className="line-clamp-4 whitespace-pre-line text-xs text-ink-muted">{item.body}</p>
+        <h3 className="pn-t">{item.title}</h3>
+        <p className="line-clamp-4 whitespace-pre-line text-sm text-ink-muted">{item.body}</p>
         {item.ctaUrl && item.ctaLabel && (
           <CtaLink
             href={item.ctaUrl}
-            label={`${item.ctaLabel} →`}
-            className="mt-auto pt-1 text-xs font-semibold text-accent hover:underline"
+            label={item.ctaLabel}
+            className="pn-btn mt-auto self-start"
           />
         )}
       </div>

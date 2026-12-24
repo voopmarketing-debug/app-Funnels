@@ -4,9 +4,9 @@ import { InfoTip } from "./InfoTip";
 // for chart series identity. They always ship with a dot + a text label,
 // never color alone.
 export const STATUS_STYLES: Record<"good" | "warning" | "critical" | "neutral", { dot: string; label: string; bg: string; fg: string }> = {
-  good: { dot: "#0ca30c", label: "Bien", bg: "rgba(12,163,12,0.12)", fg: "var(--status-good)" },
-  warning: { dot: "#fab219", label: "Atención", bg: "rgba(250,178,25,0.16)", fg: "var(--status-warn)" },
-  critical: { dot: "#d03b3b", label: "Mejorar", bg: "rgba(208,59,59,0.12)", fg: "var(--status-bad)" },
+  good: { dot: "#b5ff2b", label: "Bien", bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)" },
+  warning: { dot: "#e4e7e0", label: "Atención", bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)" },
+  critical: { dot: "#ff6b4a", label: "Mejorar", bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)" },
   neutral: { dot: "#8a8a86", label: "Sin datos", bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)" },
 };
 

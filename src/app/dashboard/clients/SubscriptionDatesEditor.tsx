@@ -8,9 +8,9 @@ type SubscriptionStatus = "trial" | "active" | "expiring" | "expired" | "unset";
 
 const STATUS_STYLES: Record<Exclude<SubscriptionStatus, "unset">, { dot: string; text: string; label: string }> = {
   trial: { dot: "#0ea5e9", text: "var(--status-trial)", label: "Prueba gratis" },
-  active: { dot: "#0ca30c", text: "#0ca30c", label: "Activa" },
-  expiring: { dot: "#fab219", text: "#fab219", label: "Por vencer" },
-  expired: { dot: "#d03b3b", text: "#d03b3b", label: "Vencida" },
+  active: { dot: "#b5ff2b", text: "#b5ff2b", label: "Activa" },
+  expiring: { dot: "#e4e7e0", text: "#e4e7e0", label: "Por vencer" },
+  expired: { dot: "#ff6b4a", text: "#ff6b4a", label: "Vencida" },
 };
 
 // Converts a Date to the yyyy-mm-dd string <input type="date"> needs, in

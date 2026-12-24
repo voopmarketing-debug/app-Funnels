@@ -9,8 +9,8 @@ import { BusinessCardMenu } from "../BusinessCardMenu";
 import { NewBusinessButton } from "../NewBusinessButton";
 
 const PLAN_BADGE_STYLES: Record<"warning" | "critical", { bg: string; text: string; label: string }> = {
-  warning: { bg: "#fab21926", text: "#fab219", label: "Cerca del límite del plan" },
-  critical: { bg: "#d03b3b26", text: "#d03b3b", label: "Superó el límite del plan" },
+  warning: { bg: "#e4e7e026", text: "#e4e7e0", label: "Cerca del límite del plan" },
+  critical: { bg: "#ff6b4a26", text: "#ff6b4a", label: "Superó el límite del plan" },
 };
 
 // registerBusiness() only grants the agency an ADMIN membership on a client

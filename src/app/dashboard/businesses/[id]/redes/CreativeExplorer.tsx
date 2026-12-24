@@ -51,10 +51,10 @@ export type CreativeCard = {
 };
 
 const VERDICT_STYLE: Record<CreativeVerdict, { bg: string; fg: string; dot: string }> = {
-  escalar: { bg: "rgba(12,163,12,0.12)", fg: "var(--status-good)", dot: "#0ca30c" },
-  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#0ca30c" },
-  optimizar: { bg: "rgba(250,178,25,0.16)", fg: "var(--status-warn)", dot: "#fab219" },
-  reemplazar: { bg: "rgba(208,59,59,0.12)", fg: "var(--status-bad)", dot: "#d03b3b" },
+  escalar: { bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "#b5ff2b" },
+  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#b5ff2b" },
+  optimizar: { bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "#e4e7e0" },
+  reemplazar: { bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "#ff6b4a" },
   poco_dato: { bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)", dot: "#8a8a86" },
 };
 
@@ -76,7 +76,7 @@ const STATUS: Record<string, { label: string; on: boolean }> = {
   WITH_ISSUES: { label: "Con problemas", on: false },
 };
 
-const SPLIT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#d99200", "#7c5cf0", "#8b95a5"];
+const SPLIT_COLORS = ["var(--series-fb)", "var(--series-ig)", "#8f978c", "#c6ccc0", "#8b95a5"];
 
 const dec = (n: number | null, digits = 1) => (n == null ? "—" : n.toFixed(digits).replace(".", ","));
 const pctText = (n: number | null) => (n == null ? "—" : `${n < 10 ? dec(n, 1) : Math.round(n)}%`);
@@ -169,7 +169,7 @@ export function CreativeExplorer({ scopes, currency }: { scopes: CreativeCard[];
           )}
           {status && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-ink-muted">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#0ca30c" : "#8a8a86" }} />
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#b5ff2b" : "#8a8a86" }} />
               {status.label}
             </span>
           )}

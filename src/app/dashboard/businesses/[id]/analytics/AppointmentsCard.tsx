@@ -23,7 +23,7 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
   return (
     <li>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 md:flex-nowrap md:py-2.5">
-        <ContactAvatar name={r.name} phone={r.phone} size="md" />
+        <ContactAvatar name={r.name} phone={r.phone} size="lg" />
         <div className="min-w-0 flex-1 basis-32">
           <p className="truncate text-sm font-semibold text-ink">
             {r.conversationId ? (
@@ -45,7 +45,7 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
           <p className="text-xs tabular-nums text-ink-muted">{time}</p>
         </div>
         {/* Where it was booked is plain text; the way into the chat is a real button. */}
-        <span className="hidden flex-none text-[11px] text-ink-faint md:inline" title={r.source === "agenda" ? "Agendó en tu página de agenda" : "Quedó registrada desde una conversación"}>
+        <span className="hidden flex-none text-xs text-ink-faint md:inline" title={r.source === "agenda" ? "Agendó en tu página de agenda" : "Quedó registrada desde una conversación"}>
           {r.source === "agenda" ? "desde la agenda web" : "desde un chat"}
         </span>
         {/* On a phone the buttons take their own line under the name; from md they sit in the row. */}
@@ -53,7 +53,8 @@ function Row({ r, businessId }: { r: AppointmentRow; businessId: string }) {
           {r.conversationId && (
             <Link
               href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}
-              className="flex-none rounded-md border border-border-strong px-2.5 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+              className="pn-btn"
+              data-chico=""
             >
               Abrir chat
             </Link>
@@ -100,13 +101,13 @@ export function AppointmentsCard({ businessId, period, upcoming, periodLabel }: 
     <Card title="Quién agendó">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div role="radiogroup" aria-label="Qué citas ver" className="fl-seg">
-          <button type="button" role="radio" aria-checked={tab === "period"} onClick={() => setTab("period")} className="fl-seg-item px-3 py-1 text-xs">
+          <button type="button" role="radio" aria-checked={tab === "period"} onClick={() => setTab("period")} className="fl-seg-item">
             {periodLabel}
-            <span className="font-normal text-ink-muted tabular-nums">{period.length}</span>
+            <span className="font-normal opacity-70 tabular-nums">{period.length}</span>
           </button>
-          <button type="button" role="radio" aria-checked={tab === "upcoming"} onClick={() => setTab("upcoming")} className="fl-seg-item px-3 py-1 text-xs">
+          <button type="button" role="radio" aria-checked={tab === "upcoming"} onClick={() => setTab("upcoming")} className="fl-seg-item">
             Próximas
-            <span className="font-normal text-ink-muted tabular-nums">{upcoming.length}</span>
+            <span className="font-normal opacity-70 tabular-nums">{upcoming.length}</span>
           </button>
         </div>
       </div>

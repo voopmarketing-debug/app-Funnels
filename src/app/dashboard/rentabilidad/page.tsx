@@ -33,7 +33,7 @@ function lastMonths(now: Date, count: number): string[] {
 function marginTone(margin: number | null): { cls: string; label: string } {
   if (margin === null) return { cls: "bg-surface text-ink-muted", label: "Sin ingreso" };
   if (margin >= 0.5) return { cls: "bg-accent/15 text-accent", label: "Rentable" };
-  if (margin >= 0.3) return { cls: "bg-[#fab219]/15 text-[#d99a00]", label: "Vigilar" };
+  if (margin >= 0.3) return { cls: "bg-[#e4e7e0]/15 text-[#d99a00]", label: "Vigilar" };
   return { cls: "bg-error/15 text-error", label: margin < 0 ? "Pierde dinero" : "Margen bajo" };
 }
 
@@ -41,7 +41,7 @@ const BREAKDOWN_LABELS: { key: keyof CostBreakdown; label: string; color: string
   { key: "replies", label: "Respuestas por WhatsApp", color: "var(--color-accent)" },
   { key: "voice", label: "Notas de voz", color: "#5b8def" },
   { key: "websites", label: "Sitios web", color: "#b07cf0" },
-  { key: "diagnosis", label: "Diagnósticos", color: "#fab219" },
+  { key: "diagnosis", label: "Diagnósticos", color: "#e4e7e0" },
   { key: "assistant", label: "Asistente", color: "#14b8a6" },
   { key: "images", label: "Imágenes", color: "#ef6b8a" },
   { key: "automations", label: "Flujos (pasos con IA)", color: "#8b8f98" },
@@ -116,7 +116,7 @@ function AccountCard({ a }: { a: AccountRow }) {
           <>
             <div className="h-1.5 overflow-hidden rounded-full bg-border">
               <div
-                className={`h-full rounded-full ${usagePct >= 100 ? "bg-error" : usagePct >= 80 ? "bg-[#fab219]" : "bg-accent"}`}
+                className={`h-full rounded-full ${usagePct >= 100 ? "bg-error" : usagePct >= 80 ? "bg-[#e4e7e0]" : "bg-accent"}`}
                 style={{ width: `${Math.max(usagePct, 1)}%` }}
               />
             </div>

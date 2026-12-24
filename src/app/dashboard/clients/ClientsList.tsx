@@ -18,9 +18,9 @@ const DAY_MS = 86_400_000;
 const STATUS: Record<Status, { label: string; bg: string; fg: string; dot: string }> = {
   nocard: { label: "Sin tarjeta", bg: "rgba(99,102,241,0.14)", fg: "var(--ink)", dot: "#6366f1" },
   trial: { label: "Prueba gratis", bg: "rgba(14,165,233,0.14)", fg: "var(--status-trial)", dot: "#0ea5e9" },
-  active: { label: "Mes activo", bg: "rgba(12,163,12,0.12)", fg: "var(--status-good)", dot: "#0ca30c" },
-  expiring: { label: "Por vencer", bg: "rgba(250,178,25,0.16)", fg: "var(--status-warn)", dot: "#fab219" },
-  expired: { label: "Vencida", bg: "rgba(208,59,59,0.12)", fg: "var(--status-bad)", dot: "#d03b3b" },
+  active: { label: "Mes activo", bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "#b5ff2b" },
+  expiring: { label: "Por vencer", bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "#e4e7e0" },
+  expired: { label: "Vencida", bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "#ff6b4a" },
   unset: { label: "Sin fecha", bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)", dot: "#8a8a86" },
 };
 
@@ -186,7 +186,7 @@ export function ClientsList({ rows, nowIso, supportHost }: { rows: ClientRow[]; 
                   {usage !== null && (
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-border">
                       <span
-                        className={`block h-full rounded-full ${usage >= 100 ? "bg-error" : usage >= 80 ? "bg-[#fab219]" : "bg-accent"}`}
+                        className={`block h-full rounded-full ${usage >= 100 ? "bg-error" : usage >= 80 ? "bg-[#e4e7e0]" : "bg-accent"}`}
                         style={{ width: `${Math.max(usage, 2)}%` }}
                       />
                     </span>
@@ -195,7 +195,7 @@ export function ClientsList({ rows, nowIso, supportHost }: { rows: ClientRow[]; 
                 <span className="hidden min-w-0 md:block">
                   <span className="block text-xs text-ink-muted">{r.planLabel}</span>
                   <span className={`flex items-center gap-1.5 text-sm font-medium ${connected ? "text-ink" : "text-ink-muted"}`}>
-                    <span className={`h-2 w-2 flex-none rounded-full ${connected ? "bg-[#0ca30c]" : "bg-[#8a8a86]"}`} />
+                    <span className={`h-2 w-2 flex-none rounded-full ${connected ? "bg-[#b5ff2b]" : "bg-[#8a8a86]"}`} />
                     {connected ? "WhatsApp conectado" : "Sin conectar"}
                   </span>
                 </span>
@@ -270,7 +270,7 @@ export function ClientsList({ rows, nowIso, supportHost }: { rows: ClientRow[]; 
                         href={`/dashboard/businesses/${l.businessId}`}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium text-ink transition hover:border-accent hover:text-accent"
                       >
-                        <span className={`h-2 w-2 rounded-full ${l.whatsappConnected ? "bg-[#0ca30c]" : "bg-[#8a8a86]"}`} />
+                        <span className={`h-2 w-2 rounded-full ${l.whatsappConnected ? "bg-[#b5ff2b]" : "bg-[#8a8a86]"}`} />
                         Abrir {l.name} →
                       </Link>
                     ))}

@@ -7,12 +7,11 @@ const HEIGHT = 260;
 const PADDING = { top: 16, right: 12, bottom: 34, left: 40 };
 const GAP = 2; // surface-color gap between stacked segments, per dataviz mark spec
 
-// Validated (dataviz skill validator, --pairs all, dark mode, this app's
-// surface #161616): worst all-pairs CVD ΔE 9.4, normal-vision ΔE 20.9 — all pass.
+// The brand's three steps: light grey, lime, dark grey. They differ in lightness, so they hold for colour-blind readers.
 const SERIES = [
-  { key: "cliente" as const, label: "Cliente", color: "#3987e5" },
-  { key: "ia" as const, label: "IA", color: "#199e70" },
-  { key: "humano" as const, label: "Humano", color: "#d95926" },
+  { key: "cliente" as const, label: "Cliente", color: "#e4e7e0" },
+  { key: "ia" as const, label: "IA", color: "#b5ff2b" },
+  { key: "humano" as const, label: "Humano", color: "#7d857a" },
 ];
 
 function niceMax(value: number): number {

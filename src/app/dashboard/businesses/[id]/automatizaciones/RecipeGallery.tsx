@@ -400,7 +400,7 @@ function RecipeForm({
       )}
 
       {error && (
-        <p role="alert" className="rounded-xl border border-[#d03b3b]/40 bg-[#d03b3b]/10 px-4 py-3 text-sm text-ink">
+        <p role="alert" className="rounded-xl border border-[#ff6b4a]/40 bg-[#ff6b4a]/10 px-4 py-3 text-sm text-ink">
           {error}
         </p>
       )}
