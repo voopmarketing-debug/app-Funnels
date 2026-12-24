@@ -377,6 +377,9 @@
   border-radius: 99px;
   background: var(--accent);
 }
+.pn-gris .pn-barra {
+  background: rgba(11, 13, 11, 0.13);
+}
 .pn-barra[data-tono="coral"] > i {
   background: #ff6b4a;
 }

@@ -2,6 +2,7 @@
 
 import { useActionState, useRef, useState } from "react";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 import { createClientAccount, type CreateClientState } from "@/lib/actions";
 import { INDUSTRY_OPTIONS } from "@/lib/agentOptions";
 
@@ -23,12 +24,13 @@ export function CreateClientForm() {
           setFormKey((k) => k + 1);
           dialogRef.current?.showModal();
         }}
-        className="rounded-md bg-accent px-3 py-2 text-sm font-semibold text-accent-ink shadow-[0_8px_20px_-8px_rgba(181,255,43,0.6)] transition hover:bg-accent-hover"
+        className="pn-btn pn-btn-lima"
       >
-        + Crear cliente
+        <Icon name="plus" />
+        Crear cliente
       </button>
 
-      <dialog ref={dialogRef} className="fl-card-hero w-full max-w-sm p-0">
+      <dialog ref={dialogRef} className="pn-dialogo">
         <CreateClientDialogContent key={formKey} onClose={() => dialogRef.current?.close()} />
       </dialog>
     </>
@@ -41,41 +43,40 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
 
   if (state.success) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="grid gap-4">
         <div className="space-y-1">
-          <h2 className="text-lg font-bold text-ink">Cliente creado</h2>
+          <h2 className="text-ink">Cliente creado</h2>
           <p className="text-sm text-ink-muted">
             <span className="font-semibold text-ink">{state.success.businessName}</span> ya tiene cuenta. Copia la
-            contraseña y envíasela al cliente por WhatsApp — no queda guardada en ningún lado, solo se muestra aquí
-            una vez.
+            contraseña y envíasela por WhatsApp: solo se muestra esta vez.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2">
-          <code className="fl-mono flex-1 text-sm text-accent">{state.success.password}</code>
+        <div className="flex items-center gap-2 rounded-2xl bg-[var(--surface-2)] p-2 pl-4">
+          <code className="fl-mono flex-1 text-base text-ink">{state.success.password}</code>
           <button
             type="button"
             onClick={() => {
               navigator.clipboard.writeText(state.success!.password);
               setCopied(true);
             }}
-            className="text-xs font-medium text-ink-muted hover:text-ink"
+            className="pn-btn"
           >
-            {copied ? "✓ Copiado" : "Copiar"}
+            {copied ? "Copiado" : "Copiar"}
           </button>
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
           <Link
             href={`/dashboard/businesses/${state.success.businessId}`}
-            className="rounded-md border border-border-strong px-4 py-2 text-center text-sm font-medium text-ink transition hover:border-accent"
+            className="pn-btn"
           >
             Ver negocio
           </Link>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
+            className="pn-btn pn-btn-lima"
           >
             Cerrar
           </button>
@@ -85,17 +86,16 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <form action={formAction} className="space-y-4 p-6">
+    <form action={formAction} className="grid gap-4">
       <div className="space-y-1">
-        <h2 className="text-lg font-bold text-ink">Crear cuenta de cliente</h2>
+        <h2 className="text-ink">Crear cuenta de cliente</h2>
         <p className="text-sm text-ink-muted">
-          Sin límite de líneas ni de plan — esta cuenta arranca desde cero, así que el tope de un plan no aplica
-          todavía.
+          Te damos una contraseña para que se la envíes.
         </p>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="businessName" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
+      <div className="grid gap-1.5">
+        <label htmlFor="businessName">
           Nombre del negocio
         </label>
         <input
@@ -103,19 +103,18 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
           name="businessName"
           required
           placeholder="Clínica Sonrisa"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="industry" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
+      <div className="grid gap-1.5">
+        <label htmlFor="industry">
           Tipo de negocio
         </label>
         <select
           id="industry"
           name="industry"
           defaultValue="otro"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
+          className="cl-campo w-full"
         >
           {INDUSTRY_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -125,8 +124,8 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
         </select>
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="clientName" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
+      <div className="grid gap-1.5">
+        <label htmlFor="clientName">
           Nombre del cliente
         </label>
         <input
@@ -134,12 +133,11 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
           name="clientName"
           required
           placeholder="María Pérez"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="email" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
+      <div className="grid gap-1.5">
+        <label htmlFor="email">
           Correo
         </label>
         <input
@@ -147,12 +145,11 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
           name="email"
           type="email"
           required
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="phone" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
+      <div className="grid gap-1.5">
+        <label htmlFor="phone">
           Teléfono / WhatsApp
         </label>
         <input
@@ -161,7 +158,6 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
           type="tel"
           required
           placeholder="+57 300 123 4567"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
         />
       </div>
 
@@ -171,16 +167,16 @@ function CreateClientDialogContent({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-border-strong px-4 py-2 text-sm font-medium text-ink transition hover:border-accent"
+          className="pn-btn"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+          className="pn-btn pn-btn-lima"
         >
-          {isPending ? "Creando..." : "Crear cliente"}
+          {isPending ? "Creando…" : "Crear cliente"}
         </button>
       </div>
     </form>

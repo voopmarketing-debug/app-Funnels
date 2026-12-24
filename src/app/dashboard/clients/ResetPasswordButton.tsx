@@ -24,7 +24,7 @@ export function ResetPasswordButton({ userId }: { userId: string }) {
   if (newPassword) {
     return (
       <div className="flex items-center gap-2">
-        <code className="fl-mono rounded border border-border bg-background px-2 py-1 text-xs text-accent">
+        <code className="fl-mono rounded-xl bg-[var(--surface-3)] px-3 py-2 text-sm text-ink">
           {newPassword}
         </code>
         <button
@@ -33,9 +33,9 @@ export function ResetPasswordButton({ userId }: { userId: string }) {
             navigator.clipboard.writeText(newPassword);
             setCopied(true);
           }}
-          className="text-xs text-ink-muted hover:text-ink"
+          className="pn-btn"
         >
-          {copied ? "✓ Copiado" : "Copiar"}
+          {copied ? "Copiado" : "Copiar"}
         </button>
       </div>
     );
@@ -47,11 +47,11 @@ export function ResetPasswordButton({ userId }: { userId: string }) {
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="text-xs text-accent hover:underline disabled:opacity-50"
+        className="pn-btn"
       >
-        {isPending ? "Generando..." : "Restablecer contraseña"}
+        {isPending ? "Generando…" : "Restablecer contraseña"}
       </button>
-      {error && <span className="text-xs text-error">{error}</span>}
+      {error && <span className="text-sm text-error">{error}</span>}
     </div>
   );
 }

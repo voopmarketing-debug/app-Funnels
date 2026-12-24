@@ -13,7 +13,7 @@ export function RenewalReminderButton({ userId }: { userId: string }) {
     startTransition(async () => {
       try {
         const res = await sendRenewalReminderNow(userId);
-        setResult(res.ok ? { ok: true, text: "✓ Enviado a su correo" } : { ok: false, text: res.error });
+        setResult(res.ok ? { ok: true, text: "Enviado a su correo" } : { ok: false, text: res.error });
       } catch {
         setResult({ ok: false, text: "No se pudo enviar" });
       }
@@ -22,10 +22,10 @@ export function RenewalReminderButton({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={send} disabled={isPending} className="text-xs text-accent hover:underline disabled:opacity-50">
-        {isPending ? "Enviando..." : "Enviar recordatorio de renovación"}
+      <button type="button" onClick={send} disabled={isPending} className="pn-btn">
+        {isPending ? "Enviando…" : "Enviar recordatorio de pago"}
       </button>
-      {result && <span className={`text-xs ${result.ok ? "text-ink-muted" : "text-error"}`}>{result.text}</span>}
+      {result && <span className={`text-sm ${result.ok ? "text-ink-muted" : "text-error"}`}>{result.text}</span>}
     </div>
   );
 }

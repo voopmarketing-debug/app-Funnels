@@ -34,18 +34,18 @@ export function AddonGrantCell({
   }
 
   return (
-    <div className="min-w-[13rem] space-y-1.5">
+    <div className="grid gap-2">
       {active.map((a) => (
-        <p key={a.id} className="text-xs text-ink">
-          {a.title} <span className="text-ink-faint">· vence {a.expiresAt}</span>
+        <p key={a.id} className="text-sm text-ink">
+          {a.title} <span className="text-ink-muted">vence {a.expiresAt}</span>
         </p>
       ))}
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <select
           value={packKey}
           onChange={(e) => setPackKey(e.target.value)}
           aria-label="Paquete a activar"
-          className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-xs text-ink outline-none focus:border-accent"
+          className="cl-campo flex-1"
         >
           {ADDON_PACKS.filter((p) => !p.retired).map((p) => (
             <option key={p.key} value={p.key}>
@@ -57,12 +57,12 @@ export function AddonGrantCell({
           type="button"
           onClick={grant}
           disabled={isPending}
-          className="flex-none rounded border border-border-strong px-2 py-1 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-60"
+          className="pn-btn"
         >
           {isPending ? "…" : "Activar"}
         </button>
       </div>
-      {error && <p className="text-xs text-error">{error}</p>}
+      {error && <p className="text-sm text-error">{error}</p>}
     </div>
   );
 }

@@ -28,9 +28,9 @@ export function PriceCell({ userId, customPrice, listPrice }: { userId: string; 
   }
 
   return (
-    <div className="min-w-[7rem]">
-      <label className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 focus-within:border-accent">
-        <span className="text-ink-faint">$</span>
+    <div>
+      <label className="rt-campo">
+        <span className="text-ink-muted">US$</span>
         <input
           inputMode="decimal"
           value={value}
@@ -40,11 +40,11 @@ export function PriceCell({ userId, customPrice, listPrice }: { userId: string; 
           onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
           disabled={isPending}
           aria-label="Precio mensual que paga este cliente (USD)"
-          className="w-16 bg-transparent text-sm tabular-nums text-ink outline-none placeholder:text-ink-faint"
+          className="tabular-nums placeholder:text-ink-faint"
         />
-        <span className="text-xs text-ink-faint">{saved ? "✓" : "/mes"}</span>
+        <span className="text-ink-muted">{saved ? "Guardado" : "al mes"}</span>
       </label>
-      {error && <p className="mt-1 text-xs text-error">{error}</p>}
+      {error && <p className="mt-1 text-sm !text-error">{error}</p>}
     </div>
   );
 }
@@ -75,7 +75,7 @@ export function ModelSelect({ businessId, model }: { businessId: string; model: 
             }
           });
         }}
-        className="rounded-md border border-border bg-background px-2 py-1 text-xs text-ink outline-none focus:border-accent disabled:opacity-60"
+        className="rt-campo disabled:opacity-60"
       >
         {!known && <option value={current}>{current}</option>}
         {AGENT_MODELS.map((m) => (
@@ -84,7 +84,7 @@ export function ModelSelect({ businessId, model }: { businessId: string; model: 
           </option>
         ))}
       </select>
-      {error && <p className="mt-1 text-xs text-error">{error}</p>}
+      {error && <p className="mt-1 text-sm !text-error">{error}</p>}
     </div>
   );
 }

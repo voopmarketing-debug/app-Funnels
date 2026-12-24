@@ -3,13 +3,20 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { isAgencyAdmin } from "@/lib/authz";
 import { FIXED_COSTS_USD, getProfitabilityReport, parseMonth, type AccountRow, type CostBreakdown } from "@/lib/profitability";
+import { PageHead } from "../PageHead";
 import { ModelSelect, PriceCell } from "./ProfitControls";
+import "./rentabilidad.css";
 
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const usdRound = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 function money(n: number): string {
   return Math.abs(n) >= 1000 ? usdRound.format(n) : usd.format(n);
+}
+
+/** Money that goes out, with its minus sign. */
+function minus(n: number): string {
+  return n > 0 ? `−${money(n)}` : money(0);
 }
 
 function pct(n: number | null): string {
@@ -30,133 +37,133 @@ function lastMonths(now: Date, count: number): string[] {
 }
 
 // Healthy ≥ 50% (the target we price packs at), watch 30–50%, losing < 30%.
-function marginTone(margin: number | null): { cls: string; label: string } {
-  if (margin === null) return { cls: "bg-surface text-ink-muted", label: "Sin ingreso" };
-  if (margin >= 0.5) return { cls: "bg-accent/15 text-accent", label: "Rentable" };
-  if (margin >= 0.3) return { cls: "bg-[#e4e7e0]/15 text-[#d99a00]", label: "Vigilar" };
-  return { cls: "bg-error/15 text-error", label: margin < 0 ? "Pierde dinero" : "Margen bajo" };
+function marginTone(margin: number | null): "coral" | "gris" | undefined {
+  if (margin === null || margin < 0.3) return "coral";
+  return margin < 0.5 ? "gris" : undefined;
 }
 
-const BREAKDOWN_LABELS: { key: keyof CostBreakdown; label: string; color: string }[] = [
-  { key: "replies", label: "Respuestas por WhatsApp", color: "var(--color-accent)" },
-  { key: "voice", label: "Notas de voz", color: "#5b8def" },
-  { key: "websites", label: "Sitios web", color: "#b07cf0" },
-  { key: "diagnosis", label: "Diagnósticos", color: "#e4e7e0" },
-  { key: "assistant", label: "Asistente", color: "#14b8a6" },
-  { key: "images", label: "Imágenes", color: "#ef6b8a" },
-  { key: "automations", label: "Flujos (pasos con IA)", color: "#8b8f98" },
+const BREAKDOWN_LABELS: { key: keyof CostBreakdown; label: string }[] = [
+  { key: "replies", label: "Respuestas de WhatsApp" },
+  { key: "voice", label: "Notas de voz" },
+  { key: "websites", label: "Sitios web" },
+  { key: "diagnosis", label: "Diagnósticos" },
+  { key: "assistant", label: "Asistente" },
+  { key: "images", label: "Imágenes" },
+  { key: "automations", label: "Pasos con IA en los flujos" },
 ];
 
-function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "good" | "bad" }) {
+/** Where the AI money went, biggest first; what cost nothing is left out. */
+function CostList({ breakdown, total }: { breakdown: CostBreakdown; total: number }) {
   return (
-    <div className="fl-card p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-bold tabular-nums ${tone === "bad" ? "text-error" : tone === "good" ? "text-accent" : "text-ink"}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
-    </div>
+    <ul className="rt-lista">
+      {BREAKDOWN_LABELS.filter((b) => breakdown[b.key] > 0)
+        .sort((x, y) => breakdown[y.key] - breakdown[x.key])
+        .map((b) => (
+          <li key={b.key}>
+            <span>{b.label}</span>
+            <b>{usd.format(breakdown[b.key])}</b>
+            <span className="pn-barra">
+              <i style={{ width: `${Math.max((breakdown[b.key] / total) * 100, 1.5)}%` }} />
+            </span>
+          </li>
+        ))}
+    </ul>
   );
 }
 
-function CostBar({ breakdown, total }: { breakdown: CostBreakdown; total: number }) {
-  if (total <= 0) return <div className="h-2 rounded-full bg-border" />;
-  return (
-    <div className="flex h-2 overflow-hidden rounded-full bg-border">
-      {BREAKDOWN_LABELS.map((b) =>
-        breakdown[b.key] > 0 ? <div key={b.key} style={{ width: `${(breakdown[b.key] / total) * 100}%`, background: b.color }} /> : null,
-      )}
-    </div>
-  );
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
 }
 
-function AccountCard({ a }: { a: AccountRow }) {
-  const tone = marginTone(a.margin);
-  const usagePct = a.contactLimit ? Math.min(100, (a.contacts / a.contactLimit) * 100) : null;
+function Account({ a }: { a: AccountRow }) {
+  // A client is known by the business; the agency's own row keeps its «(mi cuenta)».
+  const own = a.name.includes("(mi cuenta)");
+  const title = own ? a.name : a.lines.map((l) => l.name).join(", ") || a.name;
+  const usagePct = a.contactLimit ? Math.round((a.contacts / a.contactLimit) * 100) : null;
+  const spends = BREAKDOWN_LABELS.filter((b) => a.breakdown[b.key] > 0);
   return (
-    <div className="fl-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-semibold text-ink">{a.name}</p>
-          <p className="truncate text-xs text-ink-muted">
-            {a.email ?? "Sin dueño asignado (no cuenta como ingreso)"} · Plan {a.planLabel}
-            {!a.active && " · membresía vencida"}
-          </p>
-        </div>
-        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tone.cls}`}>
-          {tone.label} · {pct(a.margin)}
+    <details className="rt-cuenta">
+      <summary>
+        <span className="rt-sigla" aria-hidden="true">
+          {initials(title) || "?"}
         </span>
-      </div>
-
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
-        <div>
-          <dt className="text-xs text-ink-muted">Ingreso</dt>
-          <dd className="font-semibold tabular-nums">{money(a.revenue)}</dd>
-          {a.addonRevenue > 0 && <dd className="text-xs text-ink-muted tabular-nums">incl. {money(a.addonRevenue)} en paquetes</dd>}
-        </div>
-        <div>
-          <dt className="text-xs text-ink-muted">Costo de IA</dt>
-          <dd className="font-semibold tabular-nums">{money(a.aiCost)}</dd>
-          <dd className="text-xs text-ink-muted tabular-nums">+ {money(a.fees)} comisiones</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-ink-muted">Ganancia</dt>
-          <dd className={`font-semibold tabular-nums ${a.profit < 0 ? "text-error" : "text-ink"}`}>{money(a.profit)}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-ink-muted">Clientes atendidos</dt>
-          <dd className="font-semibold tabular-nums">
-            {a.contacts.toLocaleString("es-CO")}
-            <span className="font-normal text-ink-muted"> / {a.contactLimit?.toLocaleString("es-CO") ?? "∞"}</span>
-          </dd>
-          <dd className="text-xs text-ink-muted tabular-nums">{a.costPerContact === null ? "—" : `${usd.format(a.costPerContact)} c/u`}</dd>
-        </div>
-      </dl>
-
-      <div className="mt-3 space-y-1.5">
-        {usagePct !== null && (
-          <>
-            <div className="h-1.5 overflow-hidden rounded-full bg-border">
-              <div
-                className={`h-full rounded-full ${usagePct >= 100 ? "bg-error" : usagePct >= 80 ? "bg-[#e4e7e0]" : "bg-accent"}`}
-                style={{ width: `${Math.max(usagePct, 1)}%` }}
-              />
-            </div>
-            <p className="text-xs text-ink-faint">Ha usado el {Math.round(usagePct)}% de su cupo de clientes atendidos por IA</p>
-          </>
-        )}
-        {a.aiCost > 0 && (
-          <p className="text-xs text-ink-muted">
-            Gasto de IA:{" "}
-            {BREAKDOWN_LABELS.filter((b) => a.breakdown[b.key] > 0)
-              .map((b) => `${b.label} ${usd.format(a.breakdown[b.key])}`)
-              .join(" · ")}
-          </p>
-        )}
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-3">
-        {a.userId ? (
+        <span className="min-w-0">
+          <b className="block break-words">{title}</b>
+          <small>
+            Paga {money(a.revenue)}, gasta {money(a.aiCost + a.fees)}
+          </small>
+        </span>
+        <span className="pn-barra" data-tono={marginTone(a.margin)}>
+          <i style={{ width: `${Math.min(100, Math.max(0, (a.margin ?? 0) * 100))}%` }} />
+        </span>
+        <b className="rt-pct" title="De cada 100 dólares que paga, cuántos te quedan">
+          {pct(a.margin)}
+        </b>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <div className="rt-detalle">
+        <p className="break-words">
+          {title !== a.name && `${a.name}, `}
+          {a.email ?? "Sin dueño asignado, no cuenta como ingreso"}. Plan {a.planLabel}
+          {!a.active && ", membresía vencida"}.
+        </p>
+        <dl>
           <div>
-            <p className="mb-1 text-xs text-ink-muted">Paga al mes (vacío = precio del plan, 0 = cuenta interna)</p>
+            <dt>Te queda</dt>
+            <dd className={a.profit < 0 ? "text-error" : undefined}>{money(a.profit)}</dd>
+          </div>
+          <div>
+            <dt>Paga</dt>
+            <dd>{money(a.revenue)}</dd>
+            {a.addonRevenue > 0 && <dd>{money(a.addonRevenue)} en paquetes</dd>}
+          </div>
+          <div>
+            <dt>Gasta en IA</dt>
+            <dd>{money(a.aiCost)}</dd>
+            <dd>y {money(a.fees)} de comisiones</dd>
+          </div>
+          <div>
+            <dt>Clientes atendidos</dt>
+            <dd>
+              {a.contacts.toLocaleString("es-CO")} de {a.contactLimit?.toLocaleString("es-CO") ?? "∞"}
+            </dd>
+            <dd>
+              {usagePct !== null && `${usagePct}% de su cupo`}
+              {usagePct !== null && a.costPerContact !== null && ", "}
+              {a.costPerContact !== null && `${usd.format(a.costPerContact)} cada uno`}
+            </dd>
+          </div>
+        </dl>
+        {spends.length > 0 && <p>{spends.map((b) => `${b.label} ${usd.format(a.breakdown[b.key])}`).join(", ")}.</p>}
+        {a.userId && (
+          <div className="rt-linea">
+            <div className="min-w-0">
+              <p className="!text-ink">Lo que paga al mes</p>
+              <p>Vacío usa el precio del plan. 0 es una cuenta tuya.</p>
+            </div>
             <PriceCell userId={a.userId} customPrice={a.customPriceUsd} listPrice={a.listPriceUsd} />
           </div>
-        ) : (
-          <span />
         )}
-        <div className="min-w-0 flex-1 space-y-2 sm:max-w-md">
-          {a.lines.map((line) => (
-            <div key={line.businessId} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div className="min-w-0">
-                <p className="truncate text-ink">{line.name}</p>
-                <p className="text-xs text-ink-muted tabular-nums">
-                  {line.replies.toLocaleString("es-CO")} respuestas · {usd.format(line.replyCost)}
-                </p>
-              </div>
-              <ModelSelect businessId={line.businessId} model={line.model} />
+        {a.lines.map((line) => (
+          <div key={line.businessId} className="rt-linea">
+            <div className="min-w-0">
+              <p className="truncate !text-ink">{line.name}</p>
+              <p>
+                {line.replies.toLocaleString("es-CO")} respuestas, {usd.format(line.replyCost)}
+              </p>
             </div>
-          ))}
-        </div>
+            <ModelSelect businessId={line.businessId} model={line.model} />
+          </div>
+        ))}
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -171,16 +178,12 @@ export default async function RentabilidadPage({ searchParams }: { searchParams:
   const projectedAi = report.isCurrentMonth ? totals.aiCost / report.monthProgress : null;
   const losing = report.accounts.filter((a) => a.margin !== null && a.margin < 0.3);
 
+  const profit = money(totals.profit);
+  const share = totals.margin === null ? null : Math.round(totals.margin * 100);
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold">Rentabilidad</h1>
-          <p className="max-w-2xl text-sm text-ink-muted">
-            Lo que te deja cada cliente: lo que paga menos lo que gasta en IA (respuestas, notas de voz, sitios y
-            diagnósticos) y las comisiones de cobro. Lo que cobra Meta por WhatsApp lo paga cada cliente en su cuenta.
-          </p>
-        </div>
+    <div className="pn-pagina">
+      <PageHead title="Rentabilidad">
         <nav aria-label="Mes" className="fl-seg">
           {lastMonths(now, 6)
             .reverse()
@@ -189,114 +192,111 @@ export default async function RentabilidadPage({ searchParams }: { searchParams:
                 key={key}
                 href={`/dashboard/rentabilidad?mes=${key}`}
                 aria-current={key === selected ? "page" : undefined}
-                className="fl-seg-item text-xs"
+                aria-label={monthLabel(key)}
+                className="fl-seg-item"
               >
-                {monthLabel(key).split(" ")[0].slice(0, 3)}
+                {monthLabel(key).slice(0, 3)}
               </Link>
             ))}
         </nav>
-      </div>
+      </PageHead>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="Ingresos" value={money(totals.revenue)} hint={`${totals.payingAccounts} clientes pagando`} />
-        <Tile
-          label="Costo de IA"
-          value={money(totals.aiCost)}
-          hint={projectedAi !== null ? `Proyección a fin de mes: ${money(projectedAi)}` : `${totals.contacts.toLocaleString("es-CO")} clientes atendidos`}
-        />
-        <Tile label="Comisiones" value={money(totals.fees)} hint="Mercado Pago, ~4% (estimado)" />
-        <Tile label="Gastos fijos" value={money(totals.fixedCosts)} hint="Herramientas del mes" />
-        <Tile
-          label="Ganancia neta"
-          value={money(totals.profit)}
-          hint={`Margen ${pct(totals.margin)}`}
-          tone={totals.profit < 0 ? "bad" : "good"}
-        />
-      </section>
-
-      <section className="grid gap-3 lg:grid-cols-3">
-        <div className="fl-card p-4 lg:col-span-2">
-          <h2 className="text-sm font-semibold text-ink">En qué se va el gasto de IA · {monthLabel(report.month)}</h2>
-          <div className="mt-3">
-            <CostBar breakdown={totals.breakdown} total={totals.aiCost} />
-          </div>
-          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-            {BREAKDOWN_LABELS.map((b) => (
-              <li key={b.key} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-ink-muted">
-                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: b.color }} />
-                  {b.label}
-                </span>
-                <span className="tabular-nums text-ink">{usd.format(totals.breakdown[b.key])}</span>
-              </li>
-            ))}
-          </ul>
-          {totals.contacts > 0 && (
-            <p className="mt-3 border-t border-border pt-3 text-xs text-ink-muted">
-              Costo promedio por cliente atendido: <span className="font-semibold text-ink">{usd.format(totals.aiCost / totals.contacts)}</span>. Para
-              recargar Anthropic y OpenAI, toma el costo de IA proyectado y súmale un 30% de colchón.
-            </p>
-          )}
-        </div>
-        <div className="fl-card p-4">
-          <h2 className="text-sm font-semibold text-ink">Gastos fijos</h2>
-          <ul className="mt-3 space-y-1.5 text-sm">
-            {FIXED_COSTS_USD.map((c) => (
-              <li key={c.label} className="flex justify-between gap-2">
-                <span className="text-ink-muted">{c.label}</span>
-                <span className="tabular-nums">{usd.format(c.amount)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-xs text-ink-faint">¿Cambió algún gasto? Pídelo y se actualiza aquí.</p>
-        </div>
-      </section>
-
-      <section className="fl-card p-4">
-        <h2 className="text-sm font-semibold text-ink">Lo que gasto yo probando · {monthLabel(report.month)}</h2>
-        <p className="mt-1 text-xs text-ink-muted">
-          Todo lo que haces como administrador (asistente, flujos con IA, sitios, diagnósticos, imágenes), en tu cuenta o dentro de la de un cliente. Ya está incluido en el gasto de IA de arriba.
-        </p>
-        <p className="mt-3 text-2xl font-bold tabular-nums text-ink">{usd.format(report.agencyTests.total)}</p>
-        {report.agencyTests.total > 0 ? (
-          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-            {BREAKDOWN_LABELS.filter((b) => report.agencyTests.breakdown[b.key] > 0).map((b) => (
-              <li key={b.key} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-ink-muted">
-                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: b.color }} />
-                  {b.label}
-                </span>
-                <span className="tabular-nums text-ink">{usd.format(report.agencyTests.breakdown[b.key])}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-xs text-ink-faint">Todavía no hay gastos tuyos este mes. Desde ahora se anotan solos cada vez que pruebas algo con IA.</p>
-        )}
-        <p className="mt-3 border-t border-border pt-3 text-xs text-ink-faint">
-          Las respuestas del agente de IA por WhatsApp a tus propios chats de prueba salen en «Por cliente», en la fila «(mi cuenta)».
-        </p>
-      </section>
-
-      {losing.length > 0 && (
-        <section className="rounded-xl border border-error/40 bg-error/10 p-4 text-sm">
-          <p className="font-semibold text-error">
-            {losing.length === 1 ? "1 cliente deja" : `${losing.length} clientes dejan`} menos del 30% de margen este mes
+      <div className="rt-tablero">
+        <section className={`rt-queda ${totals.profit < 0 ? "pn-coral" : "pn-lima"}`}>
+          <h2>{report.isCurrentMonth ? (totals.profit < 0 ? "Pierdes este mes" : "Te quedan este mes") : monthLabel(report.month)}</h2>
+          <p className="rt-queda-n" data-largo={profit.length > 5 ? "" : undefined}>
+            {profit}
           </p>
-          <p className="mt-1 text-ink-muted">
-            Opciones: pasarlo al modelo económico (Haiku), ofrecerle un paquete o un plan mayor, o revisar su precio.
+          <p>
+            {share === null
+              ? "Todavía no entra dinero este mes."
+              : share < 0
+                ? "Gastas más de lo que entra."
+                : `${share} de cada 100 dólares que entran son ganancia.`}
           </p>
+          <dl>
+            <div>
+              <dt>Entraron</dt>
+              <dd>{money(totals.revenue)}</dd>
+              <dd>{totals.payingAccounts === 1 ? "1 cliente pagando" : `${totals.payingAccounts} clientes pagando`}</dd>
+            </div>
+            <div>
+              <dt>Gasto de IA</dt>
+              <dd>{minus(totals.aiCost)}</dd>
+              {projectedAi !== null && <dd>A fin de mes serían {money(projectedAi)}</dd>}
+            </div>
+            <div>
+              <dt>Comisiones</dt>
+              <dd>{minus(totals.fees)}</dd>
+              <dd>Mercado Pago, cerca del 4%</dd>
+            </div>
+            <div>
+              <dt>Gastos fijos</dt>
+              <dd>{minus(totals.fixedCosts)}</dd>
+            </div>
+          </dl>
         </section>
-      )}
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Por cliente · menos rentable primero</h2>
-        {report.accounts.length === 0 ? (
-          <p className="text-sm text-ink-muted">Todavía no hay clientes.</p>
-        ) : (
-          report.accounts.map((a) => <AccountCard key={a.key} a={a} />)
-        )}
-      </section>
+        <div className="rt-lado">
+          <div className="rt-dos">
+            <section className="pn-card pn-gris">
+              <h2 className="pn-t">En qué se va la IA</h2>
+              {totals.aiCost > 0 ? <CostList breakdown={totals.breakdown} total={totals.aiCost} /> : <p className="rt-nota">Sin gasto de IA este mes.</p>}
+              {totals.contacts > 0 && totals.aiCost > 0 && (
+                <p className="rt-nota">
+                  Atender a cada persona te cuesta {usd.format(totals.aiCost / totals.contacts)}. Para recargar Anthropic y OpenAI, súmale 30% al gasto de fin de mes.
+                </p>
+              )}
+            </section>
+            <section className="pn-card">
+              <h2 className="pn-t">Gastos fijos</h2>
+              <ul className="rt-lista">
+                {FIXED_COSTS_USD.map((c) => (
+                  <li key={c.label}>
+                    <span className="text-ink-muted">{c.label}</span>
+                    <b>{usd.format(c.amount)}</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="rt-nota">¿Cambió algún gasto? Pídelo y se actualiza aquí.</p>
+            </section>
+          </div>
+
+          {losing.length > 0 && (
+            <section className="pn-card pn-coral">
+              <h2 className="pn-t">
+                {losing.length === 1 ? "1 cliente te deja" : `${losing.length} clientes te dejan`} menos de 30 de cada 100 dólares
+              </h2>
+              <p className="mt-1 text-ink-muted">Opciones: pasar al modelo económico (Haiku), ofrecer un plan mayor o revisar el precio.</p>
+            </section>
+          )}
+
+          <section className="pn-card">
+            <h2 className="pn-t">Quién deja menos</h2>
+            {report.accounts.length === 0 ? (
+              <p className="rt-nota">Todavía no hay clientes.</p>
+            ) : (
+              <div className="mt-3 grid gap-2">
+                {report.accounts.map((a) => (
+                  <Account key={a.key} a={a} />
+                ))}
+              </div>
+            )}
+            <p className="rt-nota">Lo que cobra Meta por WhatsApp lo paga cada cliente en su cuenta, por eso no sale aquí.</p>
+          </section>
+
+          <section className="pn-card">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="pn-t">Lo que gastas tú probando</h2>
+              <b className="text-xl font-semibold tabular-nums">{usd.format(report.agencyTests.total)}</b>
+            </div>
+            {report.agencyTests.total > 0 && <CostList breakdown={report.agencyTests.breakdown} total={report.agencyTests.total} />}
+            <p className="rt-nota">
+              Es lo que usas tú con IA, en tu cuenta o en la de un cliente. Ya está sumado en el gasto de IA. Tus chats de prueba por WhatsApp salen arriba, en «(mi cuenta)».
+            </p>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

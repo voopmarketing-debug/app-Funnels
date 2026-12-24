@@ -43,19 +43,14 @@ export function PendingCardStrip({
   }
 
   return (
-    <div className="space-y-2 border-t border-[#6366f1]/30 bg-[#6366f1]/10 px-4 py-3 text-sm">
-      <p className="text-ink">
-        <strong>Se registró pero no registró su tarjeta</strong>
-        {openedCheckout ? " · abrió Mercado Pago y no terminó." : " · no ha abierto Mercado Pago."} Escríbele para cerrarlo.
+    <div className="pn-gris mx-2 mb-2 grid gap-3 rounded-[1.1rem] p-4">
+      <p>
+        <strong className="font-semibold">Se registró pero no puso su tarjeta</strong>
+        {openedCheckout ? ": abrió Mercado Pago y no terminó." : ": no ha abierto Mercado Pago."} Escríbele para cerrarlo.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {phone && (
-          <a
-            href={waLink(phone, message)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
-          >
+          <a href={waLink(phone, message)} target="_blank" rel="noopener noreferrer" className="pn-btn" data-tono="lima">
             Escribir por WhatsApp
           </a>
         )}
@@ -67,32 +62,23 @@ export function PendingCardStrip({
               setTimeout(() => setCopied(false), 2000);
             });
           }}
-          className="rounded-lg border border-border-strong px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent"
+          className="pn-btn"
+          data-tono="blanco"
         >
-          {copied ? "¡Enlace copiado!" : "Copiar enlace para activar"}
+          {copied ? "Enlace copiado" : "Copiar enlace para activar"}
         </button>
-        <span className="flex items-center gap-1.5">
-          <select
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}
-            aria-label="Días de acceso"
-            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-ink"
-          >
+        <span className="flex items-center gap-2">
+          <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Días de acceso" className="cl-campo !bg-white">
             <option value={7}>7 días</option>
             <option value={15}>15 días</option>
             <option value={30}>30 días</option>
           </select>
-          <button
-            type="button"
-            onClick={activate}
-            disabled={pending}
-            className="rounded-lg border border-border-strong px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent disabled:opacity-60"
-          >
+          <button type="button" onClick={activate} disabled={pending} className="pn-btn" data-tono="blanco">
             {pending ? "Activando…" : "Activar sin tarjeta"}
           </button>
         </span>
       </div>
-      {error && <p className="text-xs text-error">{error}</p>}
+      {error && <p className="text-sm text-error">{error}</p>}
     </div>
   );
 }

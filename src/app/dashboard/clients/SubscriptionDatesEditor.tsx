@@ -4,15 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateBusinessSubscription } from "@/lib/actions";
 
-type SubscriptionStatus = "trial" | "active" | "expiring" | "expired" | "unset";
-
-const STATUS_STYLES: Record<Exclude<SubscriptionStatus, "unset">, { dot: string; text: string; label: string }> = {
-  trial: { dot: "#0ea5e9", text: "var(--status-trial)", label: "Prueba gratis" },
-  active: { dot: "#b5ff2b", text: "#b5ff2b", label: "Activa" },
-  expiring: { dot: "#e4e7e0", text: "#e4e7e0", label: "Por vencer" },
-  expired: { dot: "#ff6b4a", text: "#ff6b4a", label: "Vencida" },
-};
-
 // Converts a Date to the yyyy-mm-dd string <input type="date"> needs, in
 // local time (not toISOString, which shifts by the UTC offset and can show
 // the wrong day) — this is a display date, not a timestamp.
@@ -28,12 +19,10 @@ export function SubscriptionDatesEditor({
   businessId,
   startedAt,
   endsAt,
-  status,
 }: {
   businessId: string;
   startedAt: Date | null;
   endsAt: Date | null;
-  status: SubscriptionStatus;
 }) {
   const router = useRouter();
   const [start, setStart] = useState(toDateInputValue(startedAt));
@@ -42,7 +31,6 @@ export function SubscriptionDatesEditor({
   const [error, setError] = useState<string | null>(null);
 
   const dirty = start !== toDateInputValue(startedAt) || end !== toDateInputValue(endsAt);
-  const style = status !== "unset" ? STATUS_STYLES[status] : null;
 
   function handleSave() {
     setError(null);
@@ -57,43 +45,23 @@ export function SubscriptionDatesEditor({
   }
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5">
-        <input
-          type="date"
-          value={start}
-          onChange={(e) => setStart(e.target.value)}
-          aria-label="Inicio de membresía"
-          className="fl-mono w-[8.5rem] rounded border border-border bg-background px-1.5 py-1 text-[13px] text-ink outline-none focus:border-accent"
-        />
-        <span className="text-ink-faint">→</span>
-        <input
-          type="date"
-          value={end}
-          onChange={(e) => setEnd(e.target.value)}
-          aria-label="Vence"
-          className="fl-mono w-[8.5rem] rounded border border-border bg-background px-1.5 py-1 text-[13px] text-ink outline-none focus:border-accent"
-        />
+    <div className="grid gap-2">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="grid gap-1 text-sm text-ink-muted">
+          Empezó
+          <input type="date" value={start} onChange={(e) => setStart(e.target.value)} className="cl-campo w-full" />
+        </label>
+        <label className="grid gap-1 text-sm text-ink-muted">
+          Vence
+          <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} className="cl-campo w-full" />
+        </label>
       </div>
-      <div className="flex items-center gap-2">
-        {style && (
-          <span className="flex items-center gap-1 text-[13px]" style={{ color: style.text }}>
-            <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: style.dot }} />
-            {style.label}
-          </span>
-        )}
-        {dirty && (
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handleSave}
-            className="rounded bg-accent px-2 py-0.5 text-[13px] font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-          >
-            {isPending ? "Guardando..." : "Guardar"}
-          </button>
-        )}
-        {error && <span className="text-[13px] text-error">{error}</span>}
-      </div>
+      {dirty && (
+        <button type="button" disabled={isPending} onClick={handleSave} className="pn-btn pn-btn-lima justify-self-start">
+          {isPending ? "Guardando…" : "Guardar fechas"}
+        </button>
+      )}
+      {error && <span className="text-sm text-error">{error}</span>}
     </div>
   );
 }
