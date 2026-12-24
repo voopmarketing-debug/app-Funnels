@@ -4,7 +4,7 @@ import { agencyBusinessId, corsHeaders, hasUpcomingDemo } from "@/lib/agencyAgen
 
 // Asked by agenda.funnelslabs.app/agenda before the visitor goes on: has this
 // email or WhatsApp already booked a demo that is still ahead? If so the page
-// stops them from booking a second one. It only answers yes or no, and fails
+// asks whether to change it for the date they just picked. It only answers yes or no, and fails
 // open: when anything goes wrong the page lets the visitor book.
 
 const BodySchema = z.object({

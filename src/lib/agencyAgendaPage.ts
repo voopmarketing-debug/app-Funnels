@@ -124,7 +124,7 @@ function loadLead(){var p=new URLSearchParams(location.search).get("lead"),s=sto
  if(s&&p&&p===s.id)l=s;else if(s&&!p){l=Object.assign({},s);delete l.cita}else l={id:p||uuid(),createdAt:now,updatedAt:now};
  store(LEAD_KEY,l);setLeadParam(l.id);return l}
 var lead=loadLead();
-var st={step:"calendario",answers:{},fecha:"",hora:"",taken:{},pending:{},busy:false,checking:false,hp:"",error:"",nombre:(lead.contacto&&lead.contacto.nombre)||"",cc:"+57",tel:"",correo:(lead.contacto&&lead.contacto.correo)||""};
+var st={step:"calendario",answers:{},fecha:"",hora:"",taken:{},pending:{},busy:false,checking:false,hp:"",cambio:false,error:"",nombre:(lead.contacto&&lead.contacto.nombre)||"",cc:"+57",tel:"",correo:(lead.contacto&&lead.contacto.correo)||""};
 var app=document.getElementById("app");
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -164,7 +164,9 @@ function render(){var h="";
    '<label class="field"><span>Correo</span><input class="input" id="correo" name="correo" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@ejemplo.com" value="'+esc(st.correo)+'" maxlength="160"></label>'+
    '<div class="hp" aria-hidden="true"><label>Sitio web <input id="website_url" name="website_url" tabindex="-1" autocomplete="off"></label></div>'+
    (st.error?'<p class="err" role="alert">'+esc(st.error)+"</p>":"")+'<button type="submit" class="cta" id="submit"'+(ok&&!st.checking?"":" disabled")+">"+(st.checking?"Revisando…":"Continuar"+ARROW)+"</button></form>",{back:!st.checking})}
- else if(st.step==="duplicado"){h=chrome('<p class="eyebrow">Ya estás agendado</p><h2>Ya tienes una demostración <span class="hl">agendada</span></h2><p class="lead">Con este correo o WhatsApp ya hay una demostración pendiente. Revisa tu correo o tu WhatsApp: ahí está el día y la hora.</p><p class="small">Si necesitas cambiarla, escríbenos por WhatsApp.</p><button type="button" class="ghost" data-act="back">Corregir mis datos</button>',{back:false})}
+ else if(st.step==="duplicado"){h=chrome('<p class="eyebrow">Ya estás agendado</p><h2>Ya tienes una demostración <span class="hl">agendada</span></h2><p class="lead">Con este correo o este WhatsApp ya hay una demostración pendiente. ¿La cambiamos para esta fecha?</p>'+
+   '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(dayLabel(st.fecha))+"</b><span>"+fmtHour(st.hora)+' · hora de Colombia</span></span></div>'+
+   '<button type="button" class="cta" data-act="cambiar">Sí, cambiar mi demostración'+ARROW+'</button><p class="small">Si prefieres la que ya tienes, no hagas nada: el día y la hora están en tu correo.</p><button type="button" class="ghost" data-act="back">Corregir mis datos</button>',{back:false})}
  else if(st.step==="listo"){var c=lead.cita||{};
   h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó <span class="hl">agendada</span></h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
@@ -184,7 +186,7 @@ function go(step){st.step=step;st.error="";
  if(step==="calendario"&&!st.fecha){st.fecha=firstOpenDay();loadTaken(st.fecha)}
  if(step==="calendario"||(typeof step==="number"&&step>=1))prefetch();
  render();window.scrollTo({top:0});var t=app.querySelector("h1,h2");if(t){t.setAttribute("tabindex","-1");t.focus({preventScroll:true})}}
-function back(){if(st.busy||st.checking)return;if(st.step==="duplicado")return go("datos");if(st.step==="datos")return go("calendario");if(st.step===0)return go("datos");if(typeof st.step==="number")go(st.step-1)}
+function back(){if(st.busy||st.checking)return;if(st.step===0)st.cambio=false;if(st.step==="duplicado")return go("datos");if(st.step==="datos")return go("calendario");if(st.step===0)return go("datos");if(typeof st.step==="number")go(st.step-1)}
 // Which hours are taken comes from the calendar (slow: Google). The hours themselves show at once;
 // this fills in the taken ones as soon as the answer arrives, and the booking re-checks the slot anyway.
 function loadTaken(f){if(st.taken[f]||st.pending[f])return;st.pending[f]=true;
@@ -204,7 +206,7 @@ function submit(){if(st.busy)return;var hp=st.hp;st.busy=true;st.error="";render
  lead=Object.assign({},lead,{contacto:{nombre:st.nombre.trim(),telefono:tel,correo:st.correo.trim()},cita:{fecha:st.fecha,fechaLabel:dayLabel(st.fecha),hora:st.hora},calificacion:st.answers,updatedAt:now});store(LEAD_KEY,lead);
  var crm=fetch(C.crmUrl,{method:"POST",headers:{"Content-Type":"text/plain"},keepalive:true,body:JSON.stringify({leadId:lead.id,nombre:lead.contacto.nombre,telefono:tel,correo:lead.contacto.correo,fecha:st.fecha,hora:st.hora,respuestas:st.answers,diagnostico:lead.diagnostico?lead.diagnostico.tier:"",origen:ORIGEN==="nueva"||ORIGEN==="principal"?ORIGEN:"",website_url:hp})}).catch(function(){});
  // The Apps Script checks the slot, emails both sides and creates the calendar event.
- fetch(C.sheetsUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(row(lead)),signal:timeout(10000)}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
+ fetch(C.sheetsUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(Object.assign(row(lead),st.cambio?{cambio:"si"}:{})),signal:timeout(10000)}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
   st.busy=false;
   if(j&&j.reason==="slot_taken"){(st.taken[st.fecha]=st.taken[st.fecha]||[]).push(st.hora);st.hora="";delete lead.cita;store(LEAD_KEY,lead);go("calendario");st.error="Justo alguien tomó esa hora. Elige otro horario.";render();return}
   if(j&&j.status==="ok"){lead.sheetsSentAt=new Date().toISOString();store(LEAD_KEY,lead)}else queue(lead);
@@ -213,7 +215,7 @@ app.addEventListener("click",function(e){var b=e.target.closest("[data-answer],[
  if(b.dataset.answer){if(st.busy)return;var q=Q[st.step];st.answers[q.id]=b.dataset.answer;render();setTimeout(function(){if(st.step<Q.length-1)go(st.step+1);else submit()},180);return}
  if(b.dataset.day)return pickDay(b.dataset.day);
  if(b.dataset.time){st.hora=b.dataset.time;st.error="";render();return}
- var a=b.dataset.act;if(a==="back")back();else if(a==="toData")go("datos")});
+ var a=b.dataset.act;if(a==="back")back();else if(a==="toData")go("datos");else if(a==="cambiar"){st.cambio=true;go(0)}});
 st.fecha=firstOpenDay();loadTaken(st.fecha);prefetch();render();
 })();`;
 
