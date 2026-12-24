@@ -162,13 +162,21 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .oscura .paneles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
 .oscura .paneles > div { border-radius: 1.1rem; background: var(--negro-3); padding: .9rem; font-size: .78rem; }
 .oscura .paneles strong { display: flex; justify-content: space-between; margin-bottom: .8rem; font-size: .8rem; }
-.oscura .paneles strong em { font-style: normal; font-size: .62rem; border-radius: 99px; padding: .15rem .5rem; background: rgba(181, 255, 43, .18); color: var(--lima); }
+.oscura .paneles strong em { white-space: nowrap; font-style: normal; font-size: .62rem; border-radius: 99px; padding: .15rem .5rem; background: rgba(181, 255, 43, .18); color: var(--lima); }
 .oscura .paneles li { display: flex; align-items: center; gap: .55rem; padding: .35rem 0; }
 .oscura .paneles li b { height: 1.4rem; width: 1.4rem; border-radius: .45rem; display: grid; place-items: center; background: var(--lima); color: var(--texto); font-size: .7rem; }
 .barritas { display: flex; align-items: flex-end; gap: .4rem; height: 6rem; }
 .barritas i { flex: 1; border-radius: .35rem; background: linear-gradient(180deg, var(--lima), var(--lima-oscuro)); transform-origin: bottom; transform: scaleY(0); transition: transform .9s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--d) * 110ms); }
 .on .barritas i { transform: scaleY(1); }
 .barritas i.r { background: repeating-linear-gradient(135deg, var(--lima) 0 6px, transparent 6px 11px); }
+.barritas-t { display: flex; gap: .4rem; margin-top: .4rem; font-size: .66rem; color: rgba(255, 255, 255, .65); text-align: center; }
+.barritas-t span { flex: 1; }
+.oscura .paneles .nota { margin-top: .8rem; font-size: .76rem; line-height: 1.45; }
+.red { width: 100%; max-width: 17rem; margin-inline: auto; overflow: visible; }
+.red text { fill: #fff; font: 600 11px var(--sans); text-anchor: middle; }
+.red .centro { fill: var(--lima); font-weight: 700; }
+.hilos { animation: hilos 1.4s linear infinite; }
+@keyframes hilos { to { stroke-dashoffset: -18; } }
 .barritas i.v { background: rgba(255, 255, 255, .08); }
 @media (max-width: 900px) {
   .grid-serv { grid-template-columns: 1fr; }
@@ -412,6 +420,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
       <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></symbol>
       <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-4 4v-4H4z"/></symbol>
       <symbol id="i-ajuste" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+      <symbol id="i-agenda" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+      <symbol id="i-personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.300 3.300 0 0 1 0 6.200M18 14.500c2.200.8 3.500 2.600 3.500 5.500"/></symbol>
+      <symbol id="i-web" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="3"/><path d="M3 9.500h18M6.500 7h.01M9.500 7h.01"/></symbol>
       <symbol id="i-ciclo" viewBox="0 0 24 24"><path d="M19 8a8 8 0 0 0-14 2M5 16a8 8 0 0 0 14-2M19 4v4h-4M5 20v-4h4"/></symbol>
     </g>
   </defs>
@@ -532,8 +543,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
         <div><h3>No lo armas solo</h3><p style="margin:.6rem 0 1.4rem">Te ayudamos a conectar tu número y a dejar tu sistema funcionando, con clases en vivo cada semana.</p><a class="btn" style="background:#fff;color:#0b0d0b" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
         <div class="paneles">
           <div><strong>Lo que montamos <em>paso a paso</em></strong><ul><li><b>1</b> Tu agente de ventas</li><li><b>2</b> Tu CRM y tu web</li><li><b>3</b> Tus automatizaciones</li></ul></div>
-          <div><strong>Tu equipo <em>en marcha</em></strong><svg viewBox="0 0 200 120"><g stroke="#b5ff2b" stroke-width="2" stroke-dasharray="4 5"><line x1="100" y1="60" x2="30" y2="25"/><line x1="100" y1="60" x2="170" y2="25"/><line x1="100" y1="60" x2="30" y2="98"/><line x1="100" y1="60" x2="170" y2="98"/></g><g fill="#2b332c"><circle cx="30" cy="25" r="15"/><circle cx="170" cy="25" r="15"/><circle cx="30" cy="98" r="15"/><circle cx="170" cy="98" r="15"/></g><rect x="80" y="40" width="40" height="40" rx="12" fill="#b5ff2b"/></svg></div>
-          <div><strong>Tu avance <em>cada mes</em></strong><div class="barritas"><i style="height:35%;--d:0"></i><i style="height:52%;--d:1"></i><i style="height:72%;--d:2"></i><i class="r" style="height:92%;--d:3"></i><i class="v" style="height:92%;--d:4"></i></div></div>
+          <div class="red-c"><strong>Todo conectado <em>en marcha</em></strong><svg class="red" viewBox="0 0 240 176" role="img" aria-label="Tu agente conectado con WhatsApp, tu agenda, tu CRM y tu página web"><g class="hilos" stroke="#b5ff2b" stroke-width="2" stroke-dasharray="4 5"><path d="M42 26L120 78M198 26L120 78M42 124L120 78M198 124L120 78"/></g><g transform="translate(42 26)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-chat"/></svg><text y="33">WhatsApp</text></g><g transform="translate(198 26)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-agenda"/></svg><text y="33">Citas</text></g><g transform="translate(42 124)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-personas"/></svg><text y="33">CRM</text></g><g transform="translate(198 124)"><circle r="19" fill="#2b332c" stroke="#b5ff2b" stroke-opacity=".45"/><svg x="-9.5" y="-9.5" width="19" height="19" class="ic" color="#b5ff2b"><use href="#i-web"/></svg><text y="33">Tu web</text></g><rect x="94" y="50" width="52" height="52" rx="16" fill="#b5ff2b"/><svg x="100" y="53" width="40" height="42" style="--c:#0b0e0b;--d:#26302a;--o:#b5ff2b"><use href="#bot"/></svg><text x="120" y="118" class="centro">Tu agente</text></svg><p class="nota">Llega un mensaje, tu agente responde, agenda la cita y guarda al cliente.</p></div>
+          <div><strong>Tus citas cada mes <em>ejemplo</em></strong><div class="barritas"><i style="height:35%;--d:0"></i><i style="height:52%;--d:1"></i><i style="height:72%;--d:2"></i><i class="r" style="height:92%;--d:3"></i></div><div class="barritas-t"><span>Mes 1</span><span>Mes 2</span><span>Mes 3</span><span>Tu meta</span></div><p class="nota">Cada mes ves cuántas citas llegaron y qué ajustar.</p></div>
         </div>
       </article>
     </div>
