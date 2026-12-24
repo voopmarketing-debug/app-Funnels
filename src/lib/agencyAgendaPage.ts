@@ -196,10 +196,11 @@ function loadTaken(f){if(st.taken[f]||st.pending[f])return;st.pending[f]=true;
 function prefetch(){DAY_LIST.forEach(function(d){loadTaken(d.value)})}
 function firstOpenDay(){var d=DAY_LIST.find(function(x){return hoursFor(x.value).length>0});return d?d.value:DAY_LIST[0].value}
 function pickDay(f){st.fecha=f;st.hora="";st.error="";loadTaken(f);render()}
+function answer(id){var q=Q.find(function(x){return x.id===id}),o=q&&q.options.find(function(x){return x.value===st.answers[id]});return o?o.label:""}
 function row(l){return{id:l.id,fecha_registro:l.createdAt,nombre:(l.contacto&&l.contacto.nombre)||"",telefono:(l.contacto&&l.contacto.telefono)||"",correo:(l.contacto&&l.contacto.correo)||"",
  diagnostico_tier:(l.diagnostico&&l.diagnostico.tier)||"",diagnostico_score:l.diagnostico?l.diagnostico.score+"/"+l.diagnostico.maxScore:"",
  calculadora_industria:(l.calculadora&&l.calculadora.industria)||"",calculadora_ciudad:(l.calculadora&&l.calculadora.ciudad)||"",calculadora_objetivo:(l.calculadora&&l.calculadora.objetivo)||"",
- presupuesto_sugerido:l.calculadora?l.calculadora.presupuestoMin+" - "+l.calculadora.presupuestoMax+" COP":"",cita_fecha:(l.cita&&l.cita.fechaLabel)||"",cita_fecha_iso:(l.cita&&l.cita.fecha)||"",cita_hora:(l.cita&&l.cita.hora)||""}}
+ presupuesto_sugerido:l.calculadora?l.calculadora.presupuestoMin+" - "+l.calculadora.presupuestoMax+" COP":"",cita_fecha:(l.cita&&l.cita.fechaLabel)||"",cita_fecha_iso:(l.cita&&l.cita.fecha)||"",cita_hora:(l.cita&&l.cita.hora)||"",tipo_de_negocio:answer("negocio"),mensajes_al_mes:answer("mensajes"),quiere_empezar:answer("inicio"),pagina:ORIGEN==="nueva"?"Página nueva":ORIGEN==="principal"?"Página original":""}}
 function queue(l){var q=store(QUEUE_KEY)||[];q=q.filter(function(x){return x.id!==l.id});q.push(l);store(QUEUE_KEY,q)}
 function submit(){if(st.busy)return;var hp=st.hp;st.busy=true;st.error="";render();
  var tel=st.cc+" "+st.tel.trim(),now=new Date().toISOString();
