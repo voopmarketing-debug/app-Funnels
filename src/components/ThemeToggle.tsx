@@ -86,7 +86,7 @@ export function ThemeToggle({
       title={current === "light" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
     >
       {current === "light" ? <MoonIcon /> : <SunIcon />}
-      {showLabel && <span>{label}</span>}
+      {showLabel && <span className="fl-nav-text">{label}</span>}
     </button>
   );
 }

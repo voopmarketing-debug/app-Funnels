@@ -141,7 +141,7 @@ export function ProductManager({ businessId, products, maxProducts }: { business
           </button>
         </div>
       ) : (
-        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 ${isPending ? "opacity-70" : ""}`}>
+        <div className={`grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 min-[1800px]:grid-cols-6 ${isPending ? "opacity-70" : ""}`}>
           {visible.map((p) => (
             <article key={p.id} className="fl-card group flex flex-col overflow-hidden">
               <button type="button" onClick={() => open(p)} className="relative block aspect-square bg-surface-2 text-left">

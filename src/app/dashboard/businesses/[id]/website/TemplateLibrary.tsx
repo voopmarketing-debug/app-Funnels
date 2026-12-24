@@ -10,7 +10,7 @@ import { ScaledPagePreview } from "@/components/ScaledPagePreview";
 import { HtmlUploadDialog } from "./HtmlUploadDialog";
 import { DocIcon, UploadIcon } from "./[websiteId]/builderIcons";
 
-const PAGE = 6;
+const PAGE = 8;
 const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 type Tone = "all" | "light" | "dark";
@@ -283,7 +283,7 @@ export function TemplateLibrary({
             {niche === "mine" && <p className="mt-1 text-xs text-ink-muted">Abre una página con tu código HTML y usa Ajustes, Guardar como plantilla.</p>}
           </div>
         ) : (
-          <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
             {(niche === "mine" ? mine : others).map((t) => (
               <li key={t.id} className="group min-w-0">
                 <div className="relative overflow-hidden rounded-[20px] border border-border bg-surface transition group-hover:border-border-strong group-hover:shadow-lg group-focus-within:border-border-strong">
@@ -313,7 +313,7 @@ export function TemplateLibrary({
           <p className="mt-1 text-xs text-ink-muted">Prueba con otra palabra o cambia el filtro.</p>
         </div>
       ) : (
-        <ul className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
           {visible.map((card) => (
             <li key={card.id} className="group min-w-0">
               <div className="relative overflow-hidden rounded-[20px] border border-border bg-surface transition group-hover:border-border-strong group-hover:shadow-lg group-focus-within:border-border-strong">

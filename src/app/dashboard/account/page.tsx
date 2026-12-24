@@ -73,7 +73,7 @@ export default async function AccountPage() {
     accessEnd && sub?.status !== "cancelled" ? new Date(accessEnd.getTime() - RENEWAL_GRACE_DAYS * 86_400_000) : accessEnd;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[120rem] space-y-6">
       <header className="fl-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
         <span className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-accent/15 text-lg font-bold text-accent">
           {initials || "?"}

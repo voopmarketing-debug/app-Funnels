@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
@@ -69,18 +68,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <NotificationBellLoader userId={userId} />
           </Suspense>
         }
+        menuBell={
+          <Suspense fallback={<span aria-hidden="true" className="block h-9" />}>
+            <NotificationBellLoader userId={userId} inMenu />
+          </Suspense>
+        }
       />
       <div className="flex min-w-0 flex-1 flex-col md:min-h-screen">
-        {/* Desktop only — on mobile the bell lives in the sidebar's top bar
-            and "Mi perfil" is in the menu, so this row would just duplicate them. */}
-        <header className="hidden items-center justify-end gap-3 border-b border-border px-6 py-3 md:flex">
-          <Suspense fallback={<BellPlaceholder />}>
-            <NotificationBellLoader userId={userId} />
-          </Suspense>
-          <Link href="/dashboard/account" className="fl-mono text-xs tracking-wide text-ink-muted transition hover:text-ink">
-            Mi perfil
-          </Link>
-        </header>
         <main className="min-w-0 flex-1 p-4 md:p-6">
           {!isAgencyAdmin && !storeApp && (
             <Suspense fallback={null}>

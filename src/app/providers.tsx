@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { SessionProvider } from "next-auth/react";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { DialogCloseButtons } from "@/components/DialogCloseButtons";
-import { THEME_KEY, lightThemeUnlocked } from "@/lib/theme";
+import { THEME_KEY, lightThemeUnlocked, navPinned } from "@/lib/theme";
 
 // The inline <head> script in layout.tsx applies the saved theme before first
 // paint, but if React ever has to re-render the whole page client-side (e.g.
@@ -18,6 +18,7 @@ function ThemeSync() {
       } else {
         document.documentElement.removeAttribute("data-theme");
       }
+      if (navPinned()) document.documentElement.setAttribute("data-nav", "fija");
     } catch {
       // Storage unavailable — default dark theme stays.
     }

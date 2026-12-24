@@ -39,7 +39,7 @@ export default async function ProductsPage({ params }: { params: Promise<{ id: s
   }));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[120rem] space-y-6">
       <div>
         <Link href={`/dashboard/businesses/${id}`} className="text-sm text-ink-muted underline hover:text-ink">
           ← {membership.business.name}

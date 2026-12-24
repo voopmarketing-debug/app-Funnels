@@ -81,7 +81,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
     null;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-[120rem] space-y-6">
       {banner && <AnnouncementBanner announcement={toView(banner)} />}
 
       <header className="flex flex-wrap items-end justify-between gap-3">

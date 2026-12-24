@@ -79,7 +79,7 @@ export default async function Page({ params }: { params: Promise<{ id: string; b
   const failReason = broadcast.status === "FAILED" && broadcast.scheduleParams && typeof broadcast.scheduleParams === "object" ? String((broadcast.scheduleParams as Record<string, unknown>).error ?? "") : "";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-[120rem] space-y-5">
       <div>
         <Link href={`/dashboard/businesses/${id}/difusiones`} className="text-sm text-ink-muted underline hover:text-ink">
           ← Difusiones

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, use, useState, useSyncExternalStore } from "react";
+import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
+import { NAV_PINNED_KEY, navPinned } from "@/lib/theme";
 
 function HomeIcon() {
   return (
@@ -226,12 +227,52 @@ function writeCollapsed(ids: string[]) {
   collapsedListeners.forEach((cb) => cb());
 }
 
+// "Dejarlo abierto": remembered in this browser and mirrored on <html data-nav="fija">, which is what the CSS reads
+// (lib/theme.ts sets it before the first paint, so the page never jumps).
+const pinnedListeners = new Set<() => void>();
+function subscribePinned(cb: () => void) {
+  pinnedListeners.add(cb);
+  return () => {
+    pinnedListeners.delete(cb);
+  };
+}
+function setNavPinned(pinned: boolean) {
+  if (pinned) document.documentElement.setAttribute("data-nav", "fija");
+  else document.documentElement.removeAttribute("data-nav");
+  try {
+    window.localStorage.setItem(NAV_PINNED_KEY, pinned ? "1" : "0");
+  } catch {
+    // Blocked storage: the choice lasts until the page reloads.
+  }
+  pinnedListeners.forEach((cb) => cb());
+}
+
+function PinButton() {
+  const pinned = useSyncExternalStore(subscribePinned, navPinned, () => false);
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        setNavPinned(!pinned);
+        e.currentTarget.blur();
+      }}
+      aria-pressed={pinned}
+      className="fl-nav-item"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className={`flex-none transition-transform ${pinned ? "rotate-180" : ""}`} aria-hidden="true">
+        <path d="M5 5v14M10 12h10M15.5 7.5 20 12l-4.500 4.500" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <span className="fl-nav-text">{pinned ? "Plegar el menú" : "Dejarlo abierto"}</span>
+    </button>
+  );
+}
+
 type NavItem = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number | Promise<number> };
 
 function UnreadBadge({ count }: { count: number }) {
   if (!count) return null;
   return (
-    <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--status-bad,#d03b3b)] px-1.5 text-[11px] font-bold leading-none text-white" aria-label={`${count} sin leer`}>
+    <span className="fl-nav-badge bg-[var(--status-bad,#d03b3b)] text-white" aria-label={`${count} sin leer`}>
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -257,20 +298,22 @@ function NavGroupSection({ group, collapsed, onToggle }: { group: NavGroup; coll
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={listId}
-        className="flex w-full items-center justify-between rounded-md px-3 pb-0.5 pt-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-muted/80 transition hover:text-ink"
+        className="fl-nav-title flex w-full items-center justify-between rounded-md px-3 pb-0.5 pt-2 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-muted/80 transition hover:text-ink"
       >
-        <span className="flex items-center gap-1.5">
+        <span className="fl-nav-text flex items-center gap-1.5">
           {group.title}
           {!open && hasActive && <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-label="Estás en esta sección" />}
         </span>
-        <ChevronIcon open={open} />
+        <span className="fl-nav-text">
+          <ChevronIcon open={open} />
+        </span>
       </button>
       {open && (
         <div id={listId} className="flex flex-col gap-1">
           {group.items.map((item) => (
             <Link key={item.href} href={item.href} className="fl-nav-item" data-active={item.active}>
               {item.icon}
-              {item.label}
+              <span className="fl-nav-text">{item.label}</span>
               {typeof item.badge === "number" ? (
                 <UnreadBadge count={item.badge} />
               ) : item.badge ? (
@@ -305,6 +348,12 @@ function NavLinks({
   const isActive = (href: string) => (href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href));
   const collapsedRaw = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => "");
   const collapsedIds = collapsedRaw ? collapsedRaw.split(",") : [];
+
+  // On a short screen the list scrolls: the section the person is in stays in sight.
+  const listRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [pathname]);
 
   function toggleGroup(id: string) {
     writeCollapsed(collapsedIds.includes(id) ? collapsedIds.filter((x) => x !== id) : [...collapsedIds, id]);
@@ -373,43 +422,43 @@ function NavLinks({
 
   return (
     <>
-      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
+      <nav ref={listRef} className="fl-nav-list flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3">
         <Link href={biz ?? "/dashboard"} className="fl-nav-item" data-active={homeActive}>
           <HomeIcon />
-          Inicio
+          <span className="fl-nav-text">Inicio</span>
         </Link>
         {groups.map((group) => (
           <NavGroupSection key={group.id} group={group} collapsed={collapsedIds.includes(group.id)} onToggle={() => toggleGroup(group.id)} />
         ))}
       </nav>
 
-      <div className="flex flex-col gap-1 border-t border-border px-3 pt-3">
+      <div className="fl-nav-foot flex flex-col gap-1 border-t border-border px-3 pt-3">
         {/* The floating button can be hidden; this always opens the assistant. */}
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("fl-assistant-open"))} className="fl-nav-item">
-          <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center text-[15px] leading-none">
+          <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center text-[15px] leading-none">
             ✦
           </span>
-          Asistente
+          <span className="fl-nav-text">Asistente</span>
         </button>
         {isAgencyAdmin && (
           <Link href="/dashboard/novedades" className="fl-nav-item" data-active={isActive("/dashboard/novedades")}>
             <MegaphoneIcon />
-            Novedades
+            <span className="fl-nav-text">Novedades</span>
           </Link>
         )}
         <Link href="/dashboard/account" className="fl-nav-item" data-active={isActive("/dashboard/account")}>
           <UserIcon />
-          Mi perfil
+          <span className="fl-nav-text">Mi perfil</span>
         </Link>
         <ThemeToggle className="fl-nav-item" showLabel />
         <a href={SUPPORT_WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="fl-nav-item">
           <WhatsAppIcon />
-          Soporte
+          <span className="fl-nav-text">Soporte</span>
         </a>
         <form action={onSignOut}>
           <button type="submit" className="fl-nav-item">
             <LogoutIcon />
-            Salir
+            <span className="fl-nav-text">Salir</span>
           </button>
         </form>
       </div>
@@ -423,6 +472,7 @@ export function DashboardSidebar({
   unreadChats,
   onSignOut,
   mobileActions,
+  menuBell,
 }: {
   isAgencyAdmin: boolean;
   primaryBusinessId: string | null;
@@ -432,6 +482,8 @@ export function DashboardSidebar({
   // Rendered in the mobile top bar next to the menu button (e.g. the
   // notification bell), so mobile doesn't need a second header row.
   mobileActions?: React.ReactNode;
+  // The notification bell as a row of the desktop menu.
+  menuBell?: React.ReactNode;
 }) {
   const realPathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -522,14 +574,20 @@ export function DashboardSidebar({
         </div>
       )}
 
-      {/* Desktop sidebar — identical to before, just now explicitly hidden
-          below md so it doesn't fight the mobile top bar above for space. */}
-      <aside onClick={handleNavTap} className="hidden h-screen w-52 flex-none flex-col gap-2 self-start border-r border-border bg-surface py-5 md:sticky md:top-0 md:flex">
-        <Link href="/dashboard/inicio" className="mb-4 flex items-center gap-2.5 px-4">
-          <FunnelsLogoBadge />
-          <span className="text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
-        </Link>
-        <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
+      {/* Desktop menu: a strip of icons that opens over the page when the pointer (or the keyboard) reaches it, so the
+          page keeps the whole width. "Dejarlo abierto" pins it. All the sizes and states are in globals.css (.fl-rail). */}
+      <aside onClick={handleNavTap} className="fl-rail">
+        <div className="fl-rail-panel">
+          <Link href="/dashboard/inicio" className="mb-1 flex flex-none items-center gap-3 px-2" aria-label="Funnels Labs, inicio">
+            <FunnelsLogoBadge />
+            <span className="fl-nav-text text-[17px] font-extrabold tracking-tight text-ink">Funnels Labs</span>
+          </Link>
+          <div className="flex-none px-2">{menuBell}</div>
+          <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} />
+          <div className="flex-none px-2">
+            <PinButton />
+          </div>
+        </div>
       </aside>
     </>
   );

@@ -442,7 +442,7 @@ export function CreationStudio({
   }
 
   return (
-    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-7rem)] lg:min-h-[34rem]">
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-3rem)] lg:min-h-[34rem]">
       <div className="hidden flex-wrap items-center justify-between gap-2 lg:flex">
         <div>
           <button type="button" onClick={() => (onBack ? onBack() : router.push(`/dashboard/businesses/${businessId}/website`))} className="text-sm text-ink-muted underline hover:text-ink">

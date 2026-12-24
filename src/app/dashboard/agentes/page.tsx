@@ -81,7 +81,7 @@ export default async function DashboardPage() {
         </p>
       )}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {memberships.map(({ business, role }) => {
           const used = activeContactsByBusiness.get(business.id);
           const status = role === "ADMIN" && used !== undefined

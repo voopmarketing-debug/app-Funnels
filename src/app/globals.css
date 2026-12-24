@@ -787,3 +787,207 @@ select.fl-select-key:focus-visible {
 .fl-auth-band .fl-auth-glow {
   top: 40%;
 }
+
+/* ---- Menu ---------------------------------------------------------------------------------------------------------- */
+.fl-nav-badge {
+  display: flex;
+  height: 1.25rem;
+  min-width: 1.25rem;
+  margin-left: auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding-inline: 0.35rem;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Desktop menu: 3.5rem of icons that open to 14rem over the page. Icons never move: only the panel grows. */
+.fl-rail {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .fl-rail {
+    --rail: 3.5rem;
+    --row: 2.15rem;
+    --title: 1.4rem;
+    --rail-open: 14rem;
+    display: block;
+    flex: none;
+    width: calc(var(--rail) + 0.5rem);
+    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  html[data-nav="fija"] .fl-rail {
+    width: calc(var(--rail-open) + 0.5rem);
+  }
+
+  .fl-rail-panel {
+    position: fixed;
+    top: 0.5rem;
+    bottom: 0.5rem;
+    left: 0.5rem;
+    z-index: 45;
+    display: flex;
+    width: var(--rail);
+    flex-direction: column;
+    gap: 0.4rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 1.1rem;
+    background: var(--surface);
+    padding-block: 0.5rem;
+    transition: width 0.22s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.22s ease;
+
+    .fl-nav-list,
+    .fl-nav-foot {
+      padding-inline: 0.5rem;
+    }
+
+    .fl-nav-list {
+      gap: 0.15rem;
+      overflow-x: hidden;
+      scrollbar-width: none;
+    }
+
+    .fl-nav-list > div,
+    .fl-nav-list > div > div {
+      flex: none;
+      gap: 0.1rem;
+    }
+
+    .fl-nav-foot {
+      flex: none;
+      gap: 0.1rem;
+      padding-top: 0.35rem;
+    }
+
+    .fl-nav-item {
+      position: relative;
+      height: var(--row);
+      flex: none;
+      gap: 0.8rem;
+      padding: 0 0.55rem;
+      white-space: nowrap;
+    }
+
+    .fl-nav-item > svg:first-child {
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+
+    .fl-nav-title {
+      position: relative;
+      height: var(--title);
+      padding-block: 0;
+      white-space: nowrap;
+    }
+
+    /* closed: a short line stands where the group's title is */
+    .fl-nav-title::before {
+      content: "";
+      position: absolute;
+      top: 60%;
+      left: 0.7rem;
+      width: 1.1rem;
+      height: 1px;
+      background: var(--border-strong);
+      transition: opacity 0.15s ease;
+    }
+
+    .fl-nav-text {
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    /* closed: the count sits on the corner of the icon */
+    .fl-nav-badge {
+      position: absolute;
+      top: 0.1rem;
+      left: 1.25rem;
+      height: 1rem;
+      min-width: 1rem;
+      padding-inline: 0.2rem;
+      font-size: 10px;
+    }
+
+    &:has(:focus-visible),
+    &:has([data-bell="abierta"]),
+    html[data-nav="fija"] & {
+      width: var(--rail-open);
+
+      .fl-nav-text {
+        opacity: 1;
+      }
+
+      .fl-nav-title::before {
+        opacity: 0;
+      }
+
+      .fl-nav-badge {
+        position: static;
+        height: 1.25rem;
+        min-width: 1.25rem;
+        padding-inline: 0.35rem;
+        font-size: 11px;
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        width: var(--rail-open);
+
+        .fl-nav-text {
+          opacity: 1;
+        }
+
+        .fl-nav-title::before {
+          opacity: 0;
+        }
+
+        .fl-nav-badge {
+          position: static;
+          height: 1.25rem;
+          min-width: 1.25rem;
+          padding-inline: 0.35rem;
+          font-size: 11px;
+        }
+      }
+    }
+  }
+
+  /* laptops: tighter rows, so every section fits without scrolling */
+  @media (max-height: 860px) {
+    .fl-rail {
+      --row: 1.9rem;
+    }
+  }
+
+  @media (max-height: 820px) {
+    .fl-rail {
+      --row: 1.56rem;
+      --title: 1rem;
+    }
+
+    .fl-rail-panel {
+      gap: 0.2rem;
+      padding-block: 0.35rem;
+    }
+  }
+
+  html:not([data-nav="fija"]) .fl-rail-panel:is(:hover, :has(:focus-visible), :has([data-bell="abierta"])) {
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-rail,
+  .fl-rail-panel,
+  .fl-rail-panel .fl-nav-text {
+    transition: none;
+  }
+}

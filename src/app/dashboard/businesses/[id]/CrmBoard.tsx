@@ -101,7 +101,7 @@ export function CrmBoard({
                 setDraggingId(null);
                 if (conversationId) moveToStage(conversationId, stage.id);
               }}
-              className={`flex w-[85vw] max-w-[19rem] flex-none snap-start flex-col rounded-xl transition sm:w-72 ${
+              className={`flex w-[85vw] max-w-[19rem] flex-none snap-start flex-col rounded-xl transition sm:w-72 md:min-w-[17rem] md:max-w-[27rem] md:flex-1 ${
                 isDropTarget ? "bg-accent/10 ring-2 ring-accent/50" : "bg-surface-2/40"
               }`}
             >

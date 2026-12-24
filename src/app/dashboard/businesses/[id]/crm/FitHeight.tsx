@@ -38,6 +38,9 @@ export function FitHeight({ children, bottom = 24, bleed = false, className = ""
     window.addEventListener("resize", fit);
     const observer = new ResizeObserver(fit);
     observer.observe(document.body);
+    // Folding or pinning the menu moves the page sideways without changing the window.
+    const main = document.querySelector("main");
+    if (main) observer.observe(main);
     return () => {
       window.removeEventListener("resize", fit);
       observer.disconnect();

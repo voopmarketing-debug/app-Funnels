@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { FitHeight } from "../../crm/FitHeight";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isReplyWindowOpen } from "@/lib/messageWindow";
@@ -61,41 +62,43 @@ export default async function ConversationPage({
     : null;
 
   return (
-    <div className="fl-card mx-auto flex h-[calc(100vh-8rem)] max-w-5xl overflow-hidden">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <ConversationThread
-          businessId={id}
-          conversationId={conversationId}
-          businessName={business.name}
-          customerName={conversation.customerName}
-          customerEmail={conversation.customerEmail}
-          customerPhone={conversation.customerPhone}
-          aiPaused={conversation.aiPaused}
-          needsHuman={!!conversation.needsHumanAt}
-          stageId={conversation.stageId}
-          pipelines={pipelines}
-          messages={conversation.messages}
-          templates={approvedTemplates}
-          windowOpen={isReplyWindowOpen(conversation.messages)}
-          mobileBackHref={`/dashboard/businesses/${id}/conversaciones`}
-        />
+    <FitHeight>
+      <div className="fl-card mx-auto flex h-[calc(100dvh-8rem)] max-w-[120rem] overflow-hidden md:h-full">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ConversationThread
+            businessId={id}
+            conversationId={conversationId}
+            businessName={business.name}
+            customerName={conversation.customerName}
+            customerEmail={conversation.customerEmail}
+            customerPhone={conversation.customerPhone}
+            aiPaused={conversation.aiPaused}
+            needsHuman={!!conversation.needsHumanAt}
+            stageId={conversation.stageId}
+            pipelines={pipelines}
+            messages={conversation.messages}
+            templates={approvedTemplates}
+            windowOpen={isReplyWindowOpen(conversation.messages)}
+            mobileBackHref={`/dashboard/businesses/${id}/conversaciones`}
+          />
+        </div>
+        {/* Desktop-only third column: on a phone the chat takes the whole screen. */}
+        <div className="hidden min-h-0 md:flex">
+          <LeadDetailPanel
+            businessId={id}
+            conversationId={conversationId}
+            customerPhone={conversation.customerPhone}
+            customerName={conversation.customerName}
+            customerEmail={conversation.customerEmail}
+            aiPaused={conversation.aiPaused}
+            tags={conversation.tags}
+            notes={conversation.notes}
+            appointmentAt={conversation.appointmentAt}
+            appointmentNote={conversation.appointmentNote}
+            stage={stageProgress}
+          />
+        </div>
       </div>
-      {/* Desktop-only third column: on a phone the chat takes the whole screen. */}
-      <div className="hidden min-h-0 md:flex">
-        <LeadDetailPanel
-          businessId={id}
-          conversationId={conversationId}
-          customerPhone={conversation.customerPhone}
-          customerName={conversation.customerName}
-          customerEmail={conversation.customerEmail}
-          aiPaused={conversation.aiPaused}
-          tags={conversation.tags}
-          notes={conversation.notes}
-          appointmentAt={conversation.appointmentAt}
-          appointmentNote={conversation.appointmentNote}
-          stage={stageProgress}
-        />
-      </div>
-    </div>
+    </FitHeight>
   );
 }

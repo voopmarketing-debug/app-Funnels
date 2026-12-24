@@ -632,7 +632,7 @@ export function WebsiteBuilder({
         </Link>
       </div>
     </div>
-    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col max-md:hidden md:-m-6">
+    <div className="-m-4 flex h-[100dvh] flex-col max-md:hidden md:-m-6">
       {/* Phone top bar: one row. Back, name, publish chip, undo/redo and a menu. */}
       <header className="flex items-center gap-1.5 border-b border-border bg-surface px-2 py-1.5 md:hidden">
         <Link href={`/dashboard/businesses/${businessId}/website`} aria-label="Volver a mis sitios" className="flex h-11 w-11 flex-none items-center justify-center rounded-lg text-xl text-ink-muted active:bg-surface-2">

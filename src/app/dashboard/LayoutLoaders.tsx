@@ -12,7 +12,7 @@ function formatNotificationDate(date: Date): string {
   return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(date);
 }
 
-/** Read once per request even though the bell is drawn twice (phone top bar and desktop header). */
+/** Read once per request even though the bell is drawn twice (phone top bar and desktop menu). */
 const loadNotifications = cache(async (userId: string): Promise<{ notifications: NotificationItem[]; unreadCount: number }> => {
   // Every business this user has any access to (owner, agency, or invited teammate).
   const businessIds = (await prisma.membership.findMany({ where: { userId }, select: { businessId: true } })).map((m) => m.businessId);
@@ -38,9 +38,9 @@ const loadNotifications = cache(async (userId: string): Promise<{ notifications:
   return { notifications, unreadCount: count };
 });
 
-export async function NotificationBellLoader({ userId }: { userId: string }) {
+export async function NotificationBellLoader({ userId, inMenu = false }: { userId: string; inMenu?: boolean }) {
   const { notifications, unreadCount } = await loadNotifications(userId).catch(() => ({ notifications: [], unreadCount: 0 }));
-  return <NotificationBell notifications={notifications} unreadCount={unreadCount} />;
+  return <NotificationBell notifications={notifications} unreadCount={unreadCount} inMenu={inMenu} />;
 }
 
 /** Same size as the bell, shown while it loads. */

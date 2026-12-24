@@ -5,6 +5,9 @@
 export const THEME_KEY = "fl-theme";
 export const LIGHT_UNLOCK_KEY = "fl-light-unlocked";
 
+/** The desktop menu is a thin strip of icons that opens over the page; "fija" keeps it open (see DashboardSidebar). */
+export const NAV_PINNED_KEY = "fl-nav-fija";
+
 /** Runs in <head> before first paint (plain JS in a string: no imports, no types). */
 export const THEME_INIT_SCRIPT = `
   try {
@@ -15,6 +18,7 @@ export const THEME_INIT_SCRIPT = `
     if (s.getItem("${LIGHT_UNLOCK_KEY}") === "1" && s.getItem("${THEME_KEY}") === "light") {
       document.documentElement.setAttribute("data-theme", "light");
     }
+    if (s.getItem("${NAV_PINNED_KEY}") === "1") document.documentElement.setAttribute("data-nav", "fija");
   } catch (e) {}
 `;
 
@@ -23,5 +27,13 @@ export function lightThemeUnlocked(): boolean {
     return window.localStorage.getItem(LIGHT_UNLOCK_KEY) === "1";
   } catch {
     return false;
+  }
+}
+
+export function navPinned(): boolean {
+  try {
+    return window.localStorage.getItem(NAV_PINNED_KEY) === "1";
+  } catch {
+    return document.documentElement.getAttribute("data-nav") === "fija";
   }
 }

@@ -147,7 +147,7 @@ export default async function FlowResultsPage({ params }: { params: Promise<{ id
   if (!results) notFound();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-[120rem] space-y-5">
       <div>
         <Link href={`/dashboard/businesses/${id}/automatizaciones`} className="text-sm text-ink-muted underline hover:text-ink">
           ← Automatizaciones

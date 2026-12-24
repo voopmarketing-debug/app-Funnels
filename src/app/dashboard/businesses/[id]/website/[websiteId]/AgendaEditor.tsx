@@ -205,7 +205,7 @@ export function AgendaEditor({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-[120rem] space-y-6">
       <div className="fl-card overflow-hidden p-0">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
           <h2 className="text-sm font-semibold text-ink">Calendario de citas</h2>

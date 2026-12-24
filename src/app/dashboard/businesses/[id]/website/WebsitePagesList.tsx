@@ -144,7 +144,7 @@ export function WebsitePagesList({
       </dialog>
 
       {pages.length > 0 && shown.length > 0 && (
-        <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {shown.map((page) => (
             <PageCard key={page.id} businessId={businessId} page={page} publicUrl={`${publicUrlBase}/${page.slug}`} />
           ))}

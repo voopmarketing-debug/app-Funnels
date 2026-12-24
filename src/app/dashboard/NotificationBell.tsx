@@ -17,7 +17,8 @@ export type NotificationItem = {
   businessName: string;
 };
 
-export function NotificationBell({ notifications, unreadCount }: { notifications: NotificationItem[]; unreadCount: number }) {
+/** `inMenu`: drawn as one more row of the desktop menu, with its panel to the right of it. */
+export function NotificationBell({ notifications, unreadCount, inMenu = false }: { notifications: NotificationItem[]; unreadCount: number; inMenu?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
@@ -48,15 +49,20 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative" data-bell={open ? "abierta" : undefined}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label="Notificaciones"
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-surface hover:text-ink"
+        aria-expanded={open}
+        className={inMenu ? "fl-nav-item" : "relative flex h-10 w-10 items-center justify-center rounded-full text-ink-muted transition hover:bg-surface hover:text-ink"}
       >
         <BellIcon />
-        {unreadCount > 0 && (
+        {inMenu && <span className="fl-nav-text">Notificaciones</span>}
+        {inMenu && unreadCount > 0 && (
+          <span className="fl-nav-badge bg-accent text-accent-ink">{unreadCount > 99 ? "99+" : unreadCount}</span>
+        )}
+        {!inMenu && unreadCount > 0 && (
           <span className="fl-mono absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[12px] font-bold text-accent-ink">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
@@ -64,7 +70,7 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
       </button>
 
       {open && (
-        <div className="fixed inset-x-4 top-14 z-50 rounded-md border border-border bg-surface shadow-lg md:absolute md:inset-x-auto md:right-0 md:top-10 md:z-20 md:w-80">
+        <div className="fixed inset-x-4 top-14 z-50 rounded-xl border border-border bg-surface shadow-2xl md:inset-x-auto md:left-[15.25rem] md:top-2 md:w-96">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
             <span className="fl-mono text-xs tracking-wide text-ink-muted uppercase">Notificaciones</span>
             <div className="flex items-center gap-2">
@@ -76,7 +82,7 @@ export function NotificationBell({ notifications, unreadCount }: { notifications
               <PopoverX onClose={() => setOpen(false)} />
             </div>
           </div>
-          <div className="max-h-[70vh] space-y-2 overflow-y-auto p-2 md:max-h-96">
+          <div className="max-h-[70vh] space-y-2 overflow-y-auto p-2 md:max-h-[calc(100dvh-9rem)]">
             {notifications.length === 0 && (
               <p className="p-4 text-center text-xs text-ink-faint">Sin notificaciones todavía.</p>
             )}
