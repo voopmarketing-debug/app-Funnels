@@ -158,40 +158,7 @@
 }
 
 /* ───────── 1 · Portada ───────── */
-@property --mx {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 50%;
-}
-
-@property --my {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 45%;
-}
-
-@property --lv {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
-@property --ax {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 30%;
-}
-
-@property --ay {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 40%;
-}
-
 .cz-hero {
-  --mx: 50%;
-  --my: 45%;
-  --lv: 0;
   position: relative;
   display: flex;
   min-height: max(34rem, calc(100svh - 3.5rem));
@@ -201,8 +168,8 @@
   background: #030504;
 }
 
-/* La ciudad de noche, a la vista y en movimiento: capa base que se acerca despacio, una luz verde que se pasea sola,
-   otra que sigue al cursor y dos bancos de niebla verde que cruzan la imagen */
+/* La ciudad de noche: la imagen, dos copias brillantes que solo se ven bajo las luces de los helicópteros y dos bancos
+   de niebla verde que la cruzan */
 .cz-bg {
   position: absolute;
   inset: 0;
@@ -216,7 +183,7 @@
 }
 
 .cz-bg .cz-bg-img {
-  filter: brightness(1.02) saturate(1.1) contrast(1.05);
+  filter: brightness(1.05) saturate(1.1) contrast(1.05);
 }
 
 .cz-bg .cz-bg-amb,
@@ -224,16 +191,20 @@
   filter: brightness(2.3) saturate(2) hue-rotate(-24deg) contrast(1.08);
 }
 
+/* La copia brillante de la ciudad se enciende justo donde cae cada luz (las variables las mueve helicopteros.js) */
+.cz-bg .cz-bg-amb,
+.cz-bg .cz-bg-lit {
+  opacity: 0.95;
+}
+
 .cz-bg .cz-bg-amb {
-  opacity: 0.7;
-  -webkit-mask-image: radial-gradient(22rem circle at var(--ax) var(--ay), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
-  mask-image: radial-gradient(22rem circle at var(--ax) var(--ay), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  -webkit-mask-image: radial-gradient(calc(var(--fr0, 0px) * 1.35) calc(var(--fr0, 0px) * 0.95) at var(--fx0, 20%) var(--fy0, 70%), #000 55%, transparent 100%);
+  mask-image: radial-gradient(calc(var(--fr0, 0px) * 1.35) calc(var(--fr0, 0px) * 0.95) at var(--fx0, 20%) var(--fy0, 70%), #000 55%, transparent 100%);
 }
 
 .cz-bg .cz-bg-lit {
-  opacity: var(--lv);
-  -webkit-mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
-  mask-image: radial-gradient(18rem circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.5) 45%, transparent 100%);
+  -webkit-mask-image: radial-gradient(calc(var(--fr1, 0px) * 1.35) calc(var(--fr1, 0px) * 0.95) at var(--fx1, 80%) var(--fy1, 70%), #000 55%, transparent 100%);
+  mask-image: radial-gradient(calc(var(--fr1, 0px) * 1.35) calc(var(--fr1, 0px) * 0.95) at var(--fx1, 80%) var(--fy1, 70%), #000 55%, transparent 100%);
 }
 
 .cz-fog {
@@ -251,94 +222,12 @@
   background: radial-gradient(35% 28% at 60% 70%, rgba(181, 255, 43, 0.18), transparent 70%), radial-gradient(28% 22% at 15% 25%, rgba(60, 200, 110, 0.16), transparent 70%);
 }
 
-/* Reflectores de estreno: haces de luz que salen de la ciudad y se cruzan en el cielo. Se mueven siempre (así los pidió
-   el dueño): con «reducir movimiento» activado solo van más despacio. */
-.cz-luces {
+/* Los helicópteros y sus luces (components/landing/clase/Helicopters) */
+.cz-helis {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: 0.86;
-}
-
-.cz-haz {
-  --t: 11s;
-  position: absolute;
-  bottom: -6%;
-  left: var(--x);
-  width: var(--w, 15rem);
-  height: var(--alto, 145%);
-  margin-left: calc(var(--w, 15rem) / -2);
-  transform-origin: 50% 100%;
-  transform: rotate(var(--de));
-  animation: cz-barrer var(--t) ease-in-out var(--r, 0s) infinite alternate;
-  will-change: transform;
-}
-
-.cz-haz > i {
-  position: absolute;
-  inset: 0;
-  filter: blur(7px);
-}
-
-.cz-haz > i::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(48.5% 100%, 51.5% 100%, 100% 0, 0 0);
-  background:
-    linear-gradient(90deg, transparent 12%, rgba(236, 255, 200, 0.5) 50%, transparent 88%),
-    linear-gradient(to top, rgba(226, 255, 170, 0.95), rgba(181, 255, 43, 0.5) 38%, rgba(181, 255, 43, 0.2) 75%, transparent);
-}
-
-.cz-haz-logo {
-  --x: 13%;
-  --w: clamp(6.5rem, 11vw, 10.5rem);
-  --alto: 92%;
-  --de: -7deg;
-  --a: 17deg;
-  --t: 13s;
-}
-
-.cz-haz-b { --x: 34%; --de: 24deg; --a: -26deg; --t: 10s; --r: -4s; }
-.cz-haz-c { --x: 67%; --de: -28deg; --a: 20deg; --t: 12s; --r: -7s; }
-.cz-haz-d { --x: 90%; --de: 14deg; --a: -30deg; --t: 9s; --r: -2s; }
-.cz-haz-e { --x: 97%; --w: 10rem; --de: -34deg; --a: 4deg; --t: 14s; --r: -9s; }
-
-.cz-senal {
-  position: absolute;
-  top: calc(var(--w) / -2);
-  left: 0;
-  display: grid;
-  width: var(--w);
-  height: var(--w);
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(240, 255, 210, 0.95), rgba(181, 255, 43, 0.85) 58%, rgba(181, 255, 43, 0.5) 72%, transparent 74%);
-  box-shadow: 0 0 60px 18px rgba(181, 255, 43, 0.35);
-}
-
-/* La figura es la sombra: el logo en oscuro dentro del círculo de luz */
-.cz-senal svg {
-  width: 48%;
-  filter: brightness(0);
-}
-
-@keyframes cz-barrer {
-  to {
-    transform: rotate(var(--a));
-  }
-}
-
-@media (max-width: 700px) {
-  .cz-haz { --w: 9rem; }
-  .cz-haz-logo { --x: 20%; --w: 6.2rem; --alto: 90%; --de: -4deg; --a: 15deg; }
-  .cz-haz-b { --x: 52%; }
-  .cz-haz-e { display: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cz-haz { animation-duration: calc(var(--t) * 2.2); }
+  width: 100%;
+  height: 100%;
 }
 
 /* Solo un velo suave detrás del texto y el pie que se funde con el bloque siguiente: los bordes quedan limpios para que se vea la ciudad */
@@ -409,47 +298,7 @@
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
 }
 
-/* En celular no hay cursor: la luz verde se pasea sola */
-@media (prefers-reduced-motion: no-preference) and (hover: none) {
-  .cz-hero {
-    --lv: 1;
-    animation: cz-wander 16s ease-in-out infinite, cz-ambient 22s ease-in-out infinite;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .cz-hero {
-    animation: cz-ambient 22s ease-in-out infinite;
-  }
-}
-
-@keyframes cz-wander {
-  0%,
-  100% {
-    --mx: 22%;
-    --my: 30%;
-  }
-  25% {
-    --mx: 78%;
-    --my: 40%;
-  }
-  50% {
-    --mx: 60%;
-    --my: 78%;
-  }
-  75% {
-    --mx: 25%;
-    --my: 68%;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .cz-bg .cz-bg-img,
-  .cz-bg .cz-bg-amb,
-  .cz-bg .cz-bg-lit {
-    animation: cz-zoom 30s ease-in-out infinite alternate;
-  }
-
   .cz-fog-a {
     animation: cz-fog-a 26s ease-in-out infinite alternate;
   }
@@ -485,35 +334,6 @@
     background-image: linear-gradient(100deg, var(--cz-lime) 40%, #e4ff9a 50%, var(--cz-lime) 60%);
     background-size: 250% 100%;
     animation: cz-shine 4.5s ease-in-out 1.4s infinite;
-  }
-}
-
-@keyframes cz-ambient {
-  0%,
-  100% {
-    --ax: 22%;
-    --ay: 35%;
-  }
-  30% {
-    --ax: 72%;
-    --ay: 28%;
-  }
-  60% {
-    --ax: 64%;
-    --ay: 74%;
-  }
-  85% {
-    --ax: 30%;
-    --ay: 68%;
-  }
-}
-
-@keyframes cz-zoom {
-  from {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-  to {
-    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
   }
 }
 
@@ -1237,13 +1057,6 @@
   margin-top: 1.6rem;
   font-size: 0.76rem;
   color: rgba(255, 255, 255, 0.35);
-}
-
-/* Solo ancla el control del cursor (HeroGlow); no dibuja nada */
-.cz-spot {
-  position: absolute;
-  width: 0;
-  height: 0;
 }
 
 .cz-teach-copy .cz-lead strong {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import { IconCheck, IconGlobe, IconSpark } from "@/components/landing/Icons";
 import { ClassCta, ClassInlineForm, ClassSignupDialog } from "@/components/landing/ClassSignup";
-import { HeroGlow } from "@/components/landing/clase/HeroGlow";
+import { Helicopters } from "@/components/landing/clase/Helicopters";
 import { CLASS_BONUSES, CLASS_LEARN_DETAIL, FOUNDER } from "@/lib/landingContent";
 import { LEARN_VISUALS, REGISTER_STEPS } from "@/lib/claseContent";
 import "../oferta/landing.css";
@@ -59,22 +59,8 @@ export default function ClasePage() {
           <Image src="/landing/city.jpg" alt="" fill unoptimized sizes="100vw" className="cz-bg-lit" />
           <div className="cz-fog cz-fog-a" />
           <div className="cz-fog cz-fog-b" />
-          {/* Reflectores que barren el cielo; el primero termina en el logo proyectado sobre las nubes */}
-          <div className="cz-luces">
-            <div className="cz-haz cz-haz-logo">
-              <i />
-              <span className="cz-senal">
-                <FunnelsLogoMark />
-              </span>
-            </div>
-            {["b", "c", "d", "e"].map((k) => (
-              <div key={k} className={`cz-haz cz-haz-${k}`}>
-                <i />
-              </div>
-            ))}
-          </div>
+          <Helicopters />
         </div>
-        <HeroGlow />
         <div className="cz-wrap cz-hero-in">
           <span className="cz-pill">
             <FunnelsLogoMark className="h-5 w-5" />
