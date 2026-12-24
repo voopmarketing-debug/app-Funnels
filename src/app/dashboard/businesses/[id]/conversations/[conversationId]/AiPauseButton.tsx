@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Robot } from "../../ConnectionScenes";
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { dismissNeedsHuman, toggleConversationAiPaused } from "@/lib/actions";
@@ -12,12 +12,10 @@ export function AiPauseButton({
   businessId,
   conversationId,
   aiPaused,
-  compact = false,
 }: {
   businessId: string;
   conversationId: string;
   aiPaused: boolean;
-  compact?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -44,7 +42,7 @@ export function AiPauseButton({
     <div
       role="radiogroup"
       aria-label="Quién responde este chat"
-      className={`fl-seg flex-none ${compact ? "" : "grid w-full grid-cols-2"} ${isPending ? "opacity-70" : ""}`}
+      className={`fl-seg ch-seg-robot !grid w-full grid-cols-2 ${isPending ? "opacity-70" : ""}`}
     >
       <button
         type="button"
@@ -54,7 +52,7 @@ export function AiPauseButton({
         title="La IA responde sola en este chat"
         className="fl-seg-item whitespace-nowrap px-3 py-1.5 text-[13px]"
       >
-        <span aria-hidden="true"><IconText text="🤖" /></span> {compact ? "IA" : "Responde la IA"}
+        <Robot on={!paused} /> Responde la IA
       </button>
       <button
         type="button"
@@ -64,7 +62,7 @@ export function AiPauseButton({
         title="La IA no responde en este chat: lo atiende una persona"
         className="fl-seg-item whitespace-nowrap px-3 py-1.5 text-[13px]"
       >
-        <span aria-hidden="true"><IconText text="🙋" /></span> {compact ? "Tú" : "Respondo yo"}
+        Respondo yo
       </button>
       {failed && (
         <p role="alert" className="col-span-2 mt-1 text-xs font-medium text-error">
@@ -100,9 +98,9 @@ export function HumanAttentionBanner({
 
   if (needsHuman) {
     return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#fab219]/40 bg-[#fab219]/10 px-3 py-2.5 md:px-4">
+      <div className="ch-aviso" data-tono="urgente">
         <p className="min-w-[12rem] flex-1 text-sm text-ink">
-          <span className="font-semibold"><IconText text="🙋 Este chat te necesita." /></span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
+          <span className="font-semibold">Este chat te necesita.</span> Llegó algo que la IA no puede leer (publicidad de otra empresa, botones o una foto
           de «ver una vez»), así que no respondió. Míralo en el celular.
         </p>
         <div className="flex flex-none gap-2">
@@ -111,7 +109,7 @@ export function HumanAttentionBanner({
               type="button"
               disabled={isPending}
               onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, true))}
-              className="rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent disabled:opacity-60"
+              className="ch-boton" data-tono="suave"
             >
               Pausar la IA en este chat
             </button>
@@ -120,7 +118,7 @@ export function HumanAttentionBanner({
             type="button"
             disabled={isPending}
             onClick={() => run(() => dismissNeedsHuman(businessId, conversationId))}
-            className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+            className="ch-boton"
           >
             Ya lo revisé
           </button>
@@ -129,39 +127,20 @@ export function HumanAttentionBanner({
     );
   }
 
-  const resume = (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, false))}
-      className="flex-none rounded-lg border border-border-strong px-3 py-1.5 text-xs font-semibold text-ink transition hover:border-accent disabled:opacity-60"
-    >
-      <IconText text="🤖 Que responda la IA" />
-    </button>
-  );
-  const note = (
-    <>
-      <span className="font-semibold text-ink"><IconText text="🙋 Tú atiendes este chat." /></span> La IA no responde a este contacto hasta que la vuelvas a activar.
-    </>
-  );
-
   return (
-    <>
-      {/* Phone: one folded line that opens with a tap, so the chat keeps its room. */}
-      <details className="group border-b border-border bg-surface-2/70 px-3 py-2 md:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
-          <span><IconText text="🙋 Tú atiendes este chat" /></span>
-          <span aria-hidden="true" className="text-ink-muted transition group-open:rotate-180">▾</span>
-        </summary>
-        <div className="mt-2 space-y-2">
-          <p className="text-sm text-ink-muted">La IA no responde a este contacto hasta que la vuelvas a activar.</p>
-          {resume}
-        </div>
-      </details>
-      <div className="hidden flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface-2/70 px-3 py-2 md:flex md:px-4">
-        <p className="min-w-[12rem] flex-1 text-sm text-ink-muted">{note}</p>
-        {resume}
-      </div>
-    </>
+    <div className="ch-aviso">
+      <p className="min-w-[12rem] flex-1 text-sm text-ink-muted">
+        <span className="font-semibold text-ink">Tú atiendes este chat.</span> La IA no le responde hasta que la vuelvas a activar.
+      </p>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => run(() => toggleConversationAiPaused(businessId, conversationId, false))}
+        className="ch-boton"
+        data-tono="suave"
+      >
+        Que responda la IA
+      </button>
+    </div>
   );
 }

@@ -67,9 +67,7 @@ export function ResolveButton({ businessId, thread, resolved }: { businessId: st
       type="button"
       disabled={pending}
       onClick={() => start(() => updateSocialThread(businessId, thread, resolved ? "reopen" : "close"))}
-      className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition disabled:opacity-60 ${
-        resolved ? "border-border text-ink-muted hover:text-ink" : "border-accent/50 bg-accent/10 text-ink hover:bg-accent/20"
-      }`}
+      className="ch-boton"
     >
       {resolved ? "Reabrir" : "✓ Cerrar conversación"}
     </button>
@@ -217,7 +215,7 @@ export function ReplyBox({ businessId, thread, windowOpen }: { businessId: strin
 
   if (!windowOpen) {
     return (
-      <p className="rounded-xl border border-border bg-surface-2/60 p-3 text-sm text-ink-muted">
+      <p className="rounded-[20px] bg-surface px-4 py-3 text-sm text-ink-muted">
         Pasaron más de 24 horas desde el último mensaje de esta persona. Meta no deja responder hasta que vuelva a escribir.
       </p>
     );
@@ -226,7 +224,7 @@ export function ReplyBox({ businessId, thread, windowOpen }: { businessId: strin
   return (
     <div className="space-y-2">
       {error && <p className="text-sm text-error">{error}</p>}
-      <div className="flex items-end gap-2 rounded-2xl border border-border bg-surface p-2 focus-within:border-accent">
+      <div className="ch-escribe flex items-end gap-2 p-2">
         <label htmlFor="social-reply" className="sr-only">
           Escribe tu respuesta
         </label>
@@ -241,14 +239,15 @@ export function ReplyBox({ businessId, thread, windowOpen }: { businessId: strin
             }
           }}
           rows={1}
-          placeholder="Escribe tu respuesta… (Enter envía, Shift+Enter salta de línea)"
+          placeholder="Escribe tu respuesta"
           className="max-h-40 min-h-[2.5rem] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-ink placeholder:text-ink-faint focus:outline-none [field-sizing:content]"
         />
         <button
           type="button"
           onClick={send}
           disabled={pending || !text.trim()}
-          className="rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-50"
+          className="ch-boton"
+          data-tono="lima"
         >
           {pending ? "Enviando…" : "Enviar"}
         </button>

@@ -222,16 +222,3 @@ export function SaleDialog({
     </dialog>
   );
 }
-
-/** "💰 Venta" in the chat header on phones, where the ficha isn't shown. */
-export function SaleButton({ businessId, conversationId, className }: { businessId: string; conversationId: string; className?: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className={className}>
-        <IconText text="💰 Venta" />
-      </button>
-      <SaleDialog businessId={businessId} conversationId={conversationId} open={open} onClose={() => setOpen(false)} />
-    </>
-  );
-}

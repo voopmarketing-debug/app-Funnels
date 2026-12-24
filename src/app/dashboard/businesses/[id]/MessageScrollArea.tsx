@@ -18,9 +18,8 @@ export function MessageScrollArea({ messageCount, children }: { messageCount: nu
   }
 
   useEffect(() => {
+    // Scrolling down also hides the arrow (handleScroll).
     scrollToBottom();
-    setShowJumpButton(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messageCount]);
 
   function handleScroll() {
@@ -32,8 +31,9 @@ export function MessageScrollArea({ messageCount, children }: { messageCount: nu
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={containerRef} onScroll={handleScroll} className="h-full space-y-1 overflow-y-auto bg-background px-3 py-4 md:px-5">
-        {children}
+      <div ref={containerRef} onScroll={handleScroll} className="h-full overflow-y-auto bg-background px-3 py-4 md:px-5">
+        {/* A short conversation sits next to the composer, like in any messaging app. */}
+        <div className="flex min-h-full flex-col justify-end gap-1">{children}</div>
       </div>
       {showJumpButton && (
         <button

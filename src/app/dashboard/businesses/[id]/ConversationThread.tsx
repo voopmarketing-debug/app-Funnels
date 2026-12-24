@@ -1,16 +1,13 @@
 import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { ManualMessageForm } from "./conversations/[conversationId]/ManualMessageForm";
-import type { PipelineOption } from "@/lib/crmPipelines";
-import { StageSelector } from "./conversations/[conversationId]/StageSelector";
-import { SaleButton } from "./SaleDialog";
 import { AiPauseButton, HumanAttentionBanner } from "./conversations/[conversationId]/AiPauseButton";
 import { MessageScrollArea } from "./MessageScrollArea";
 import { contactLabel, formatPhone } from "@/lib/contactDisplay";
-import { ContactAvatar } from "@/components/ContactAvatar";
+import { ChatAvatar } from "./ChatAvatar";
+import { FichaButton } from "./FichaButton";
+import { Robot } from "./ConnectionScenes";
 import { ReplyButton } from "./ReplyButton";
-import { ContactFormDialog } from "./ContactFormDialog";
-import { ThreadActions } from "./ThreadActions";
 import { ImageLightbox } from "./ImageLightbox";
 import { ErrorChip } from "./ErrorChip";
 import { RetryReplyButton } from "./RetryReplyButton";
@@ -104,7 +101,7 @@ function errorReason(content: string): string | null {
 // and an undelivered reply shows why instead of silently looking sent.
 function DeliveryTicks({ status }: { status?: string | null }) {
   if (status === "failed") return <span className="font-bold text-error" title="No entregado"><IconText text="⚠" /></span>;
-  if (status === "read") return <span className="font-bold text-sky-500" title="Leído">✓✓</span>;
+  if (status === "read") return <span className="font-bold text-[var(--ch-leido)]" title="Leído">✓✓</span>;
   if (status === "delivered") return <span title="Entregado">✓✓</span>;
   if (status === "sent") return <span title="Enviado">✓</span>;
   return null;
@@ -117,14 +114,10 @@ function DeliveryTicks({ status }: { status?: string | null }) {
 export function ConversationThread({
   businessId,
   conversationId,
-  businessName,
   customerName,
-  customerEmail = null,
   customerPhone,
   aiPaused,
   needsHuman = false,
-  stageId,
-  pipelines,
   messages,
   templates,
   windowOpen,
@@ -132,15 +125,11 @@ export function ConversationThread({
 }: {
   businessId: string;
   conversationId: string;
-  businessName: string;
   customerName: string | null;
-  customerEmail?: string | null;
   customerPhone: string;
   aiPaused: boolean;
   // The customer sent something the AI couldn't read (Conversation.needsHumanAt).
   needsHuman?: boolean;
-  stageId: string;
-  pipelines: PipelineOption[];
   messages: ThreadMessage[];
   templates: { id: string; name: string; bodyText: string }[];
   windowOpen: boolean;
@@ -150,7 +139,6 @@ export function ConversationThread({
   // notification) has no other way back.
   mobileBackHref?: string;
 }) {
-  const businessInitial = businessName.trim()[0]?.toUpperCase() ?? "F";
   const label = contactLabel(customerName, customerPhone);
   const phoneLabel = formatPhone(customerPhone);
   const byWaId = new Map(messages.filter((m) => m.whatsappMsgId).map((m) => [m.whatsappMsgId!, m]));
@@ -164,53 +152,31 @@ export function ConversationThread({
     : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Phone: back, name, the IA/Tú switch and a "⋯" for the rest. Desktop: everything in one row. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border bg-surface px-2 py-2 md:gap-x-3 md:px-4 md:py-3">
+    <div className="ch-chat min-h-0">
+      <div className="ch-cabecera flex-none">
+      <div className="ch-barra">
         {mobileBackHref && (
           <Link
             href={mobileBackHref}
             aria-label="Volver a las conversaciones"
-            className="order-1 flex h-11 w-9 flex-none items-center justify-center text-3xl leading-none text-ink-muted transition hover:text-ink active:text-accent md:hidden"
+            className="-ml-1 flex h-11 w-8 flex-none items-center justify-center text-3xl leading-none text-ink md:hidden"
           >
             ‹
           </Link>
         )}
         <div className="hidden md:block">
-          <ContactAvatar name={customerName} phone={customerPhone} size="lg" />
+          <ChatAvatar name={customerName} phone={customerPhone} />
         </div>
-        <div className="order-2 min-w-0 flex-1 md:order-none md:min-w-[9rem]">
-          <h2 className="truncate text-base font-bold md:text-lg">{label}</h2>
-          {label !== phoneLabel && <p className="fl-mono truncate text-xs tracking-wide text-ink-muted">{phoneLabel}</p>}
+        <div className="min-w-0 flex-1 basis-32">
+          <h2 className="truncate text-lg font-semibold leading-tight tracking-tight md:text-xl">{label}</h2>
+          {label !== phoneLabel && <p className="truncate text-xs tabular-nums text-ink-muted">{phoneLabel}</p>}
         </div>
-        {/* Who answers: a full-width, plainly worded switch on a phone; the small one on desktop. */}
-        <div className="order-4 w-full md:hidden">
+        {/* Who answers: plainly worded, and on a phone on its own full-width row. */}
+        <div className="ch-quien">
           <AiPauseButton businessId={businessId} conversationId={conversationId} aiPaused={aiPaused} />
         </div>
-        <div className="hidden md:block">
-          <AiPauseButton businessId={businessId} conversationId={conversationId} aiPaused={aiPaused} compact />
-        </div>
-        <ThreadActions>
-          <StageSelector businessId={businessId} conversationId={conversationId} stageId={stageId} pipelines={pipelines} />
-          {/* Phones don't get the lead panel (desktop-only third column), so
-              the contact's name/email and sales are handled from here instead. */}
-          <div className="flex flex-none gap-2 md:hidden">
-            <SaleButton
-              businessId={businessId}
-              conversationId={conversationId}
-              className="whitespace-nowrap rounded-md border border-border-strong px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
-            />
-            <ContactFormDialog
-              mode="edit"
-              businessId={businessId}
-              conversationId={conversationId}
-              customerPhone={customerPhone}
-              customerName={customerName}
-              customerEmail={customerEmail}
-              triggerClassName="whitespace-nowrap rounded-md border border-border-strong px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
-            />
-          </div>
-        </ThreadActions>
+        <FichaButton conversationId={conversationId} />
+      </div>
       </div>
 
       <HumanAttentionBanner businessId={businessId} conversationId={conversationId} aiPaused={aiPaused} needsHuman={needsHuman} />
@@ -220,8 +186,8 @@ export function ConversationThread({
           const prev = index > 0 ? messages[index - 1] : null;
           const showDay = !prev || bogotaDayKey(prev.createdAt) !== bogotaDayKey(message.createdAt);
           const daySeparator = showDay && (
-            <div className="flex justify-center py-1">
-              <span className="rounded-full border border-border bg-surface px-3 py-0.5 text-[13px] font-medium capitalize text-ink-muted shadow-sm">
+            <div className="flex justify-center py-2 [&>span]:inline-block">
+              <span className="text-[13px] font-medium text-ink-muted first-letter:uppercase">
                 {dayLabel(message.createdAt, todayKey, yesterdayKey)}
               </span>
             </div>
@@ -254,6 +220,13 @@ export function ConversationThread({
             prev.content.startsWith("[ERROR INTERNO") ||
             senderOf(prev) !== sender ||
             message.createdAt.getTime() - prev.createdAt.getTime() > GROUP_GAP_MS;
+          const next = messages[index + 1];
+          const endsTurn =
+            !next ||
+            next.content.startsWith("[ERROR INTERNO") ||
+            senderOf(next) !== sender ||
+            bogotaDayKey(next.createdAt) !== bogotaDayKey(message.createdAt) ||
+            next.createdAt.getTime() - message.createdAt.getTime() > GROUP_GAP_MS;
           const hasMedia = !!message.mediaUrl;
           // Inbound media with no real caption gets a bracketed placeholder
           // (e.g. "[Imagen]") so the AI's text-only history still reads
@@ -267,31 +240,14 @@ export function ConversationThread({
           return (
             <div key={message.id} className={startsTurn ? "space-y-2 pt-2 first:pt-0" : ""}>
               {daySeparator}
-              <div className={`group/msg flex items-start gap-2.5 ${isOutbound ? "flex-row-reverse" : ""}`}>
-                {/* Avatars only on desktop, once per turn — on a phone the
-                    side, colour and name already say who's talking. */}
-                <div className="hidden w-8 flex-none md:block">
-                  {startsTurn && (
-                    sender === "customer" ? (
-                      <ContactAvatar name={customerName} phone={customerPhone} size="sm" />
-                    ) : (
-                      <Avatar initial={sender === "ai" ? "IA" : businessInitial} variant={sender} />
-                    )
-                  )}
-                </div>
-                <div
-                  className={`min-w-0 max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-relaxed shadow-sm md:max-w-[72%] ${BUBBLE_STYLES[sender]} ${
-                    startsTurn ? (isOutbound ? "rounded-tr-md" : "rounded-tl-md") : ""
-                  }`}
-                >
-                  {startsTurn && (
-                    <p className={`mb-0.5 flex items-center gap-1 text-xs font-semibold ${SENDER_STYLES[sender]} ${sender === "customer" ? "max-md:hidden" : ""}`}>
-                      {sender === "ai" && <SparkIcon />}
-                      <span className="truncate">{senderName}</span>
-                    </p>
-                  )}
+              <div className={`group/msg flex items-end gap-2.5 ${isOutbound ? "flex-row-reverse" : ""}`}>
+                {/* The robot closes each of the AI's turns; on a phone colour, side and name already say who's talking. */}
+                {isOutbound && (
+                  <div className="ch-robot hidden w-8 flex-none md:block">{sender === "ai" && endsTurn && <Robot />}</div>
+                )}
+                <div className="ch-globo" data-de={sender} data-primero={startsTurn ? "" : undefined}>
                   {quoted && (
-                    <div className="mb-1.5 rounded-lg border-l-4 border-accent/70 bg-background/50 px-2 py-1 text-xs">
+                    <div className="mb-1.5 rounded-lg bg-background px-2.5 py-1.5 text-xs">
                       <p className="font-semibold text-ink-muted">
                         {{ customer: label, ai: "Agente IA", human: "Tu equipo" }[senderOf(quoted)]}
                       </p>
@@ -307,9 +263,10 @@ export function ConversationThread({
                       {message.content.slice("[No se puede leer:".length).replace(/\]$/, "").trim()}
                     </p>
                   ) : (!hasMedia || !isPlaceholderCaption) && message.content && (
-                    <p className="whitespace-pre-wrap break-words text-ink">{message.content}</p>
+                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
                   )}
-                  <p className="-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[12px] text-ink-faint">
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-ink-faint">
+                    {isOutbound && <span>{senderName} ·</span>}
                     {failed && <ErrorChip text={deliveryErrorText(message.deliveryError)} detail={message.deliveryError} />}
                     {formatMessageTime(message.createdAt)}
                     {isOutbound && !failed && <DeliveryTicks status={message.deliveryStatus} />}
@@ -359,42 +316,5 @@ function MediaPreview({ url, type, filename }: { url: string; type: string | nul
     >
       <IconText text={`📄 ${filename ?? "Documento"}`} />
     </a>
-  );
-}
-
-// Who's talking is told three ways at once — side, colour and name — so it
-// reads at a glance: the customer on the left in a neutral bubble, the AI on
-// the right in the brand green, a person from the team on the right in violet.
-const BUBBLE_STYLES: Record<Sender, string> = {
-  customer: "border border-border bg-surface",
-  ai: "border border-accent/25 bg-accent/10",
-  human: "border border-accent-secondary/30 bg-accent-secondary/10",
-};
-
-const SENDER_STYLES: Record<Sender, string> = {
-  customer: "text-ink",
-  ai: "text-accent",
-  human: "text-accent-secondary",
-};
-
-function SparkIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3 w-3 flex-none fill-current">
-      <path d="M8 0l1.8 5.2L15 7l-5.2 1.8L8 14l-1.8-5.2L1 7l5.2-1.8z" />
-    </svg>
-  );
-}
-
-function Avatar({ initial, variant }: { initial: string; variant: Sender }) {
-  const styles = {
-    customer: "bg-surface-2 border border-border text-ink-muted",
-    ai: "bg-accent text-accent-ink",
-    human: "bg-accent-secondary text-white",
-  }[variant];
-
-  return (
-    <div className={`fl-mono flex h-8 w-8 flex-none items-center justify-center rounded-full text-[13px] font-bold ${styles}`}>
-      {initial.slice(0, 2)}
-    </div>
   );
 }

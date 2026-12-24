@@ -1,3 +1,4 @@
+import "../../chats.css";
 import { notFound } from "next/navigation";
 import { FitHeight } from "../../crm/FitHeight";
 import { auth } from "@/auth";
@@ -27,8 +28,7 @@ export default async function ConversationPage({
   });
   if (!conversation) notFound();
 
-  const [business, stagesRaw, approvedTemplates] = await Promise.all([
-    prisma.business.findUniqueOrThrow({ where: { id }, select: { name: true } }),
+  const [stagesRaw, approvedTemplates] = await Promise.all([
     prisma.pipelineStage.findMany({
       where: { businessId: id },
       orderBy: [{ pipeline: { position: "asc" } }, { position: "asc" }],
@@ -50,54 +50,38 @@ export default async function ConversationPage({
     pipelineMap.set(s.pipelineId, p);
   }
   const pipelines = Array.from(pipelineMap.values());
-  const current = stagesRaw.find((s) => s.id === conversation.stageId);
-  const sameFunnel = current ? stagesRaw.filter((s) => s.pipelineId === current.pipelineId) : [];
-  const stageProgress = current
-    ? {
-        name: current.name,
-        index: sameFunnel.findIndex((s) => s.id === current.id),
-        total: sameFunnel.length,
-        pipelineName: current.pipeline.name,
-      }
-    : null;
 
   return (
     <FitHeight>
-      <div className="fl-card mx-auto flex h-[calc(100dvh-8rem)] max-w-[120rem] overflow-hidden md:h-full">
-        <div className="flex min-w-0 flex-1 flex-col">
+      <div className="ch-marco mx-auto h-[calc(100dvh-8rem)] max-w-[120rem] max-md:overflow-hidden max-md:rounded-[22px] md:h-full md:!p-0">
+        <div className="ch-panel ch-chat ch-claro">
           <ConversationThread
             businessId={id}
             conversationId={conversationId}
-            businessName={business.name}
             customerName={conversation.customerName}
-            customerEmail={conversation.customerEmail}
             customerPhone={conversation.customerPhone}
             aiPaused={conversation.aiPaused}
             needsHuman={!!conversation.needsHumanAt}
-            stageId={conversation.stageId}
-            pipelines={pipelines}
             messages={conversation.messages}
             templates={approvedTemplates}
             windowOpen={isReplyWindowOpen(conversation.messages)}
             mobileBackHref={`/dashboard/businesses/${id}/conversaciones`}
           />
         </div>
-        {/* Desktop-only third column: on a phone the chat takes the whole screen. */}
-        <div className="hidden min-h-0 md:flex">
-          <LeadDetailPanel
-            businessId={id}
-            conversationId={conversationId}
-            customerPhone={conversation.customerPhone}
-            customerName={conversation.customerName}
-            customerEmail={conversation.customerEmail}
-            aiPaused={conversation.aiPaused}
-            tags={conversation.tags}
-            notes={conversation.notes}
-            appointmentAt={conversation.appointmentAt}
-            appointmentNote={conversation.appointmentNote}
-            stage={stageProgress}
-          />
-        </div>
+        <LeadDetailPanel
+          businessId={id}
+          conversationId={conversationId}
+          customerPhone={conversation.customerPhone}
+          customerName={conversation.customerName}
+          customerEmail={conversation.customerEmail}
+          tags={conversation.tags}
+          notes={conversation.notes}
+          appointmentAt={conversation.appointmentAt}
+          appointmentNote={conversation.appointmentNote}
+          stageId={conversation.stageId}
+          pipelines={pipelines}
+          messageCount={conversation.messages.filter((m) => !m.content.startsWith("[ERROR INTERNO")).length}
+        />
       </div>
     </FitHeight>
   );

@@ -14,8 +14,11 @@ export function FitHeight({ children, bottom = 24, bleed = false, className = ""
     const el = ref.current;
     if (!el) return;
     const wide = window.matchMedia("(min-width: 768px)");
+    // Too narrow for list + chat + ficha: the ficha then opens on top of the chat (see chats.css).
+    const measure = () => el.querySelector(":scope > .ch-marco")?.toggleAttribute("data-angosto", wide.matches && el.clientWidth < 1120);
     const fit = () => {
       if (!wide.matches) {
+        measure();
         el.style.height = "";
         el.style.position = "";
         el.style.inset = "";
@@ -29,10 +32,12 @@ export function FitHeight({ children, bottom = 24, bleed = false, className = ""
         el.style.inset = `0 0 0 ${left}px`;
         el.style.height = "";
         el.style.zIndex = "41";
+        measure();
         return;
       }
       const top = el.getBoundingClientRect().top + window.scrollY;
       el.style.height = `${Math.max(480, window.innerHeight - top - bottom)}px`;
+      measure();
     };
     fit();
     window.addEventListener("resize", fit);

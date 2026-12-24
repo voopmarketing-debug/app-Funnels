@@ -56,7 +56,7 @@ function BoltIcon({ className }: { className: string }) {
 }
 
 const ICON_BUTTON =
-  "flex h-9 w-9 flex-none items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-2 hover:text-ink disabled:opacity-50";
+  "flex h-9 w-9 flex-none items-center justify-center rounded-full text-ink transition hover:bg-surface-2 disabled:opacity-50";
 
 export function ManualMessageForm({
   businessId,
@@ -329,13 +329,13 @@ export function ManualMessageForm({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="border-t border-border bg-surface p-2 md:p-3">
+    <form ref={formRef} onSubmit={handleSubmit} className="p-2 md:px-3.5 md:pb-3.5 md:pt-0">
       <input ref={fileInputRef} type="file" name="file" hidden onChange={handleFilePicked} />
       {/* Kommo-style composer: the text gets the full width, tools sit in a
           quiet row underneath with the 24h window countdown and Enviar. */}
-      <div className="rounded-xl border border-border bg-background transition focus-within:border-accent/60">
+      <div className="ch-escribe">
         {replyTo && !isRecording && (
-          <div className="mx-2 mt-2 flex items-start gap-2 rounded-lg border-l-4 border-accent bg-surface-2 px-3 py-1.5 text-xs">
+          <div className="mx-2 mt-2 flex items-start gap-2 rounded-lg bg-surface-2 px-3 py-1.5 text-xs">
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-accent">Respondiendo a {replyTo.who}</p>
               <p className="truncate text-ink-muted">{replyTo.text}</p>
@@ -344,11 +344,6 @@ export function ManualMessageForm({
               ✕
             </button>
           </div>
-        )}
-        {recipientLabel && !isRecording && (
-          <p className="hidden truncate px-3 pt-2 text-[13px] text-ink-faint md:block">
-            Responder a <span className="font-semibold text-ink-muted">{recipientLabel}</span> por WhatsApp
-          </p>
         )}
         {isRecording ? (
           <div className="flex items-center gap-2 px-3 py-3">
@@ -408,11 +403,11 @@ export function ManualMessageForm({
               caretRef.current = { start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd };
             }}
             rows={2}
-            placeholder={windowClosed ? "" : "Escribe un mensaje…"}
+            placeholder={windowClosed ? "" : recipientLabel ? `Escríbele a ${recipientLabel}` : "Escribe un mensaje…"}
             disabled={windowClosed}
             // text-base (16px) on phones: iOS Safari auto-zooms the whole
             // page into any focused field smaller than that.
-            className="block max-h-40 min-h-[2.75rem] w-full resize-none bg-transparent px-3 py-2 text-base text-ink outline-none placeholder:text-ink-faint md:min-h-[3.5rem] md:text-sm"
+            className="block max-h-40 min-h-[2.75rem] w-full resize-none bg-transparent px-4 pb-2 pt-3 text-base text-ink outline-none placeholder:text-ink-faint md:min-h-[3.5rem] md:text-sm"
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -421,7 +416,7 @@ export function ManualMessageForm({
             }}
           />
         )}
-        <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
+        <div className="flex items-center gap-0.5 px-2 pb-2">
           {!isRecording && (
             <button
               type="button"
@@ -482,12 +477,12 @@ export function ManualMessageForm({
               <button
                 type="submit"
                 disabled={isBusy || (windowClosed && !template)}
-                className="flex h-9 flex-none items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+                className="ch-boton" data-tono="lima"
               >
                 {isUploading ? `${uploadPercent}%` : isPending ? "Enviando…" : template ? "Enviar plantilla" : "Enviar"}
                 {!isBusy && (
-                  <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden="true">
-                    <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
                   </svg>
                 )}
               </button>

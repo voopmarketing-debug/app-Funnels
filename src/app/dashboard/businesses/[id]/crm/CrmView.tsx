@@ -293,6 +293,8 @@ export async function CrmView({
       // that's open right now.
       await prisma.conversation.update({ where: { id: full.id }, data: { lastReadAt: new Date() } });
       unreadCountByConversation.delete(full.id);
+      const row = conversationSummaries.find((c) => c.id === full.id);
+      if (row) row.unreadCount = 0;
     }
   }
 
@@ -510,7 +512,6 @@ export async function CrmView({
         {tab === "chat" && (
           <ConversationSplitView
             businessId={id}
-            businessName={business.name}
             stages={stages}
             pipelines={pipelineOptions}
             listHeader={

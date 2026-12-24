@@ -1,3 +1,4 @@
+import "../chats.css";
 import { IconText } from "@/components/Icon";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -54,11 +55,11 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("") || "?";
 
-function Avatar({ name, network, size = "md" }: { name: string; network: InboxNetwork; size?: "md" | "lg" }) {
+function Avatar({ name, network }: { name: string; network: InboxNetwork }) {
   const n = NETWORK_STYLE[network];
   return (
-    <span className={`relative flex-none ${size === "lg" ? "h-11 w-11" : "h-10 w-10"}`}>
-      <span className="fl-mono flex h-full w-full items-center justify-center rounded-full border border-border bg-surface-2 text-[13px] font-bold text-ink-muted">{initials(name)}</span>
+    <span className="relative flex-none self-start">
+      <span className="ch-av">{initials(name)}</span>
       <span className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full text-white ring-2 ring-surface [&_svg]:h-2.5 [&_svg]:w-2.5" style={{ background: n.tile }}>
         {n.glyph}
       </span>
@@ -70,9 +71,9 @@ function MessageBubble({ m }: { m: InboxMessage }) {
   return (
     <div className={`flex ${m.fromCustomer ? "justify-start" : "justify-end"}`}>
       <div
-        className={`min-w-0 max-w-[85%] space-y-1.5 rounded-2xl px-3 py-2 text-sm leading-relaxed shadow-sm md:max-w-[70%] ${
-          m.fromCustomer ? "border border-border bg-surface" : "border border-accent-secondary/30 bg-accent-secondary/10"
-        }`}
+        className="ch-globo space-y-1.5"
+        data-de={m.fromCustomer ? "customer" : "human"}
+        data-primero=""
       >
         {m.storyNote && <p className="text-xs italic text-ink-muted">{m.storyNote}</p>}
         {m.attachments.map((a, i) =>
@@ -93,7 +94,7 @@ function MessageBubble({ m }: { m: InboxMessage }) {
         )}
         {m.text && <p className="whitespace-pre-wrap break-words text-ink">{m.text}</p>}
         {!m.text && m.attachments.length === 0 && !m.storyNote && <p className="text-xs italic text-ink-muted">Mensaje que Meta no deja mostrar aquí</p>}
-        <p className="text-right text-[11px] text-ink-faint">{shortDateTime(m.createdAt)}</p>
+        <p className="text-[12px] text-ink-faint">{m.fromCustomer ? "" : "Tu equipo · "}{shortDateTime(m.createdAt)}</p>
       </div>
     </div>
   );
@@ -104,8 +105,8 @@ export type SocialChannel = "facebook" | "instagram";
 
 function InboxSkeleton() {
   return (
-    <div className="fl-card flex h-[calc(100dvh-12rem)] min-h-[22rem] overflow-hidden md:h-full md:rounded-none md:border-0" aria-busy="true">
-      <div className="w-full space-y-3 border-border p-3 md:w-80 md:flex-none md:border-r">
+    <div className="ch-marco max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]" aria-busy="true">
+      <div className="ch-panel ch-lista space-y-3 p-3">
         <div className="h-9 animate-pulse rounded-lg bg-surface-2" />
         <div className="h-9 animate-pulse rounded-lg bg-surface-2" />
         {Array.from({ length: 6 }, (_, i) => (
@@ -118,7 +119,7 @@ function InboxSkeleton() {
           </div>
         ))}
       </div>
-      <div className="hidden flex-1 items-center justify-center p-10 text-sm text-ink-muted md:flex">Trayendo tus mensajes de Meta…</div>
+      <div className="ch-panel ch-claro hidden flex-1 items-center justify-center p-10 text-sm text-ink-muted md:flex">Trayendo tus mensajes de Meta…</div>
     </div>
   );
 }
@@ -126,7 +127,7 @@ function InboxSkeleton() {
 function PaneSkeleton() {
   return (
     <>
-      <div className="max-h-[55vh] flex-1 space-y-3 bg-background/40 p-4" aria-busy="true">
+      <div className="flex-1 space-y-3 p-4" aria-busy="true">
         {[["w-2/5", "justify-start"], ["w-1/2", "justify-end"], ["w-1/3", "justify-start"]].map(([w, side], i) => (
           <div key={i} className={`flex ${side}`}>
             <div className={`h-12 animate-pulse rounded-2xl bg-surface-2 ${w}`} />
@@ -134,7 +135,7 @@ function PaneSkeleton() {
         ))}
         <p className="pt-2 text-center text-xs text-ink-muted">Cargando la conversación…</p>
       </div>
-      <div className="border-t border-border p-3">
+      <div className="p-3">
         <div className="h-11 animate-pulse rounded-lg bg-surface-2" />
       </div>
     </>
@@ -183,11 +184,16 @@ export default async function SocialConversations({ id, canal, sp }: { id: strin
             />
           </Suspense>
         ) : (
-          <div className="fl-card flex h-[calc(100dvh-12rem)] min-h-[22rem] overflow-hidden md:h-full md:rounded-none md:border-0">
-            <div className="w-full space-y-3 border-border p-2 md:w-80 md:flex-none md:border-r">{switchers}</div>
-            <div className="hidden flex-1 flex-col items-center justify-center gap-3 p-10 text-center md:flex">
-              <p className="font-semibold text-ink">Conecta tu {canal === "facebook" ? "página de Facebook" : "Instagram"}</p>
-              <Link href={`/dashboard/businesses/${id}/redes`} className="rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink hover:bg-accent-hover">
+          <div className="ch-marco max-md:flex-col max-md:overflow-hidden max-md:rounded-[22px]">
+            <div className="ch-panel ch-lista">
+              <div className="ch-cabeza">
+                <h2 className="ch-titulo hidden md:block">Chats</h2>
+                {switchers}
+              </div>
+            </div>
+            <div className="ch-panel ch-claro ch-vacio">
+              <p className="text-xl font-semibold tracking-tight">Conecta tu {canal === "facebook" ? "página de Facebook" : "Instagram"}</p>
+              <Link href={`/dashboard/businesses/${id}/redes`} className="ch-boton" data-tono="lima">
                 Conectar redes
               </Link>
             </div>
@@ -275,17 +281,22 @@ async function InboxBody({
 
   return (
     <div
-      className={`fl-card flex overflow-hidden md:h-full md:rounded-none md:border-0 ${
+      className={`ch-marco ${
         selected
-          ? "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:rounded-none max-md:border-0 max-md:pt-[env(safe-area-inset-top,0px)]"
-          : "h-[calc(100dvh-12rem)] min-h-[22rem]"
+          ? "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:!bg-[#e4e7e0] max-md:pt-[env(safe-area-inset-top,0px)]"
+          : "max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]"
       }`}
     >
       {/* Conversation list (hidden on phones while one is open). */}
-      <aside className={`min-w-0 flex-col border-border md:flex md:w-80 md:flex-none md:border-r ${selected ? "hidden" : "flex w-full"}`}>
-        <div className="space-y-2 border-b border-border p-2">
+      <aside className={`ch-panel ch-lista ${selected ? "max-md:!hidden" : ""}`}>
+        <div className="ch-cabeza">
+          <h2 className="ch-titulo hidden md:block">Chats</h2>
           {switchers}
-          <form className="flex gap-2" action="">
+          <form className="ch-busca" action="">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="flex-none" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4 4" />
+            </svg>
             <input type="hidden" name="canal" value={canal} />
             {filter !== "pendientes" && <input type="hidden" name="f" value={filter} />}
             <label htmlFor="inbox-search" className="sr-only">
@@ -296,20 +307,20 @@ async function InboxBody({
               name="q"
               type="search"
               defaultValue={sp.q ?? ""}
-              placeholder="Buscar conversación"
-              className="w-full rounded-full border border-border bg-background px-3.5 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-border-strong focus:outline-none"
+              placeholder="Buscar"
+              className="max-md:!text-base"
             />
           </form>
-          <div role="tablist" className="flex flex-wrap gap-1">
+          <div role="tablist" className="ch-filtros">
             {FILTERS.map((f) => (
               <Link
                 key={f.key}
                 href={href({ f: f.key, c: null })}
                 role="tab"
                 aria-selected={filter === f.key}
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${filter === f.key ? "bg-accent/15 text-accent ring-1 ring-accent/40" : "text-ink-muted hover:bg-surface-2 hover:text-ink"}`}
+                className="ch-filtro"
               >
-                {f.label} <span className="font-medium opacity-70">{counts[f.key]}</span>
+                {f.label} <span className="tabular-nums">{counts[f.key]}</span>
               </Link>
             ))}
           </div>
@@ -327,18 +338,20 @@ async function InboxBody({
           </div>
         )}
         {errors.length > 0 && <p className="border-b border-border p-3 text-xs text-ink-muted">Meta no devolvió algunos mensajes: {errors.join(" · ")}</p>}
-          <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
+          <ul className="ch-items">
             {visible.map((r) => (
               <li key={r.id} className="relative">
                 <Link
                   href={href({ c: r.id })}
-                  className={`flex gap-3 py-3 pl-3 pr-11 transition hover:bg-surface-2/70 ${selected?.id === r.id ? "bg-accent/10" : ""}`}
+                  aria-current={selected?.id === r.id ? "true" : undefined}
+                  data-on={selected?.id === r.id ? "" : undefined}
+                  className="ch-item !pr-11"
                 >
                   <Avatar name={r.customerName} network={r.network} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className={`truncate text-sm ${r.unread ? "font-bold text-ink" : "font-medium text-ink"}`}>{r.customerName}</p>
-                      <span className="flex flex-none items-center text-[11px] text-ink-faint">
+                      <span className="flex flex-none items-center text-xs text-ink-muted">
                         {listTime(r.updatedAt, now)}
                         <LinkPending />
                       </span>
@@ -350,16 +363,16 @@ async function InboxBody({
                       </p>
                       {r.unread && <span className="ml-auto h-2.5 w-2.5 flex-none rounded-full bg-accent" aria-label="Sin leer" />}
                       {r.resolved ? (
-                        <span className="ml-auto flex-none text-[11px] text-ink-faint">✓ Cerrada</span>
+                        <span className="ml-auto flex-none text-[11px] text-ink-muted">✓ Cerrada</span>
                       ) : r.answered ? (
-                        <span className="ml-auto flex-none text-[11px] text-ink-faint">✓ Respondida</span>
+                        <span className="ml-auto flex-none text-[11px] text-ink-muted">✓ Respondida</span>
                       ) : null}
                     </div>
                   </div>
                 </Link>
                 {/* Outside the link (a button can't live inside one): the conversation's "⋯" menu. */}
                 {/* No transform here: it would make the menu's fixed position relative to this box. */}
-                <div className="absolute inset-y-0 right-1.5 flex items-center">
+                <div className={`absolute inset-y-0 right-1.5 flex items-center ${selected?.id === r.id ? "[&>button]:text-[#0b0d0b]" : ""}`}>
                   <ThreadMenu
                     businessId={id}
                     thread={{ conversationId: r.id, network: r.network, recipientId: r.customerId }}
@@ -377,17 +390,17 @@ async function InboxBody({
       </aside>
 
       {/* Open conversation. */}
-        <section className={`min-w-0 flex-1 flex-col md:flex ${selected ? "flex" : "hidden"}`}>
+        <section className={`ch-panel ch-chat ch-claro ${selected ? "" : "max-md:!hidden"}`}>
           {selected ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
+              <div className="ch-barra justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <Link href={href({ c: null })} className="rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-2 hover:text-ink md:hidden" aria-label="Volver a la lista">
                     ←
                   </Link>
-                  <Avatar name={selected.customerName} network={selected.network} size="lg" />
+                  <Avatar name={selected.customerName} network={selected.network} />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-ink">{selected.customerName}</p>
+                    <p className="truncate text-lg font-semibold leading-tight tracking-tight md:text-xl">{selected.customerName}</p>
                     <p className="flex items-center gap-1.5 text-xs text-ink-muted">
                       <span className="h-2 w-2 rounded-full" style={{ background: NETWORK_STYLE[selected.network].color }} />
                       {NETWORK_STYLE[selected.network].label}
@@ -413,8 +426,8 @@ async function InboxBody({
               </Suspense>
             </>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-10 text-center">
-              <p className="font-semibold text-ink">Elige una conversación</p>
+            <div className="ch-vacio">
+              <p className="text-xl font-semibold tracking-tight">Elige una conversación</p>
               <p className="max-w-xs text-sm text-ink-muted">Estos mensajes los responde tu equipo.</p>
             </div>
           )}
@@ -459,11 +472,11 @@ async function ThreadPane({
 
   return (
     <>
-      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-background/40 p-4">
+      <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4 md:px-5">
         {threadError ? <p className="text-sm text-ink-muted">No pudimos traer los mensajes: {threadError}</p> : messages.map((m) => <MessageBubble key={m.id} m={m} />)}
         <ScrollToBottom dep={`${selected.id}:${messages.length}`} />
       </div>
-      <div className="border-t border-border p-3">
+      <div className="p-2 md:px-3.5 md:pb-3.5 md:pt-0">
         <ReplyBox
           key={selected.id}
           businessId={businessId}

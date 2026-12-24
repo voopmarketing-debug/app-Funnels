@@ -1,7 +1,9 @@
+import "../chats.css";
 import type { ReactNode } from "react";
 import { FitHeight } from "./FitHeight";
 import { ConversationThread } from "../ConversationThread";
 import { LeadDetailPanel } from "../LeadDetailPanel";
+import { Robot } from "../ConnectionScenes";
 import { ConversationList } from "./ConversationList";
 import type { CrmStage, CrmConversation } from "../CrmBoard";
 import type { PipelineOption } from "@/lib/crmPipelines";
@@ -12,7 +14,6 @@ import type { PipelineOption } from "@/lib/crmPipelines";
 // server-rendered with real message data instead of fetching client-side.
 export function ConversationSplitView({
   businessId,
-  businessName,
   stages,
   pipelines,
   conversations,
@@ -22,7 +23,6 @@ export function ConversationSplitView({
   listHeader,
 }: {
   businessId: string;
-  businessName: string;
   stages: CrmStage[];
   pipelines: PipelineOption[];
   conversations: CrmConversation[];
@@ -65,18 +65,6 @@ export function ConversationSplitView({
   // exactly like before this change.
   const showListOnMobile = !selectedConversationId;
 
-  const stageIndex = selectedConversation
-    ? stages.findIndex((s) => s.id === selectedConversation.stageId)
-    : -1;
-  const stageProgress =
-    stageIndex >= 0
-      ? {
-          name: stages[stageIndex].name,
-          index: stageIndex,
-          total: stages.length,
-        }
-      : null;
-
   return (
     // Mobile: an open chat fills the screen under the top bar (the CRM page
     // hides its own header while a chat is open — see crm/page.tsx), and
@@ -84,78 +72,63 @@ export function ConversationSplitView({
     // of behind it. On a computer FitHeight sizes the card to the screen.
     <FitHeight bleed>
       <div
-        className={`fl-card flex overflow-hidden md:h-full md:rounded-none md:border-0 ${
+        className={`ch-marco ${
           showListOnMobile
-            ? "h-[calc(100dvh-12rem)] min-h-[22rem]"
+            ? "max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]"
             : // An open chat takes the whole phone screen (above the top bar), like a messaging app.
-              "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:rounded-none max-md:border-0 max-md:pt-[env(safe-area-inset-top,0px)] md:h-full"
+              "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:!bg-[#e4e7e0] max-md:pt-[env(safe-area-inset-top,0px)]"
         }`}
       >
-        <div
-          className={`${showListOnMobile ? "flex" : "hidden md:flex"} w-full flex-col border-r border-border md:w-72 md:flex-none`}
-        >
-          {listHeader && <div className="hidden flex-col gap-2 border-b border-border p-2 md:flex">{listHeader}</div>}
-          <ConversationList
-            stages={stages}
-            conversations={conversations}
-            selectedConversationId={selectedConversationId}
-          />
+        <div className={`ch-panel ch-lista ${showListOnMobile ? "" : "max-md:!hidden"}`}>
+          <ConversationList header={listHeader} stages={stages} conversations={conversations} selectedConversationId={selectedConversationId} />
         </div>
 
-        <div
-          className={`${showListOnMobile ? "hidden md:flex" : "flex"} min-w-0 flex-1 flex-col`}
-        >
+        <div className={`ch-panel ch-chat ch-claro ${showListOnMobile ? "max-md:!hidden" : ""}`}>
           {selectedConversation && selectedConversationId ? (
             <ConversationThread
               businessId={businessId}
               conversationId={selectedConversationId}
-              businessName={businessName}
               customerName={selectedConversation.customerName}
-              customerEmail={selectedConversation.customerEmail}
               customerPhone={selectedConversation.customerPhone}
               aiPaused={selectedConversation.aiPaused}
               needsHuman={selectedConversation.needsHuman}
-              stageId={selectedConversation.stageId}
-              pipelines={pipelines}
               messages={selectedConversation.messages}
               templates={templates}
               windowOpen={selectedConversation.windowOpen}
               mobileBackHref={`/dashboard/businesses/${businessId}/conversaciones`}
             />
           ) : (
-            <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-ink-muted">
-              {conversations.length === 0
-                ? "Todavía no hay conversaciones de WhatsApp para este negocio."
-                : "Selecciona una conversación de la izquierda para ver los mensajes."}
+            <div className="ch-vacio">
+              <Robot />
+              <p className="text-xl font-semibold tracking-tight">{conversations.length === 0 ? "Aún no hay conversaciones" : "Elige un chat"}</p>
+              <p className="max-w-xs text-sm text-ink-muted">
+                {conversations.length === 0
+                  ? "Cuando un cliente te escriba por WhatsApp, aparecerá aquí."
+                  : "Aquí verás los mensajes y, al lado, la ficha del cliente."}
+              </p>
             </div>
           )}
         </div>
 
         {selectedConversation && selectedConversationId && (
-          // Desktop-only third column for now — on mobile the thread already
-          // fills the screen (see above), and stacking a third full-width
-          // panel under it would bury the chat itself. md:flex (not block) so
-          // the panel is stretched to the card's height and scrolls itself —
-          // as a block it grew to its content and the card clipped the bottom.
-          <div className="hidden min-h-0 md:flex">
-            <LeadDetailPanel
-              // Keyed by conversation: the panel's fields are local state
-              // seeded from props, so without a remount switching chats kept
-              // showing the previous contact's name/notes/tags.
-              key={selectedConversationId}
-              businessId={businessId}
-              conversationId={selectedConversationId}
-              customerPhone={selectedConversation.customerPhone}
-              customerName={selectedConversation.customerName}
-              customerEmail={selectedConversation.customerEmail}
-              aiPaused={selectedConversation.aiPaused}
-              tags={selectedConversation.tags}
-              notes={selectedConversation.notes}
-              appointmentAt={selectedConversation.appointmentAt}
-              appointmentNote={selectedConversation.appointmentNote}
-              stage={stageProgress}
-            />
-          </div>
+          <LeadDetailPanel
+            // Keyed by conversation: the panel's fields are local state
+            // seeded from props, so without a remount switching chats kept
+            // showing the previous contact's name/notes/tags.
+            key={selectedConversationId}
+            businessId={businessId}
+            conversationId={selectedConversationId}
+            customerPhone={selectedConversation.customerPhone}
+            customerName={selectedConversation.customerName}
+            customerEmail={selectedConversation.customerEmail}
+            tags={selectedConversation.tags}
+            notes={selectedConversation.notes}
+            appointmentAt={selectedConversation.appointmentAt}
+            appointmentNote={selectedConversation.appointmentNote}
+            stageId={selectedConversation.stageId}
+            pipelines={pipelines}
+            messageCount={selectedConversation.messages.filter((m) => !m.content.startsWith("[ERROR INTERNO")).length}
+          />
         )}
       </div>
     </FitHeight>
