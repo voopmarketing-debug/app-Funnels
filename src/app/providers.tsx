@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { SessionProvider } from "next-auth/react";
 import { ConfirmHost } from "@/components/ConfirmHost";
 import { DialogCloseButtons } from "@/components/DialogCloseButtons";
+import { THEME_KEY, lightThemeUnlocked } from "@/lib/theme";
 
 // The inline <head> script in layout.tsx applies the saved theme before first
 // paint, but if React ever has to re-render the whole page client-side (e.g.
@@ -12,8 +13,10 @@ import { DialogCloseButtons } from "@/components/DialogCloseButtons";
 function ThemeSync() {
   useEffect(() => {
     try {
-      if (window.localStorage.getItem("fl-theme") === "light") {
+      if (lightThemeUnlocked() && window.localStorage.getItem(THEME_KEY) === "light") {
         document.documentElement.setAttribute("data-theme", "light");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
       }
     } catch {
       // Storage unavailable — default dark theme stays.

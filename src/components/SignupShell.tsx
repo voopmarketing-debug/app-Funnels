@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
 import { AuthArt, AuthArtLogo } from "@/components/AuthArt";
 
 // Shared frame for the sign-up flow (crear cuenta → activar prueba) and the
@@ -30,14 +29,16 @@ export function SignupShell({
           <div className="fl-auth-copy relative z-10 mt-auto flex flex-col gap-4 pt-[360px]">{aside}</div>
         </aside>
 
-        <section className="space-y-6 p-6 sm:p-8 lg:p-10">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 lg:invisible">
-              <FunnelsLogoMark className="h-7 w-7 flex-none" />
-              <span className="text-sm font-bold tracking-tight text-ink">Funnels Labs</span>
-            </div>
-            {topRight}
+        {/* Phones: the same picture as the desktop aside, as a band on top of the card with the logo over it. */}
+        <div className="fl-auth-band lg:hidden">
+          <AuthArt />
+          <div className="relative z-10 p-5">
+            <AuthArtLogo />
           </div>
+        </div>
+
+        <section className="space-y-6 p-6 sm:p-8 lg:p-10">
+          {topRight && <div className="flex items-center justify-end gap-3">{topRight}</div>}
           {step && <Stepper step={step} />}
           {children}
         </section>

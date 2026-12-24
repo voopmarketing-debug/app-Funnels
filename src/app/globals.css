@@ -754,3 +754,36 @@ select.fl-select-key:focus-visible {
     }
   }
 }
+
+/* Phones: the picture as a band on top of the sign-in / sign-up card (the desktop aside is hidden there) */
+.fl-auth-band {
+  position: relative;
+  height: 11.5rem;
+  overflow: hidden;
+  background: #050605;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fl-auth-band .fl-auth-img {
+  height: 100%;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+
+.fl-auth-band .fl-auth-img img {
+  object-position: 50% 34%;
+}
+
+/* a soft dark corner so the logo reads over the bright sphere */
+.fl-auth-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 60% 70% at 0% 0%, rgba(3, 5, 4, 0.85), transparent 70%);
+}
+
+.fl-auth-band .fl-auth-glow {
+  top: 40%;
+}

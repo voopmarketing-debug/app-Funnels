@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
 // Applies the client's saved theme choice (see ThemeToggle.tsx) before the
 // page paints, so light mode doesn't load dark on every refresh. Rendered as
@@ -12,14 +13,6 @@ import { Providers } from "./providers";
 // The first paint is never white: the dark (or the light, if chosen) ground is set before the
 // stylesheet arrives.
 const FIRST_PAINT_CSS = "html{background:#0a0a0a}html[data-theme=light]{background:#f6f6f2}";
-
-const THEME_INIT_SCRIPT = `
-  try {
-    if (window.localStorage.getItem("fl-theme") === "light") {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
-  } catch (e) {}
-`;
 
 // The platform's typeface: Inter (the closest open face to the one used by the reference dashboards).
 const inter = Inter({

@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { lightThemeUnlocked } from "@/lib/theme";
 
 type Theme = "dark" | "light";
+
+const noopSubscribe = () => () => {};
 
 function readStoredTheme(): Theme {
   try {
@@ -51,15 +54,16 @@ export function ThemeToggle({
   className?: string;
   showLabel?: boolean;
 }) {
-  const [theme, setTheme] = useState<Theme | null>(null);
-
-  useEffect(() => {
-    setTheme(readStoredTheme());
-  }, []);
+  // Hidden for everyone: only a browser opened with ?tema=claro gets the toggle (see lib/theme.ts). Read from
+  // localStorage after hydration (server render: hidden, dark).
+  const unlocked = useSyncExternalStore(noopSubscribe, lightThemeUnlocked, () => false);
+  const stored = useSyncExternalStore(noopSubscribe, readStoredTheme, () => "dark" as Theme);
+  const [chosen, setChosen] = useState<Theme | null>(null);
+  const theme = chosen ?? stored;
 
   function toggle() {
     const next: Theme = theme === "light" ? "dark" : "light";
-    setTheme(next);
+    setChosen(next);
     document.documentElement.setAttribute("data-theme", next);
     try {
       window.localStorage.setItem("fl-theme", next);
@@ -68,7 +72,9 @@ export function ThemeToggle({
     }
   }
 
-  const current = theme ?? "dark";
+  if (!unlocked) return null;
+
+  const current = theme;
   const label = current === "light" ? "Modo oscuro" : "Modo claro";
 
   return (
