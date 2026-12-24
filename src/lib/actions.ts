@@ -1,5 +1,6 @@
 "use server";
 
+import { labelFromFilename } from "@/lib/agentMediaLabel";
 import { safeMessage } from "@/lib/safeError";
 import crypto from "node:crypto";
 import { redirect, unstable_rethrow } from "next/navigation";
@@ -3123,7 +3124,7 @@ export async function deleteProfessional(businessId: string, professionalId: str
  * of several MB cannot travel through a Server Action: the body limit is 4 MB).
  * The description is optional: without one, the file's own name stands in.
  */
-export async function saveAgentMedia(businessId: string, input: { url: string; label?: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function saveAgentMedia(businessId: string, input: { url: string; label?: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const session = await auth();
   if (!session?.user?.id) return { ok: false, error: "Tu sesión venció. Vuelve a entrar." };
   await requireBusinessOwnerOrAdmin(session.user.id, businessId);
@@ -3144,22 +3145,31 @@ export async function saveAgentMedia(businessId: string, input: { url: string; l
     }
     // The stored name, without the folder and the random suffix Blob adds.
     const filename = decodeURIComponent(uploaded.pathname.split("/").pop() ?? "archivo").replace(/-[A-Za-z0-9]{20,}(?=\.[^.]+$|$)/, "");
-    const label =
-      (input.label ?? "").trim().slice(0, 200) ||
-      filename
-        .replace(/\.[^.]+$/, "")
-        .replace(/[_-]+/g, " ")
-        .trim()
-        .slice(0, 80) ||
-      "Archivo";
-    await prisma.agentMedia.create({
+    const label = (input.label ?? "").trim().slice(0, 200) || labelFromFilename(filename);
+    const created = await prisma.agentMedia.create({
       data: { businessId, url: uploaded.url, mediaType: uploaded.mediaType, filename, label, sizeBytes: uploaded.size },
+      select: { id: true },
     });
+    revalidatePath(`/dashboard/businesses/${businessId}`);
+    return { ok: true, id: created.id };
   } catch (err) {
     console.error(`saveAgentMedia(${businessId}) failed:`, err);
     const known = err instanceof Error && /(Archivo inválido|No encontramos|supera el máximo|Tipo de archivo)/.test(err.message);
     return { ok: false, error: known ? safeMessage(err, "No se pudo guardar el archivo. Inténtalo de nuevo.") : "No se pudo guardar el archivo. Inténtalo de nuevo." };
   }
+}
+
+/** Renames a file of the agent's library: the name is all the AI reads to decide when to send it. */
+export async function renameAgentMedia(businessId: string, mediaId: string, label: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { ok: false, error: "Tu sesión venció. Vuelve a entrar." };
+  await requireBusinessOwnerOrAdmin(session.user.id, businessId);
+
+  // One line: the name is a line of the AI's own list of files.
+  const clean = label.replace(/\s+/g, " ").trim().slice(0, 200);
+  if (!clean) return { ok: false, error: "Escribe qué es este archivo." };
+  const { count } = await prisma.agentMedia.updateMany({ where: { id: mediaId, businessId }, data: { label: clean } });
+  if (count === 0) return { ok: false, error: "Ese archivo ya no existe. Recarga la página." };
 
   revalidatePath(`/dashboard/businesses/${businessId}`);
   return { ok: true };

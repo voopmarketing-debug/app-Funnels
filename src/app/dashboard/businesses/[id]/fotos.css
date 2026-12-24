@@ -1,0 +1,444 @@
+/* Fotos y catálogo: lista, archivo abierto y vista del cliente. */
+.ft-marco {
+  position: relative;
+  display: grid;
+  gap: 0.9rem;
+  border-radius: 22px;
+  letter-spacing: -0.01em;
+}
+.ft-marco[data-suelta="true"]::after {
+  content: "Suelta aquí tus archivos";
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: rgba(181, 255, 43, 0.94);
+  color: #0b0d0b;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  pointer-events: none;
+}
+.ft-columnas {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ft-lista {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-radius: 22px;
+  padding: 0.75rem;
+  background: #0d0f0d;
+}
+.ft-lista ul {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+}
+.ft-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 99px;
+  padding: 0.6rem 1.15rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.15s ease-out, filter 0.15s ease-out;
+}
+.ft-boton:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.ft-boton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ft-boton[data-tono="lima"] {
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.ft-boton[data-tono="negro"] {
+  background: #0b0d0b;
+  color: #fff;
+}
+.ft-boton[data-tono="suave"] {
+  background: #2b312b;
+  color: #fff;
+}
+.ft-boton:disabled {
+  background: #2b312b;
+  color: #a5a9a2;
+}
+.ft-marco :is(button, a):focus-visible {
+  outline: 2px solid #b5ff2b;
+  outline-offset: 2px;
+}
+.ft-subir {
+  width: 100%;
+  min-height: 3.1rem;
+}
+.ft-fila {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 16px;
+  padding: 0.5rem;
+  transition: background 0.15s;
+}
+.ft-fila:hover {
+  background: #1b1f1a;
+}
+.ft-fila[aria-current="true"] {
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.ft-fila b {
+  display: block;
+  overflow: hidden;
+  font-size: 0.93rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ft-fila small {
+  color: #a5a9a2;
+  font-size: 0.8rem;
+}
+.ft-fila[aria-current="true"] small {
+  color: #2c3a0c;
+}
+.ft-mini {
+  display: grid;
+  width: 3.7rem;
+  height: 3rem;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #2b312b;
+}
+.ft-mini:has(.ft-hoja) {
+  background: #ff6b4a;
+}
+.ft-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ft-mini .ft-hoja {
+  height: 2.4rem;
+}
+.ft-falta {
+  flex: none;
+  border-radius: 99px;
+  padding: 0.2rem 0.65rem;
+  background: #ff6b4a;
+  color: #170400;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.ft-cuenta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  margin-top: auto;
+  padding: 0.6rem 0.5rem 0.15rem;
+  color: #a5a9a2;
+  font-size: 0.8rem;
+}
+.ft-cuenta span {
+  color: #ffb3a1;
+}
+.ft-lleno {
+  border-radius: 16px;
+  padding: 0.75rem 0.9rem;
+  background: #20241f;
+  color: #d5d8d2;
+  font-size: 0.86rem;
+}
+.ft-subiendo {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow: hidden;
+  border-radius: 13px;
+  padding: 0.65rem 0.85rem 0.8rem;
+  background: #20241f;
+  font-size: 0.84rem;
+}
+.ft-subiendo i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: #b5ff2b;
+  transition: width 0.2s;
+}
+.ft-error {
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+  background: #ff6b4a;
+  color: #170400;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ── Archivo abierto ── */
+.ft-abierto {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.ft-abierto form {
+  display: grid;
+  gap: 0.8rem;
+}
+.ft-grande {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 15rem;
+  min-height: 15rem;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #20241f;
+}
+.ft-grande img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ft-grande[data-pdf="true"] {
+  background: #ff6b4a;
+}
+.ft-grande .ft-hoja {
+  height: 8.5rem;
+}
+.ft-campo {
+  display: block;
+  border-radius: 20px;
+  padding: 0.8rem 1.05rem 0.85rem;
+  background: #fff;
+  color: #0b0d0b;
+}
+.ft-campo:focus-within {
+  box-shadow: 0 0 0 3px #b5ff2b;
+}
+.ft-campo[data-falta="true"]:not(:focus-within) {
+  box-shadow: 0 0 0 3px #ff6b4a;
+}
+.ft-campo span {
+  display: block;
+  color: #5a6058;
+  font-size: 0.82rem;
+}
+.ft-campo input {
+  width: 100%;
+  background: none;
+  color: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  outline: none;
+}
+.ft-campo input::placeholder {
+  color: #7b8178;
+  font-weight: 500;
+}
+.ft-acciones {
+  display: flex;
+  gap: 0.6rem;
+}
+
+/* ── Vista del cliente ── */
+.ft-chat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.65rem;
+  border-radius: 22px;
+  padding: 1.1rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+}
+.ft-chat h3 {
+  font-weight: 600;
+}
+.ft-globo {
+  max-width: 88%;
+  border-radius: 20px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ft-globo[data-de="cliente"] {
+  align-self: flex-start;
+  border-top-left-radius: 6px;
+  padding: 0.6rem 0.9rem;
+  background: #fff;
+}
+.ft-globo[data-de="ia"] {
+  width: 14.5rem;
+  border-top-right-radius: 6px;
+  padding: 0.5rem;
+  background: #0b0d0b;
+  color: #fff;
+}
+.ft-globo[data-de="ia"] > p {
+  padding: 0.5rem 0.4rem 0.1rem;
+}
+.ft-globo[data-de="ia"] > small {
+  display: block;
+  padding: 0 0.4rem 0.2rem;
+  color: #a9ada6;
+  font-size: 0.72rem;
+}
+.ft-envio {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.ft-envio .cx-robot {
+  width: 2.1rem;
+  height: 2.2rem;
+  flex: none;
+}
+.ft-adjunto {
+  display: grid;
+  height: 9.5rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #20241f;
+}
+.ft-adjunto[data-pdf="true"] {
+  background: #ff6b4a;
+}
+.ft-adjunto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ft-adjunto .ft-hoja {
+  height: 6.2rem;
+}
+.ft-nota {
+  margin-top: auto;
+  color: #5a6058;
+  font-size: 0.8rem;
+}
+
+/* ── Sin archivos ── */
+.ft-vacio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2.5rem;
+  border-radius: 24px;
+  padding: clamp(1.5rem, 5vw, 3rem);
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.ft-vacio .cx-robot {
+  width: 8.5rem;
+  height: 9rem;
+  flex: none;
+}
+.ft-vacio > div {
+  flex: 1 1 18rem;
+}
+.ft-vacio h3 {
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.ft-vacio p {
+  max-width: 34rem;
+  margin: 0.7rem 0 1.2rem;
+  color: #2c3a0c;
+}
+.ft-vacio small {
+  display: block;
+  margin-top: 0.8rem;
+  color: #2c3a0c;
+  font-size: 0.82rem;
+}
+
+@media (min-width: 768px) {
+  .ft-columnas {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+  .ft-lista {
+    grid-row: span 2;
+  }
+}
+@media (min-width: 1080px) {
+  .ft-columnas {
+    grid-template-columns: 19.5rem minmax(0, 1fr) 19.5rem;
+    min-height: 32rem;
+  }
+  .ft-lista {
+    grid-row: auto;
+  }
+}
+@media (max-width: 767px) {
+  /* En el celular, el archivo abierto queda a la vista: la lista pasa de lado. */
+  .ft-lista ul {
+    display: flex;
+    gap: 0.4rem;
+    overflow-x: auto;
+    padding: 2px;
+    scrollbar-width: none;
+  }
+  .ft-lista li {
+    flex: none;
+    width: 6.4rem;
+  }
+  .ft-fila {
+    height: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.35rem 0.35rem 0.55rem;
+  }
+  .ft-fila > span:nth-child(2) {
+    padding: 0 0.25rem;
+  }
+  .ft-fila b {
+    font-size: 0.84rem;
+  }
+  .ft-mini {
+    width: 100%;
+    height: 4.4rem;
+  }
+  .ft-falta {
+    align-self: flex-start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft-boton,
+  .ft-fila,
+  .ft-subiendo i {
+    transition: none;
+  }
+}

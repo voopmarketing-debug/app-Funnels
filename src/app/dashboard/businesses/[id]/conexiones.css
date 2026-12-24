@@ -716,3 +716,9 @@
     transform: none;
   }
 }
+
+/* Ventana ancha: fondo liso, sin el degradado de las demás. */
+.cx-ventana {
+  height: fit-content;
+  background: #161816;
+}

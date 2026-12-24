@@ -387,7 +387,8 @@ export default async function BusinessPage({
                     : { tone: "todo", label: "Sin archivos" }
                 }
                 actionLabel={agentMedia.length > 0 ? "Administrar" : "Agregar"}
-                dialogTitle="Fotos y catálogo para la IA"
+                dialogTitle="Fotos y catálogo"
+                dialogWide
               >
                 <AgentMediaManager businessId={id} media={agentMedia} />
               </IntegrationCard>

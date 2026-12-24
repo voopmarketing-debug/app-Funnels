@@ -32,6 +32,7 @@ export function IntegrationCard({
   required = false,
   href,
   dialogTitle,
+  dialogWide = false,
   children,
 }: {
   id: string;
@@ -49,6 +50,8 @@ export function IntegrationCard({
   required?: boolean;
   href?: string;
   dialogTitle?: string;
+  /** The window uses most of the screen, for a form with several columns. */
+  dialogWide?: boolean;
   children?: React.ReactNode;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -111,7 +114,7 @@ export function IntegrationCard({
           ref={dialogRef}
           onClose={handleClose}
           aria-label={dialogTitle ?? title}
-          className="fl-popup w-[calc(100%-2rem)] max-w-3xl rounded-3xl border border-border p-0 text-ink"
+          className={`fl-popup w-[calc(100%-2rem)] rounded-3xl border border-border p-0 text-ink ${dialogWide ? "cx-ventana max-w-[76rem]" : "max-w-3xl"}`}
         >
           <div className="sticky top-0 z-20 flex items-center gap-4 border-b border-border/70 bg-surface/90 px-6 py-4 backdrop-blur">
             <span
