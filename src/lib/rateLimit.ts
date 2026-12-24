@@ -5,12 +5,13 @@ import { prisma } from "@/lib/prisma";
  * for the volume this app sees. Used to throttle login attempts and
  * password-reset requests, which had no limiting at all (see the cyber-neo
  * audit). Rows are small and short-lived: old ones are deleted now and then
- * (see pruneRateLimitEvents), well after the longest window in use (35 days for the website AI limit, 3 days for the rest).
+ * (see pruneRateLimitEvents), well after the longest window in use (35 days for the monthly limits, 3 days for the rest).
  */
 
 const KEEP_EVENTS_MS = 3 * 24 * 60 * 60 * 1000;
-// Keys that count over a whole month (see websiteGenerationLimit.ts) are kept longer.
-const LONG_KEEP_PREFIX = "website-gen:";
+// Keys that count over a whole month are kept longer: website generations (websiteGenerationLimit.ts) and the free
+// class registrations per email (app/api/clase/registro).
+export const LONG_KEEP_PREFIXES = ["website-gen:", "clase-mes:"];
 const LONG_KEEP_EVENTS_MS = 35 * 24 * 60 * 60 * 1000;
 const PRUNE_ONE_IN = 50;
 
@@ -20,7 +21,7 @@ export async function pruneRateLimitEvents(): Promise<number> {
   const { count } = await prisma.rateLimitAttempt.deleteMany({
     where: {
       OR: [
-        { createdAt: { lt: new Date(now - KEEP_EVENTS_MS) }, NOT: { key: { startsWith: LONG_KEEP_PREFIX } } },
+        { createdAt: { lt: new Date(now - KEEP_EVENTS_MS) }, NOT: { OR: LONG_KEEP_PREFIXES.map((prefix) => ({ key: { startsWith: prefix } })) } },
         { createdAt: { lt: new Date(now - LONG_KEEP_EVENTS_MS) } },
       ],
     },

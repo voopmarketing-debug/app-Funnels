@@ -170,6 +170,7 @@ function render(){var h="";
  else if(st.step==="listo"){var c=lead.cita||{};
   h=chrome('<div class="done"><div class="check" aria-hidden="true">✓</div><p class="eyebrow">¡Gracias'+(st.nombre?", "+esc(st.nombre.split(" ")[0]):"")+'!</p><h1>Tu demostración quedó <span class="hl">agendada</span></h1><p class="lead">Te enviamos la invitación a <b>'+esc(st.correo)+'</b> para que quede en tu calendario.</p>'+
    '<div class="slot"><span class="ic" aria-hidden="true">📅</span><span class="tx"><b>'+esc(c.fechaLabel||"")+"</b><span>"+(c.hora?fmtHour(c.hora):"")+' · hora de Colombia</span></span></div>'+
+   '<p class="hint"><b>¿No ves el correo?</b> Revisa Spam o Promociones y márcalo como «No es spam».</p>'+
    '<p class="small">Si necesitas cambiar la hora, escríbenos por WhatsApp.</p></div>',{full:true})}
  app.innerHTML=h;
  var f=document.getElementById("f");if(f)bindForm(f)}
