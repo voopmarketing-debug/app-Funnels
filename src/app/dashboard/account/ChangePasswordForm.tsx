@@ -15,69 +15,37 @@ export function ChangePasswordForm() {
   }, [state.saved]);
 
   return (
-    <form ref={formRef} action={formAction} className="fl-card space-y-4 p-5 sm:p-6">
+    <form ref={formRef} action={formAction} className="cf-tarjeta cf-form pn-gris">
       <div>
-        <h2 className="font-semibold text-ink">Cambiar contraseña</h2>
-        <p className="text-xs text-ink-muted">
-          Si la agencia te dio una contraseña temporal, aquí puedes cambiarla por una tuya. Al cambiarla se cierra tu sesión en
-          todos tus dispositivos y entras de nuevo con la nueva.
-        </p>
+        <h2>Cambia tu contraseña</h2>
+        <p className="cf-sub">Al cambiarla se cierra tu sesión en todos tus dispositivos y entras con la nueva.</p>
       </div>
-
-      <div className="space-y-1">
-        <label htmlFor="currentPassword" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-          Contraseña actual
+      <div className="grid max-w-md gap-4">
+        <label className="cf-campo">
+          <span>Contraseña actual</span>
+          <input name="currentPassword" type="password" required autoComplete="current-password" />
         </label>
-        <input
-          id="currentPassword"
-          name="currentPassword"
-          type="password"
-          required
-          autoComplete="current-password"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
-        />
-      </div>
-
-      <div className="space-y-1">
-        <label htmlFor="newPassword" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-          Nueva contraseña
+        <label className="cf-campo">
+          <span>Contraseña nueva</span>
+          <input name="newPassword" type="password" required autoComplete="new-password" />
+          <small>Mínimo 10 caracteres.</small>
         </label>
-        <input
-          id="newPassword"
-          name="newPassword"
-          type="password"
-          required
-          autoComplete="new-password"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
-        />
-        <p className="text-xs text-ink-muted">Mínimo 10 caracteres.</p>
-      </div>
-
-      <div className="space-y-1">
-        <label htmlFor="confirmPassword" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-          Confirmar nueva contraseña
+        <label className="cf-campo">
+          <span>Repite la nueva</span>
+          <input name="confirmPassword" type="password" required autoComplete="new-password" />
         </label>
-        <input
-          id="confirmPassword"
-          name="confirmPassword"
-          type="password"
-          required
-          autoComplete="new-password"
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-ink outline-none focus:border-accent"
-        />
       </div>
 
-      {state.error && <p className="text-sm text-error">{state.error}</p>}
-
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-md bg-accent px-4 py-2 font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-        >
-          {isPending ? "Guardando..." : "Actualizar contraseña"}
+      {state.error && <p className="text-error">{state.error}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={isPending} className="pn-btn pn-btn-lima">
+          {isPending ? "Guardando…" : "Cambiar contraseña"}
         </button>
-        {state.saved && !isPending && <span className="fl-mono text-xs text-accent">✓ Actualizada</span>}
+        {state.saved && !isPending && (
+          <span role="status" className="font-medium">
+            Contraseña cambiada
+          </span>
+        )}
       </div>
     </form>
   );

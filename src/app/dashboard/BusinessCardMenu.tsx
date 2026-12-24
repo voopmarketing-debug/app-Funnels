@@ -1,76 +1,50 @@
 "use client";
 
-import { PopoverX } from "@/components/PopoverX";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/Icon";
 import { updateBusinessName, deleteBusiness } from "@/lib/actions";
+import { MoreMenu } from "./MoreMenu";
 
-export function BusinessCardMenu({
-  businessId,
-  currentName,
-  canRename,
-}: {
-  businessId: string;
-  currentName: string;
-  canRename: boolean;
-}) {
+/** The three dots of an agent: rename it or delete it. */
+export function BusinessCardMenu({ businessId, currentName, canRename }: { businessId: string; currentName: string; canRename: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const rename = useRef<HTMLDialogElement>(null);
+  const remove = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState(currentName);
   const [confirmName, setConfirmName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open && !editing && !deleting) return;
-    function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        closeAll();
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open, editing, deleting]);
-
-  function closeAll() {
-    setOpen(false);
-    setEditing(false);
-    setDeleting(false);
+  function open(dialog: HTMLDialogElement | null) {
     setName(currentName);
     setConfirmName("");
     setError(null);
+    dialog?.showModal();
   }
 
-  function handleSave() {
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
     const trimmed = name.trim();
-    if (!trimmed) {
-      setError("El nombre no puede estar vacío");
-      return;
-    }
+    if (!trimmed) return setError("Escribe un nombre.");
     startTransition(async () => {
       try {
         await updateBusinessName(businessId, trimmed);
-        setOpen(false);
-        setEditing(false);
-        setError(null);
+        rename.current?.close();
         router.refresh();
       } catch {
-        setError("No se pudo guardar, intenta de nuevo");
+        setError("No se pudo guardar, intenta de nuevo.");
       }
     });
   }
 
-  function handleDelete() {
-    if (confirmName.trim() !== currentName) {
-      setError("El nombre no coincide — escríbelo exactamente igual.");
-      return;
-    }
+  function handleDelete(e: React.FormEvent) {
+    e.preventDefault();
+    if (confirmName.trim() !== currentName) return setError("El nombre no coincide. Escríbelo exactamente igual.");
     startTransition(async () => {
       try {
         await deleteBusiness(businessId);
+        remove.current?.close();
         router.refresh();
       } catch {
         setError("No se pudo eliminar, intenta de nuevo.");
@@ -79,81 +53,39 @@ export function BusinessCardMenu({
   }
 
   return (
-    <div ref={containerRef} className="absolute right-2 top-2 z-10">
-      <button
-        type="button"
-        onClick={() => (open ? closeAll() : setOpen(true))}
-        aria-label="Opciones del negocio"
-        className="flex h-7 w-7 items-center justify-center rounded-md text-lg leading-none text-ink-muted transition hover:bg-background hover:text-ink"
-      >
-        ⋯
+    <MoreMenu small label={`Opciones de ${currentName}`}>
+      {canRename && (
+        <button type="button" className="pn-op" onClick={() => open(rename.current)}>
+          <Icon name="pencil" />
+          Cambiar nombre
+        </button>
+      )}
+      <button type="button" className="pn-op" data-tono="coral" onClick={() => open(remove.current)}>
+        <Icon name="trash" />
+        Eliminar
       </button>
 
-      {open && !editing && !deleting && (
-        <div className="absolute right-0 top-8 w-40 rounded-md border border-border bg-surface p-1 shadow-lg">
-          <div className="flex justify-end">
-            <PopoverX onClose={closeAll} />
-          </div>
-          {canRename && (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="w-full rounded px-2 py-1.5 text-left text-sm text-ink hover:bg-background"
-            >
-              Renombrar
+      <dialog ref={rename} className="pn-dialogo">
+        <form onSubmit={handleSave}>
+          <h2>Cambiar nombre</h2>
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-label="Nombre del agente" />
+          {error && <p className="text-sm text-error">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={isPending} className="pn-btn pn-btn-lima">
+              {isPending ? "Guardando…" : "Guardar"}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setDeleting(true)}
-            className="w-full rounded px-2 py-1.5 text-left text-sm text-error hover:bg-error/10"
-          >
-            Eliminar
-          </button>
-        </div>
-      )}
-
-      {editing && (
-        <div className="absolute right-0 top-8 w-56 space-y-2 rounded-md border border-border bg-surface p-3 shadow-lg">
-          <div className="-mb-1 flex justify-end">
-            <PopoverX onClose={closeAll} />
-          </div>
-          <input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleSave();
-              if (e.key === "Escape") closeAll();
-            }}
-            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-ink outline-none focus:border-accent"
-          />
-          {error && <p className="text-xs text-error">{error}</p>}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleSave}
-              className="rounded-md bg-accent px-2 py-1 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-            >
-              {isPending ? "Guardando..." : "Guardar"}
-            </button>
-            <button type="button" onClick={closeAll} className="text-xs text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => rename.current?.close()} className="pn-btn">
               Cancelar
             </button>
           </div>
-        </div>
-      )}
+        </form>
+      </dialog>
 
-      {deleting && (
-        <div className="absolute right-0 top-8 w-64 space-y-2 rounded-md border border-error/50 bg-surface p-3 shadow-lg">
-          <div className="-mb-1 flex justify-end">
-            <PopoverX onClose={closeAll} />
-          </div>
-          <p className="text-xs text-ink-muted">
-            Esto borra <span className="font-semibold text-ink">para siempre</span> el agente, sus conversaciones
-            de WhatsApp y su CRM. Escribe <span className="font-semibold text-ink">{currentName}</span> para
-            confirmar.
+      <dialog ref={remove} className="pn-dialogo">
+        <form onSubmit={handleDelete}>
+          <h2>¿Eliminar este agente?</h2>
+          <p className="text-ink-muted">
+            Se borran para siempre el agente, sus conversaciones de WhatsApp y su CRM. Escribe <strong className="text-ink">{currentName}</strong> para confirmar.
           </p>
           <input
             autoFocus
@@ -162,28 +94,19 @@ export function BusinessCardMenu({
               setConfirmName(e.target.value);
               setError(null);
             }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") handleDelete();
-              if (e.key === "Escape") closeAll();
-            }}
-            className="w-full rounded-md border border-border bg-background px-2 py-1.5 text-sm text-ink outline-none focus:border-error"
+            aria-label="Escribe el nombre para confirmar"
           />
-          {error && <p className="text-xs text-error">{error}</p>}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleDelete}
-              className="rounded-md bg-error px-2 py-1 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-            >
-              {isPending ? "Eliminando..." : "Eliminar definitivamente"}
+          {error && <p className="text-sm text-error">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" disabled={isPending} className="pn-btn !bg-[#ff6b4a] !text-[#0b0d0b]">
+              {isPending ? "Eliminando…" : "Eliminar para siempre"}
             </button>
-            <button type="button" onClick={closeAll} className="text-xs text-ink-muted hover:text-ink">
+            <button type="button" onClick={() => remove.current?.close()} className="pn-btn">
               Cancelar
             </button>
           </div>
-        </div>
-      )}
-    </div>
+        </form>
+      </dialog>
+    </MoreMenu>
   );
 }

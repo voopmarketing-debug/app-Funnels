@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { inviteTeamMember, removeTeamMember, setTeamMemberFlowAccess } from "@/lib/actions";
 import { askConfirm } from "@/components/ConfirmHost";
+import { Switch } from "../Switch";
 
 export type TeamMember = { userId: string; name: string | null; email: string; canManageFlows: boolean };
 
@@ -36,8 +37,8 @@ export function TeamMembersManager({ businesses }: { businesses: TeamBusiness[] 
         const res = await inviteTeamMember(selected.businessId, formData);
         setNotice(
           res.status === "created"
-            ? `Cuenta creada para ${res.email} — ya puede entrar con el correo y la contraseña que pusiste.`
-            : `${res.email} ya tenía cuenta — se agregó a "${selected.businessName}", entra con su contraseña de siempre.`,
+            ? `Cuenta creada para ${res.email}. Ya puede entrar con el correo y la contraseña que pusiste.`
+            : `${res.email} ya tenía cuenta. La agregamos a "${selected.businessName}" y entra con su contraseña de siempre.`,
         );
         formRef.current?.reset();
         router.refresh();
@@ -72,31 +73,31 @@ export function TeamMembersManager({ businesses }: { businesses: TeamBusiness[] 
   }
 
   return (
-    <div className="fl-card space-y-4 p-5 sm:p-6">
-      <div>
-        <h2 className="font-semibold text-ink">Equipo de ventas</h2>
-        <p className="text-xs text-ink-muted">
-          Crea un usuario y contraseña para cada vendedor, para que puedan estar conectados al mismo tiempo, cada
-          quien trabajando su propio embudo. Su acceso es limitado a propósito: pueden usar el CRM, las
-          conversaciones y crear flujos de automatización (lo puedes apagar por persona), pero no ven ni cambian las
-          credenciales de WhatsApp, la configuración del agente de IA, el plan, ni pueden borrar el negocio o el equipo.
-        </p>
+    <section className="cf-tarjeta cf-form pn-gris">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2>Equipo de ventas</h2>
+          <p className="cf-sub max-w-2xl">
+            Cada vendedor entra con su usuario y trabaja sus chats y el CRM. No ve tu plan, tus claves de WhatsApp ni la configuración del
+            agente, y no puede borrar nada del negocio.
+          </p>
+        </div>
+        <span className="pn-chip" data-tono="negro">
+          {selected.limit !== null ? `${selected.members.length} de ${selected.limit}` : selected.members.length}{" "}
+          {selected.limit === 1 || (selected.limit === null && selected.members.length === 1) ? "persona" : "personas"}
+        </span>
       </div>
 
       {businesses.length > 1 && (
-        <div className="space-y-1">
-          <label htmlFor="teamBusiness" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-            Negocio
-          </label>
+        <label className="cf-campo max-w-md">
+          <span>Negocio</span>
           <select
-            id="teamBusiness"
             value={selected.businessId}
             onChange={(e) => {
               setSelectedId(e.target.value);
               setError(null);
               setNotice(null);
             }}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent"
           >
             {businesses.map((b) => (
               <option key={b.businessId} value={b.businessId}>
@@ -104,118 +105,70 @@ export function TeamMembersManager({ businesses }: { businesses: TeamBusiness[] 
               </option>
             ))}
           </select>
-        </div>
+        </label>
       )}
 
-      <p className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-        {selected.businessName} — equipo ({selected.members.length}
-        {selected.limit !== null ? `/${selected.limit}` : ""})
-      </p>
-
       {selected.members.length > 0 && (
-        <ul className="space-y-2">
-          {selected.members.map((member) => (
-            <li
-              key={member.userId}
-              className="flex items-center gap-3 rounded-md border border-border bg-background p-2.5"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-ink">{member.name ?? member.email}</p>
-                <p className="fl-mono truncate text-[13px] text-ink-faint">{member.email}</p>
-              </div>
-              <label className="flex flex-none cursor-pointer items-center gap-2 text-xs text-ink-muted" title="Si lo apagas, esta persona puede ver los flujos pero no crearlos ni cambiarlos">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={member.canManageFlows}
-                  disabled={isSubmitting}
-                  onChange={(e) => handleFlowAccess(member.userId, e.target.checked)}
-                  aria-label={`Puede crear flujos: ${member.name ?? member.email}`}
-                  className="h-4 w-4 accent-[var(--accent)]"
-                />
-                Puede crear flujos
-              </label>
-              <button
-                type="button"
-                disabled={removingId === member.userId}
-                onClick={() => handleRemove(member.userId, member.name ?? member.email)}
-                className="flex-none rounded border border-error/40 px-2 py-1 text-xs text-error transition hover:bg-error/10 disabled:opacity-30"
-              >
-                Quitar
-              </button>
-            </li>
-          ))}
+        <ul className="cf-filas">
+          {selected.members.map((member) => {
+            const label = member.name ?? member.email;
+            return (
+              <li key={member.userId} className="pn-fila flex-wrap !bg-white">
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="break-words font-semibold">{label}</p>
+                  <p className="break-words text-sm text-ink-muted">{member.email}</p>
+                </div>
+                <div className="flex flex-none items-center gap-2 text-sm" title="Si lo apagas, esta persona ve los flujos pero no los crea ni los cambia">
+                  Crea flujos
+                  <Switch
+                    on={member.canManageFlows}
+                    disabled={isSubmitting}
+                    onClick={() => handleFlowAccess(member.userId, !member.canManageFlows)}
+                    label={`Puede crear flujos: ${label}`}
+                  />
+                </div>
+                <button type="button" disabled={removingId === member.userId} onClick={() => handleRemove(member.userId, label)} className="pn-btn" data-chico="">
+                  Quitar
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {atLimit ? (
-        <p className="rounded-md border border-dashed border-border bg-background px-3 py-2.5 text-xs text-ink-muted">
-          Llegaste al máximo de {selected.limit} personas de equipo de tu plan actual. Quita a alguien de la lista
-          de arriba para crear otra cuenta, o actualiza de plan para tener más cupos.
+        <p className="cf-sub">
+          Llegaste al máximo de {selected.limit} {selected.limit === 1 ? "persona" : "personas"} de tu plan. Quita a alguien o sube de plan para tener más cupos.
         </p>
       ) : (
-        <form ref={formRef} action={handleInvite} className="space-y-3 border-t border-border pt-4">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <label htmlFor="teamName" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-                Nombre
-              </label>
-              <input
-                id="teamName"
-                type="text"
-                name="name"
-                required
-                placeholder="Ej: Juan Pérez"
-                disabled={isSubmitting}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="teamEmail" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-                Correo (usuario)
-              </label>
-              <input
-                id="teamEmail"
-                type="email"
-                name="email"
-                required
-                placeholder="correo@ejemplo.com"
-                disabled={isSubmitting}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="teamPassword" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-                Contraseña
-              </label>
-              <input
-                id="teamPassword"
-                type="password"
-                name="password"
-                required
-                minLength={10}
-                autoComplete="new-password"
-                placeholder="Mínimo 10 caracteres"
-                disabled={isSubmitting}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-              />
-            </div>
+        <form ref={formRef} action={handleInvite} className="cf-form">
+          <h3 className="pn-t">Agregar a alguien</h3>
+          <div className="cf-campos cf-tres">
+            <label className="cf-campo">
+              <span>Nombre</span>
+              <input type="text" name="name" required placeholder="Ej: Juan Pérez" disabled={isSubmitting} />
+            </label>
+            <label className="cf-campo">
+              <span>Correo</span>
+              <input type="email" name="email" required placeholder="correo@ejemplo.com" disabled={isSubmitting} />
+            </label>
+            <label className="cf-campo">
+              <span>Contraseña</span>
+              <input type="password" name="password" required minLength={10} autoComplete="new-password" placeholder="Mínimo 10 caracteres" disabled={isSubmitting} />
+            </label>
           </div>
-          <p className="text-xs text-ink-muted">
-            Tú eliges la contraseña — solo se usa si el correo no tiene cuenta todavía. Compártesela al vendedor para que
-            entre de una vez.
-          </p>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full rounded-md bg-accent sm:w-auto px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-          >
-            {isSubmitting ? "Creando..." : "+ Crear usuario"}
+          <p className="cf-sub">Tú eliges la contraseña y se la compartes. Si ese correo ya tiene cuenta, entra con la suya de siempre.</p>
+          <button type="submit" disabled={isSubmitting} className="pn-btn pn-btn-lima justify-self-start">
+            {isSubmitting ? "Creando…" : "Crear usuario"}
           </button>
         </form>
       )}
-      {error && <p className="text-xs text-error">{error}</p>}
-      {notice && <p className="text-xs text-accent">{notice}</p>}
-    </div>
+      {error && <p className="text-error">{error}</p>}
+      {notice && (
+        <p role="status" className="font-medium">
+          {notice}
+        </p>
+      )}
+    </section>
   );
 }

@@ -1,13 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createBusiness } from "@/lib/actions";
+import { PasoLista } from "../../PasoLista";
 
 type CreateState = { error: string | null };
 
+const STEPS = ["Tu negocio", "Conecta WhatsApp", "Qué debe saber"];
+
 export function NewBusinessForm({ industryOptions }: { industryOptions: { value: string; label: string }[] }) {
   const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  const [step, setStep] = useState(0);
+  const [, startSubmit] = useTransition();
   const [state, formAction, isPending] = useActionState<CreateState, FormData>(
     async (_prevState, formData) => {
       try {
@@ -22,89 +28,104 @@ export function NewBusinessForm({ industryOptions }: { industryOptions: { value:
     { error: null },
   );
 
-  return (
-    <form action={formAction} className="fl-card space-y-4 p-5">
-      <Field label="Nombre del negocio" name="name" placeholder="Pizzería El Sabor" required disabled={isPending} />
-      <Field
-        label="Phone Number ID (Meta Cloud API)"
-        hint="Un número largo (unos 15 dígitos) de WhatsApp Manager → Configuración de la API. No es el teléfono del negocio."
-        name="wabaPhoneNumberId"
-        placeholder="123456789012345"
-        required
-        disabled={isPending}
-      />
-      <Field
-        label="Access Token (Meta Cloud API)"
-        hint="El token permanente de tu usuario del sistema en Meta. Comprobamos con Meta que sirva para ese número antes de crear el agente."
-        name="wabaAccessToken"
-        type="password"
-        placeholder="EAAG..."
-        required
-        disabled={isPending}
-      />
-      <div className="space-y-1">
-        <label htmlFor="industry" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-          Tipo de negocio
-        </label>
-        <select
-          id="industry"
-          name="industry"
-          defaultValue="otro"
-          disabled={isPending}
-          className="w-full rounded-md border border-border bg-surface px-3 py-2 text-ink outline-none focus:border-accent"
-        >
-          {industryOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="systemPrompt" className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-          Instrucciones del agente de IA
-        </label>
-        <p className="text-xs text-ink-muted">Pega aquí el prompt ya completado con la info real del negocio.</p>
-        <textarea
-          id="systemPrompt"
-          name="systemPrompt"
-          required
-          rows={16}
-          disabled={isPending}
-          placeholder="Pega aquí las instrucciones del agente para este negocio..."
-          className="fl-mono w-full rounded-md border border-border bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-accent"
-        />
-      </div>
+  function goTo(next: number) {
+    setStep(next);
+    // The new step is on screen after this render: put the cursor in its first field.
+    setTimeout(() => form.current?.querySelector<HTMLElement>(`[data-paso="${next}"] :is(input, textarea)`)?.focus({ preventScroll: true }), 30);
+  }
 
-      <button
-        type="submit"
-        disabled={isPending}
-        className="rounded-md bg-accent px-4 py-2 font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-      >
-        {isPending ? "Creando..." : "Crear agente de IA"}
-      </button>
-      {state.error && <p className="text-sm text-error">{state.error}</p>}
-    </form>
-  );
-}
+  // Sent by hand and not with action={…}: React empties a form after its action, and an error would erase everything typed.
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fields = e.currentTarget.querySelectorAll<HTMLInputElement>(`[data-paso="${step}"] :is(input, select, textarea)`);
+    for (const field of fields) if (!field.reportValidity()) return;
+    if (step < STEPS.length - 1) return goTo(step + 1);
+    const data = new FormData(e.currentTarget);
+    startSubmit(() => formAction(data));
+  }
 
-function Field(props: { label: string; hint?: string; name: string; placeholder?: string; type?: string; required?: boolean; disabled?: boolean }) {
-  const { label, hint, name, placeholder, type = "text", required, disabled } = props;
   return (
-    <div className="space-y-1">
-      <label htmlFor={name} className="fl-mono text-xs tracking-wide text-ink-muted uppercase">
-        {label}
-      </label>
-      {hint && <p className="text-xs text-ink-muted">{hint}</p>}
-      <input
-        id={name}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        required={required}
-        disabled={disabled}
-        className="w-full rounded-md border border-border bg-surface px-3 py-2 text-ink outline-none focus:border-accent"
-      />
+    <div className="cf-dos">
+      <PasoLista pasos={STEPS} actual={step} onIr={goTo} />
+
+      <form ref={form} onSubmit={onSubmit} noValidate className="cf-hoja pn-gris">
+        <div data-paso="0" hidden={step !== 0} className="grid gap-6">
+          <div className="cf-hoja-t">
+            <h2>Cuéntanos de tu negocio</h2>
+            <p>Así se llamará tu agente en la plataforma.</p>
+          </div>
+          <div className="grid max-w-xl gap-5">
+            <label className="cf-campo">
+              <span>Nombre del negocio</span>
+              <input name="name" required placeholder="Pizzería El Sabor" disabled={isPending} />
+            </label>
+            <label className="cf-campo">
+              <span>Tipo de negocio</span>
+              <select name="industry" defaultValue="otro" disabled={isPending}>
+                {industryOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div data-paso="1" hidden={step !== 1} className="grid gap-6">
+          <div className="cf-hoja-t">
+            <h2>Conecta tu WhatsApp</h2>
+            <p>
+              Necesitas dos datos de Meta.{" "}
+              <a href="/dashboard/guia-whatsapp#token" target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-4">
+                Ver dónde están
+              </a>
+            </p>
+          </div>
+          <div className="grid max-w-xl gap-5">
+            <label className="cf-campo">
+              <span>Phone Number ID</span>
+              <input name="wabaPhoneNumberId" required inputMode="numeric" placeholder="123456789012345" disabled={isPending} />
+              <small>Un número largo, de unos 15 dígitos, en la Configuración de la API de WhatsApp Manager. No es tu teléfono.</small>
+            </label>
+            <label className="cf-campo">
+              <span>Token de acceso</span>
+              <input name="wabaAccessToken" type="password" autoComplete="off" required placeholder="EAAG…" disabled={isPending} />
+              <small>El token permanente de tu usuario del sistema. Antes de crear el agente comprobamos con Meta que funcione.</small>
+            </label>
+          </div>
+        </div>
+
+        <div data-paso="2" hidden={step !== 2} className="grid gap-6">
+          <div className="cf-hoja-t">
+            <h2>¿Qué debe saber tu agente?</h2>
+            <p>Pega sus instrucciones: qué vendes, precios, horarios y cómo quieres que hable. Después las puedes cambiar.</p>
+          </div>
+          <label className="cf-campo">
+            <span className="sr-only">Instrucciones del agente</span>
+            <textarea name="systemPrompt" required rows={13} disabled={isPending} placeholder="Eres el asesor de ventas de…" />
+          </label>
+        </div>
+
+        {state.error && !isPending && (
+          <p role="alert" className="font-medium text-error">
+            {state.error}
+          </p>
+        )}
+
+        <div className="cf-pie">
+          {step > 0 ? (
+            <button type="button" onClick={() => goTo(step - 1)} disabled={isPending} className="pn-btn" data-tono="blanco">
+              Atrás
+            </button>
+          ) : (
+            <span />
+          )}
+          <button type="submit" disabled={isPending} className="pn-btn pn-btn-lima">
+            {step < STEPS.length - 1 ? "Continuar" : isPending ? "Creando…" : "Crear agente"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

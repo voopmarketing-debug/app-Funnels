@@ -411,7 +411,7 @@ export async function createBusiness(formData: FormData): Promise<{ error: strin
   // could claim someone else's number and receive their customers' messages.
   const ownership = await verifyWabaConnection({ phoneNumberId: wabaPhoneNumberId, accessToken: wabaAccessToken });
   if (!ownership.ok) {
-    return { error: `No pudimos confirmar ese número con Meta: ${ownership.error}. Revisa que el Phone Number ID y el token sean los de la misma cuenta de WhatsApp.` };
+    return { error: `No pudimos confirmar ese número con Meta: ${ownership.error.replace(/\.$/, "")}. Revisa que el Phone Number ID y el token sean los de la misma cuenta de WhatsApp.` };
   }
 
   let business;

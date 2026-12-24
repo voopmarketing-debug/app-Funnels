@@ -11,6 +11,9 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 import { TeamMembersManager, type TeamBusiness } from "./TeamMembersManager";
 import { DeleteAccountCard } from "./DeleteAccountCard";
 import { isAgencyAdmin } from "@/lib/authz";
+import { PageHead } from "../PageHead";
+import { CuentaIndice, CuentaPanel, type CuentaSeccion } from "../CuentaIndice";
+import "../cuenta.css";
 
 // Still inside the free trial: no charge has happened yet.
 function isInTrial(createdAt: Date, trialDays: number): boolean {
@@ -72,64 +75,75 @@ export default async function AccountPage() {
   const coveredEnd =
     accessEnd && sub?.status !== "cancelled" ? new Date(accessEnd.getTime() - RENEWAL_GRACE_DAYS * 86_400_000) : accessEnd;
 
-  return (
-    <div className="mx-auto max-w-[120rem] space-y-6">
-      <header className="fl-card flex flex-wrap items-center gap-4 p-5 sm:p-6">
-        <span className="flex h-14 w-14 flex-none items-center justify-center rounded-2xl bg-accent/15 text-lg font-bold text-accent">
-          {initials || "?"}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold text-ink">{user.name || "Mi perfil"}</h1>
-          <p className="truncate text-sm text-ink-muted">{user.email}</p>
-        </div>
-        <dl className="flex flex-wrap gap-2 text-xs">
-          {planLabel && (
-            <div className="rounded-lg border border-border px-3 py-1.5">
-              <dt className="text-ink-muted">Plan</dt>
-              <dd className="font-semibold text-ink">{planLabel}</dd>
-            </div>
-          )}
-          <div className="rounded-lg border border-border px-3 py-1.5">
-            <dt className="text-ink-muted">Agentes</dt>
-            <dd className="font-semibold text-ink">{businessCount}</dd>
-          </div>
-          <div className="rounded-lg border border-border px-3 py-1.5">
-            <dt className="text-ink-muted">Cliente desde</dt>
-            <dd className="font-semibold text-ink">{memberSince}</dd>
-          </div>
-        </dl>
-      </header>
+  const agency = await isAgencyAdmin(user.id);
+  const sections: CuentaSeccion[] = ["datos", "avisos", "contrasena"];
+  if (teamBusinesses.length > 0) sections.push("equipo");
+  if (user.mpPreapprovalId) sections.push("suscripcion");
+  if (!agency) sections.push("eliminar");
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="space-y-6">
-          <AccountForm
-            email={user.email}
-            name={user.name ?? ""}
-            phone={user.phone ?? ""}
-            city={user.city ?? ""}
-            country={user.country ?? ""}
-            facebook={user.facebook ?? ""}
-            instagram={user.instagram ?? ""}
-            tiktok={user.tiktok ?? ""}
-            linkedin={user.linkedin ?? ""}
-          />
-          {teamBusinesses.length > 0 && <TeamMembersManager businesses={teamBusinesses} />}
-        </div>
-        <aside className="space-y-6">
-          {user.mpPreapprovalId && (
-            <SubscriptionCard
-              planLabel={planLabel ?? "Starter"}
-              status={sub ? (sub.status === "cancelled" ? "cancelled" : "active") : "unknown"}
-              accessUntil={coveredEnd ? fmt(coveredEnd) : null}
-              nextCharge={sub?.nextPaymentDate && sub.status !== "cancelled" ? fmt(sub.nextPaymentDate) : null}
-              inTrial={inTrial}
-              supportLink={SUPPORT_WHATSAPP_LINK}
+  return (
+    <div className="pn-pagina">
+      <PageHead title="Mi cuenta" />
+      <div className="cf-dos">
+        <CuentaIndice secciones={sections} agencia={agency}>
+          <div className="cf-persona">
+            <span className="cf-sigla" aria-hidden="true">
+              {initials || "?"}
+            </span>
+            <div>
+              <b>{user.name || "Mi perfil"}</b>
+              <small>
+                {planLabel ? `Plan ${planLabel}, ` : ""}
+                {businessCount} {businessCount === 1 ? "agente" : "agentes"}
+              </small>
+              <small>Desde {memberSince.toLowerCase()}</small>
+            </div>
+          </div>
+        </CuentaIndice>
+
+        <div className="cf-lado">
+          <CuentaPanel en={["datos"]} secciones={sections}>
+            <AccountForm
+              email={user.email}
+              name={user.name ?? ""}
+              phone={user.phone ?? ""}
+              city={user.city ?? ""}
+              country={user.country ?? ""}
+              facebook={user.facebook ?? ""}
+              instagram={user.instagram ?? ""}
+              tiktok={user.tiktok ?? ""}
+              linkedin={user.linkedin ?? ""}
             />
+          </CuentaPanel>
+          <CuentaPanel en={["datos", "avisos"]} secciones={sections}>
+            <PushSettingsCard />
+          </CuentaPanel>
+          <CuentaPanel en={["contrasena"]} secciones={sections}>
+            <ChangePasswordForm />
+          </CuentaPanel>
+          {teamBusinesses.length > 0 && (
+            <CuentaPanel en={["equipo"]} secciones={sections}>
+              <TeamMembersManager businesses={teamBusinesses} />
+            </CuentaPanel>
           )}
-          <PushSettingsCard />
-          <ChangePasswordForm />
-          {!(await isAgencyAdmin(user.id)) && <DeleteAccountCard hasBusinesses={ownedMemberships.length > 0} hasSubscription={!!user.mpPreapprovalId} />}
-        </aside>
+          {user.mpPreapprovalId && (
+            <CuentaPanel en={["suscripcion"]} secciones={sections}>
+              <SubscriptionCard
+                planLabel={planLabel ?? "Starter"}
+                status={sub ? (sub.status === "cancelled" ? "cancelled" : "active") : "unknown"}
+                accessUntil={coveredEnd ? fmt(coveredEnd) : null}
+                nextCharge={sub?.nextPaymentDate && sub.status !== "cancelled" ? fmt(sub.nextPaymentDate) : null}
+                inTrial={inTrial}
+                supportLink={SUPPORT_WHATSAPP_LINK}
+              />
+            </CuentaPanel>
+          )}
+          {!agency && (
+            <CuentaPanel en={["eliminar"]} secciones={sections}>
+              <DeleteAccountCard hasBusinesses={ownedMemberships.length > 0} hasSubscription={!!user.mpPreapprovalId} />
+            </CuentaPanel>
+          )}
+        </div>
       </div>
     </div>
   );

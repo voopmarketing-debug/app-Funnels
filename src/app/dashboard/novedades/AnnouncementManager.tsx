@@ -1,6 +1,6 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
   deleteAnnouncement,
@@ -11,6 +11,9 @@ import {
 } from "@/lib/announcementActions";
 import { AnnouncementBanner, NewsCard } from "../AnnouncementViews";
 import { askConfirm } from "@/components/ConfirmHost";
+import { PageHead } from "../PageHead";
+import { MoreMenu } from "../MoreMenu";
+import { CuentaIndice } from "../CuentaIndice";
 
 export type AdminAnnouncement = {
   id: string;
@@ -65,11 +68,11 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function statusOf(a: AdminAnnouncement, now: number): { label: string; className: string } {
-  if (!a.published) return { label: "Borrador", className: "bg-surface-2 text-ink-muted" };
-  if (a.startsAt && new Date(a.startsAt).getTime() > now) return { label: "Programado", className: "bg-[#e4e7e026] text-[#e4e7e0]" };
-  if (a.endsAt && new Date(a.endsAt).getTime() < now) return { label: "Vencido", className: "bg-error/15 text-error" };
-  return { label: "Publicado", className: "bg-accent/15 text-accent" };
+function statusOf(a: AdminAnnouncement, now: number): { label: string; tone?: "lima" | "gris" | "coral" } {
+  if (!a.published) return { label: "Borrador" };
+  if (a.startsAt && new Date(a.startsAt).getTime() > now) return { label: "Programado", tone: "gris" };
+  if (a.endsAt && new Date(a.endsAt).getTime() < now) return { label: "Vencido", tone: "coral" };
+  return { label: "Publicado", tone: "lima" };
 }
 
 export function AnnouncementManager({ items }: { items: AdminAnnouncement[] }) {
@@ -87,44 +90,58 @@ export function AnnouncementManager({ items }: { items: AdminAnnouncement[] }) {
   const news = items.filter((i) => i.kind === "NEWS");
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => openEditor(EMPTY.BANNER)}
-          className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover"
-        >
-          ＋ Nuevo banner
+    <div className="pn-pagina">
+      <PageHead title="Novedades">
+        <button type="button" onClick={() => openEditor(EMPTY.BANNER)} className="pn-btn">
+          <Icon name="plus" />
+          Banner
         </button>
-        <button
-          type="button"
-          onClick={() => openEditor(EMPTY.NEWS)}
-          className="rounded-md border border-border-strong px-4 py-2 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent"
-        >
-          ＋ Nueva novedad
+        <button type="button" onClick={() => openEditor(EMPTY.NEWS)} className="pn-btn pn-btn-lima">
+          <Icon name="plus" />
+          Novedad
         </button>
-      </div>
+      </PageHead>
 
-      {draft && (
-        <div ref={editorRef}>
-          <AnnouncementEditor key={draft.id ?? `new-${draft.kind}`} draft={draft} onDone={() => setDraft(null)} />
+      <div className="cf-dos">
+        <CuentaIndice current="novedades" agencia secciones={["datos", "avisos", "contrasena", "equipo"]} />
+        <div className="cf-lado">
+          {draft && (
+            <div ref={editorRef} className="scroll-mt-4">
+              <AnnouncementEditor key={draft.id ?? `new-${draft.kind}`} draft={draft} onDone={() => setDraft(null)} />
+            </div>
+          )}
+          <AnnouncementList
+            title="Banner"
+            hint="El anuncio grande de arriba en el inicio de tus clientes. Se muestra el primero publicado."
+            empty="Todavía no hay banners. Crea uno para destacar una campaña o un lanzamiento."
+            items={banners}
+            now={now}
+            onEdit={openEditor}
+          />
+          <AnnouncementList
+            title="Novedades"
+            hint="La lista de lo nuevo en la plataforma."
+            empty="Todavía no hay novedades."
+            items={news}
+            now={now}
+            onEdit={openEditor}
+          />
         </div>
-      )}
-
-      <AnnouncementList title="Banners" empty="Todavía no hay banners. Crea uno para destacar una campaña o lanzamiento." items={banners} now={now} onEdit={openEditor} />
-      <AnnouncementList title="Novedades" empty="Todavía no hay novedades publicadas." items={news} now={now} onEdit={openEditor} />
+      </div>
     </div>
   );
 }
 
 function AnnouncementList({
   title,
+  hint,
   empty,
   items,
   now,
   onEdit,
 }: {
   title: string;
+  hint: string;
   empty: string;
   items: AdminAnnouncement[];
   now: number;
@@ -134,58 +151,66 @@ function AnnouncementList({
   const run = (fn: () => Promise<void>) => startTransition(fn);
 
   return (
-    <section className="space-y-2">
-      <h2 className="fl-mono text-[13px] font-semibold uppercase tracking-wide text-ink-faint">{title}</h2>
-      {items.length === 0 ? (
-        <p className="fl-card p-4 text-sm text-ink-muted">{empty}</p>
-      ) : (
-        <ul className={`space-y-2 ${isPending ? "opacity-60" : ""}`}>
+    <section className="pn-card cf-tarjeta cf-form">
+      <div>
+        <h2>{title}</h2>
+        <p className="cf-sub">{items.length === 0 ? empty : hint}</p>
+      </div>
+      {items.length > 0 && (
+        <ul className={`cf-filas ${isPending ? "opacity-60" : ""}`}>
           {items.map((a, i) => {
             const status = statusOf(a, now);
             return (
-              <li key={a.id} className="fl-card flex flex-wrap items-center gap-3 p-3">
-                {a.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- Vercel Blob URL
-                  <img src={a.imageUrl} alt="" className="h-12 w-16 flex-none rounded-md object-cover" />
-                ) : (
-                  <div className="flex h-12 w-16 flex-none items-center justify-center rounded-md bg-surface-2 text-lg"><IconText text="📣" /></div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-ink">{a.title}</p>
-                  <p className="truncate text-xs text-ink-muted">{a.body}</p>
+              <li key={a.id} className="cf-nov">
+                <span className="cf-nov-foto">
+                  {a.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- Vercel Blob URL
+                    <img src={a.imageUrl} alt="" />
+                  ) : (
+                    <Icon name="megaphone" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <b>{a.title}</b>
+                  <p>{a.body}</p>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[13px] font-semibold ${status.className}`}>{status.label}</span>
-                <div className="flex flex-none items-center gap-1">
-                  <IconButton label="Subir" disabled={i === 0} onClick={() => run(() => moveAnnouncement(a.id, "up"))}>
-                    ↑
-                  </IconButton>
-                  <IconButton label="Bajar" disabled={i === items.length - 1} onClick={() => run(() => moveAnnouncement(a.id, "down"))}>
-                    ↓
-                  </IconButton>
-                  <button
-                    type="button"
-                    onClick={() => run(() => toggleAnnouncementPublished(a.id))}
-                    className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-ink-muted transition hover:border-accent hover:text-ink"
-                  >
-                    {a.published ? "Ocultar" : "Publicar"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onEdit(a)}
-                    className="rounded-md border border-border px-2.5 py-1 text-xs font-medium text-ink transition hover:border-accent hover:text-accent"
-                  >
+                <span className="pn-chip" data-tono={status.tone}>
+                  {status.label}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => onEdit(a)} className="pn-btn" data-chico="">
                     Editar
                   </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await askConfirm({ title: `¿Eliminar "${a.title}"?`, message: "Esta acción no se puede deshacer.", confirmLabel: "Sí, eliminar", tone: "danger" })) run(() => deleteAnnouncement(a.id));
-                    }}
-                    className="rounded-md px-2 py-1 text-xs text-ink-faint transition hover:text-error"
-                    aria-label="Eliminar"
-                  >
-                    <IconText text="🗑" />
-                  </button>
+                  <MoreMenu small label={`Más opciones de ${a.title}`}>
+                    <button type="button" className="pn-op" data-cierra="" onClick={() => run(() => toggleAnnouncementPublished(a.id))}>
+                      <Icon name={a.published ? "eyeOff" : "eye"} />
+                      {a.published ? "Ocultar" : "Publicar"}
+                    </button>
+                    {i > 0 && (
+                      <button type="button" className="pn-op" data-cierra="" onClick={() => run(() => moveAnnouncement(a.id, "up"))}>
+                        <Icon name="arrowUp" />
+                        Subir
+                      </button>
+                    )}
+                    {i < items.length - 1 && (
+                      <button type="button" className="pn-op" data-cierra="" onClick={() => run(() => moveAnnouncement(a.id, "down"))}>
+                        <Icon name="arrowDown" />
+                        Bajar
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="pn-op"
+                      data-tono="coral"
+                      data-cierra=""
+                      onClick={async () => {
+                        if (await askConfirm({ title: `¿Eliminar "${a.title}"?`, message: "Esta acción no se puede deshacer.", confirmLabel: "Sí, eliminar", tone: "danger" })) run(() => deleteAnnouncement(a.id));
+                      }}
+                    >
+                      <Icon name="trash" />
+                      Eliminar
+                    </button>
+                  </MoreMenu>
                 </div>
               </li>
             );
@@ -193,31 +218,6 @@ function AnnouncementList({
         </ul>
       )}
     </section>
-  );
-}
-
-function IconButton({
-  label,
-  disabled,
-  onClick,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex h-7 w-7 items-center justify-center rounded-md border border-border text-xs text-ink-muted transition hover:border-accent hover:text-ink disabled:opacity-30"
-    >
-      {children}
-    </button>
   );
 }
 
@@ -259,13 +259,10 @@ function AnnouncementEditor({ draft, onDone }: { draft: Draft; onDone: () => voi
     ctaUrl: preview.ctaUrl || null,
   };
 
-  const input =
-    "w-full rounded-md border border-border bg-background px-3 py-2 text-base text-ink outline-none focus:border-accent md:text-sm";
-
   return (
-    <div className="fl-card grid gap-6 p-4 md:p-5 lg:grid-cols-2">
-      <form onSubmit={onSubmit} className="space-y-3">
-        <h2 className="text-base font-semibold text-ink">
+    <div className="grid items-start gap-[0.9rem] min-[1200px]:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+      <form onSubmit={onSubmit} className="cf-tarjeta cf-form pn-gris">
+        <h2>
           {draft.id ? "Editar" : "Crear"} {draft.kind === "BANNER" ? "banner" : "novedad"}
         </h2>
         {draft.id && <input type="hidden" name="id" value={draft.id} />}
@@ -273,95 +270,82 @@ function AnnouncementEditor({ draft, onDone }: { draft: Draft; onDone: () => voi
         <input type="hidden" name="imageUrl" value={preview.imageUrl ?? ""} />
         {removeImage && <input type="hidden" name="removeImage" value="1" />}
 
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink-muted">Título *</span>
-          <input name="title" required maxLength={120} defaultValue={draft.title} onChange={(e) => set({ title: e.target.value })} className={input} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink-muted">Texto *</span>
-          <textarea name="body" required rows={3} maxLength={600} defaultValue={draft.body} onChange={(e) => set({ body: e.target.value })} className={input} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-ink-muted">Etiqueta</span>
-            <input name="badge" maxLength={20} placeholder="Nuevo, Promo…" defaultValue={draft.badge ?? ""} onChange={(e) => set({ badge: e.target.value })} className={input} />
+        <div className="cf-campos">
+          <label className="cf-campo cf-ancho">
+            <span>Título</span>
+            <input name="title" required maxLength={120} defaultValue={draft.title} onChange={(e) => set({ title: e.target.value })} />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-ink-muted">Texto del botón</span>
-            <input name="ctaLabel" maxLength={40} placeholder="Probar ahora" defaultValue={draft.ctaLabel ?? ""} onChange={(e) => set({ ctaLabel: e.target.value })} className={input} />
+          <label className="cf-campo cf-ancho">
+            <span>Texto</span>
+            <textarea name="body" required rows={3} maxLength={600} defaultValue={draft.body} onChange={(e) => set({ body: e.target.value })} />
           </label>
-        </div>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-ink-muted">Enlace del botón</span>
-          <input
-            name="ctaUrl"
-            placeholder="https://… o /dashboard/agentes"
-            defaultValue={draft.ctaUrl ?? ""}
-            onChange={(e) => set({ ctaUrl: e.target.value })}
-            className={input}
-          />
-        </label>
-
-        <div className="space-y-1">
-          <span className="text-xs font-medium text-ink-muted">Imagen (JPG, PNG o WEBP, máx. 3,5 MB)</span>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer rounded-md border border-dashed border-border-strong px-3 py-2 text-xs text-ink-muted transition hover:border-accent hover:text-ink">
-              <input
-                type="file"
-                name="image"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  setRemoveImage(false);
-                  setLocalImage(file ? URL.createObjectURL(file) : null);
-                }}
-              />
-              {shownImage ? "Cambiar imagen" : "Subir imagen"}
-            </label>
-            {shownImage && (
-              <button type="button" onClick={() => setRemoveImage(true)} className="text-xs text-ink-faint hover:text-error">
-                Quitar imagen
-              </button>
-            )}
+          <div className="cf-campo cf-ancho">
+            <span>Imagen</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="pn-btn cursor-pointer focus-within:outline-2 focus-within:outline-offset-2" data-tono="blanco">
+                <input
+                  type="file"
+                  name="image"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    setRemoveImage(false);
+                    setLocalImage(file ? URL.createObjectURL(file) : null);
+                  }}
+                />
+                {shownImage ? "Cambiar imagen" : "Subir imagen"}
+              </label>
+              {shownImage && (
+                <button type="button" onClick={() => setRemoveImage(true)} className="pn-btn">
+                  Quitar imagen
+                </button>
+              )}
+            </div>
+            <small>JPG, PNG o WEBP de máximo 3,5 MB.</small>
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-ink-muted">Mostrar desde</span>
-            <input type="datetime-local" name="startsAt" defaultValue={toLocalInput(draft.startsAt)} className={input} />
+          <label className="cf-campo">
+            <span>Etiqueta</span>
+            <input name="badge" maxLength={20} placeholder="Nuevo, Promo…" defaultValue={draft.badge ?? ""} onChange={(e) => set({ badge: e.target.value })} />
           </label>
-          <label className="block space-y-1">
-            <span className="text-xs font-medium text-ink-muted">Mostrar hasta</span>
-            <input type="datetime-local" name="endsAt" defaultValue={toLocalInput(draft.endsAt)} className={input} />
+          <label className="cf-campo">
+            <span>Texto del botón</span>
+            <input name="ctaLabel" maxLength={40} placeholder="Probar ahora" defaultValue={draft.ctaLabel ?? ""} onChange={(e) => set({ ctaLabel: e.target.value })} />
+          </label>
+          <label className="cf-campo cf-ancho">
+            <span>Enlace del botón</span>
+            <input name="ctaUrl" placeholder="https://… o /dashboard/agentes" defaultValue={draft.ctaUrl ?? ""} onChange={(e) => set({ ctaUrl: e.target.value })} />
+          </label>
+          <label className="cf-campo">
+            <span>Mostrar desde</span>
+            <input type="datetime-local" name="startsAt" defaultValue={toLocalInput(draft.startsAt)} />
+          </label>
+          <label className="cf-campo">
+            <span>Mostrar hasta</span>
+            <input type="datetime-local" name="endsAt" defaultValue={toLocalInput(draft.endsAt)} />
           </label>
         </div>
-        <p className="text-[13px] text-ink-faint">Déjalas vacías para mostrarlo desde ya y sin fecha de fin.</p>
+        <p className="cf-sub">Deja las fechas vacías para mostrarlo desde ya y sin fin.</p>
 
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <input type="checkbox" name="published" defaultChecked={draft.published} className="h-4 w-4 accent-[var(--accent)]" />
-          Publicado (visible para los clientes)
+        <label className="flex items-center gap-2.5 font-medium">
+          <input type="checkbox" name="published" defaultChecked={draft.published} className="h-5 w-5 accent-[var(--accent)]" />
+          Publicado, lo ven tus clientes
         </label>
 
-        {state.error && <p className="text-xs font-medium text-error">{state.error}</p>}
+        {state.error && <p className="text-error">{state.error}</p>}
 
-        <div className="flex gap-2 pt-1">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-          >
-            {isPending ? "Guardando..." : "Guardar"}
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" disabled={isPending} className="pn-btn pn-btn-lima">
+            {isPending ? "Guardando…" : "Guardar"}
           </button>
-          <button type="button" onClick={onDone} className="rounded-md border border-border px-4 py-2 text-sm text-ink-muted hover:text-ink">
+          <button type="button" onClick={onDone} className="pn-btn" data-tono="blanco">
             Cancelar
           </button>
         </div>
       </form>
 
-      <div className="space-y-2">
-        <p className="fl-mono text-[13px] font-semibold uppercase tracking-wide text-ink-faint">Vista previa</p>
+      <div className="pn-card grid gap-3 min-[1200px]:sticky min-[1200px]:top-4">
+        <p className="pn-t">Así se ve</p>
         {draft.kind === "BANNER" ? (
           <AnnouncementBanner announcement={previewView} preview />
         ) : (

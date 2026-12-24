@@ -1,10 +1,9 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { cancelMySubscription } from "@/lib/subscriptionActions";
 
-/** "Mi suscripción" in Mi perfil: plan, next charge and the cancel button. */
+/** "Mi suscripción" in Mi cuenta: plan, next charge and the cancel button. */
 export function SubscriptionCard({
   planLabel,
   status,
@@ -39,69 +38,72 @@ export function SubscriptionCard({
   }
 
   return (
-    <section className="fl-card space-y-3 p-5 sm:p-6">
-      <div className="flex items-start justify-between gap-2">
+    <section className={`cf-tarjeta cf-form ${cancelled ? "pn-gris" : "pn-lima"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-ink"><IconText text="💳 Mi suscripción" /></h2>
-          <p className="text-xs text-ink-muted">Plan {planLabel} · cobro mensual con Mercado Pago</p>
+          <h2>Plan {planLabel}</h2>
+          <p className="cf-sub">Se cobra cada mes con Mercado Pago</p>
         </div>
-        <span
-          className={`flex-none rounded-full px-2.5 py-1 text-xs font-semibold ${
-            cancelled ? "bg-error/15 text-error" : "bg-[var(--status-good)]/15 text-[var(--status-good)]"
-          }`}
-        >
-          {cancelled ? "Cancelada" : inTrial ? "● Prueba gratis" : "● Activa"}
+        <span className="pn-chip" data-tono={cancelled ? "coral" : "negro"}>
+          {cancelled ? "Cancelada" : inTrial ? "Prueba gratis" : "Activa"}
         </span>
       </div>
 
       {cancelled ? (
-        <p className="text-sm text-ink-muted">
-          No se te volverá a cobrar.{accessUntil && <> Puedes seguir usando tu panel hasta el <strong className="text-ink">{accessUntil}</strong>.</>}{" "}
-          Tus datos se guardan: si vuelves, todo sigue ahí.{" "}
-          <a href={supportLink} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
-            ¿Quieres reactivarla? Escríbenos
+        <>
+          <p>
+            No se te volverá a cobrar.
+            {accessUntil && (
+              <>
+                {" "}
+                Puedes seguir usando la plataforma hasta el <strong>{accessUntil}</strong>.
+              </>
+            )}{" "}
+            Tus datos se guardan: si vuelves, todo sigue ahí.
+          </p>
+          <a href={supportLink} target="_blank" rel="noopener noreferrer" className="pn-btn pn-btn-lima justify-self-start">
+            Reactivarla por WhatsApp
           </a>
-        </p>
+        </>
       ) : (
-        <dl className="space-y-1 text-sm">
+        <>
           {nextCharge && (
-            <div className="flex justify-between gap-2">
-              <dt className="text-ink-muted">{inTrial ? "Primer cobro" : "Próximo cobro"}</dt>
-              <dd className="font-semibold text-ink">{nextCharge}</dd>
-            </div>
+            <p>
+              {inTrial ? "Primer cobro" : "Próximo cobro"}
+              <strong className="block text-4xl font-semibold tracking-tight">{nextCharge}</strong>
+            </p>
           )}
-          {status === "unknown" && <p className="text-xs text-ink-faint">No pudimos consultar Mercado Pago en este momento.</p>}
-        </dl>
+          {status === "unknown" && <p className="cf-sub">No pudimos consultar Mercado Pago en este momento.</p>}
+        </>
       )}
 
       {!cancelled &&
         (confirming ? (
-          <div className="space-y-2 rounded-lg border border-error/40 bg-error/5 p-3 text-sm">
-            <p className="text-ink">
+          <div className="pn-blanco grid gap-3 rounded-3xl p-4">
+            <p>
               <strong>¿Cancelar tu suscripción?</strong> No se te cobrará más
-              {accessUntil ? <> y mantienes el acceso hasta el {accessUntil}</> : null}. Después tu agente deja de responder, pero tus
-              datos y conversaciones se guardan.
+              {accessUntil ? ` y sigues con acceso hasta el ${accessUntil}` : ""}. Después tu agente deja de responder, pero tus datos y
+              conversaciones se guardan.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={cancel}
-                disabled={isPending}
-                className="rounded-md bg-error px-3 py-1.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
-              >
+              <button type="button" onClick={cancel} disabled={isPending} className="pn-btn pn-btn-lima">
                 {isPending ? "Cancelando…" : "Sí, cancelar"}
               </button>
-              <button type="button" onClick={() => setConfirming(false)} className="rounded-md px-3 py-1.5 text-sm text-ink-muted hover:text-ink">
-                No, mantenerla
+              <button type="button" onClick={() => setConfirming(false)} className="pn-btn">
+                No, seguir
               </button>
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm text-ink-muted underline hover:text-error">
+          <button type="button" onClick={() => setConfirming(true)} className="justify-self-start underline underline-offset-4">
             Cancelar suscripción
           </button>
         ))}
-      {error && <p className="text-sm text-error"><IconText text={`⚠ ${error}`} /></p>}
+      {error && (
+        <p role="alert" className="text-error">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

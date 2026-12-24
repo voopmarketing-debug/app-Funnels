@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isAgencyAdmin } from "@/lib/authz";
+import "../cuenta.css";
 import { AnnouncementManager, type AdminAnnouncement } from "./AnnouncementManager";
 
 // Agency-only: what every client sees in the banner and "Novedades" section
@@ -28,17 +29,5 @@ export default async function NovedadesAdminPage() {
     endsAt: a.endsAt?.toISOString() ?? null,
   }));
 
-  return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <div>
-        <h1 className="text-xl font-bold">Novedades de la plataforma</h1>
-        <p className="mt-1 max-w-prose text-sm text-ink-muted">
-          Lo que publiques aquí aparece en la página <strong className="text-ink">Agente de ventas IA</strong> de todos tus clientes.
-          El <strong className="text-ink">banner</strong> es el anuncio grande de arriba (se muestra el primero publicado);
-          las <strong className="text-ink">novedades</strong> forman la lista de actualizaciones.
-        </p>
-      </div>
-      <AnnouncementManager items={items} />
-    </div>
-  );
+  return <AnnouncementManager items={items} />;
 }

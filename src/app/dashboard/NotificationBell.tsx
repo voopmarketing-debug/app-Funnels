@@ -138,6 +138,6 @@ function describe(message: string): { icon: string; title: string; body: string;
   }
   const urgent = lead && ["⏰", "⚠", "❗", "🚨"].some((e) => lead[1].startsWith(e));
   return urgent
-    ? { icon: lead![1], title: "Aviso importante", body: text, quote: false, card: "border-amber-400/50 bg-amber-400/10", badge: "bg-amber-400/25" }
+    ? { icon: lead![1], title: "Aviso importante", body: text, quote: false, card: "border-[#ff6b4a]/50 bg-[#ff6b4a]/10", badge: "bg-[#ff6b4a]/25" }
     : { icon: lead?.[1] ?? "🔔", title: "Aviso", body: text, quote: false, card: "border-border-strong bg-surface-2/60", badge: "bg-surface-2" };
 }

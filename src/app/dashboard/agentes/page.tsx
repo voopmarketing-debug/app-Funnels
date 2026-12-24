@@ -7,10 +7,14 @@ import { PLAN_LIMITS, planUsageStatus } from "@/lib/plans";
 import { getAccountLineStatus } from "@/lib/lineLimits";
 import { BusinessCardMenu } from "../BusinessCardMenu";
 import { NewBusinessButton } from "../NewBusinessButton";
+import { PageHead } from "../PageHead";
+import { EmptyState } from "../EmptyState";
+import { Icon } from "@/components/Icon";
+import "../cuenta.css";
 
-const PLAN_BADGE_STYLES: Record<"warning" | "critical", { bg: string; text: string; label: string }> = {
-  warning: { bg: "#e4e7e026", text: "#e4e7e0", label: "Cerca del límite del plan" },
-  critical: { bg: "#ff6b4a26", text: "#ff6b4a", label: "Superó el límite del plan" },
+const PLAN_BADGE: Record<"warning" | "critical", string> = {
+  warning: "Cerca del límite",
+  critical: "Pasó el límite",
 };
 
 // registerBusiness() only grants the agency an ADMIN membership on a client
@@ -62,67 +66,53 @@ export default async function DashboardPage() {
   );
   const activeContactsByBusiness = new Map(activeContactsEntries);
 
+  const newButton = (
+    <NewBusinessButton
+      atLimit={lineStatus.atLimit}
+      limit={lineStatus.limit}
+      count={lineStatus.count}
+      planTier={lineStatus.planTier}
+      billingBusinessId={memberships.find((m) => m.role === "OWNER")?.business.id ?? null}
+    />
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">Agentes de IA</h1>
-        <NewBusinessButton
-          atLimit={lineStatus.atLimit}
-          limit={lineStatus.limit}
-          count={lineStatus.count}
-          planTier={lineStatus.planTier}
-          billingBusinessId={memberships.find((m) => m.role === "OWNER")?.business.id ?? null}
-        />
-      </div>
+    <div className="pn-pagina">
+      <PageHead title="Agentes de IA">{memberships.length > 0 && newButton}</PageHead>
 
       {memberships.length === 0 && (
-        <p className="text-ink-muted">
-          Todavía no hay agentes de IA. Crea el primero para conectar su WhatsApp.
-        </p>
+        <EmptyState scene="mensaje" title="Crea tu primer agente" actions={newButton}>
+          Conecta su WhatsApp, cuéntale qué vendes y empieza a responder.
+        </EmptyState>
       )}
 
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="cf-agentes">
         {memberships.map(({ business, role }) => {
           const used = activeContactsByBusiness.get(business.id);
-          const status = role === "ADMIN" && used !== undefined
-            ? planUsageStatus(used, PLAN_LIMITS[business.planTier])
-            : null;
-          const badge = status === "warning" || status === "critical" ? PLAN_BADGE_STYLES[status] : null;
+          const status = role === "ADMIN" && used !== undefined ? planUsageStatus(used, PLAN_LIMITS[business.planTier]) : null;
+          const badge = status === "warning" || status === "critical" ? PLAN_BADGE[status] : null;
+          const on = !!business.agent?.enabled;
 
           return (
-            <li key={business.id} className="relative">
-              <Link
-                href={`/dashboard/businesses/${business.id}`}
-                className="fl-card fl-card-hover fl-card-interactive block p-4"
-              >
-                <div className="flex items-start justify-between gap-2 pr-7">
-                  <p className="font-medium">{business.name}</p>
-                  {badge && (
-                    <span
-                      className="fl-mono flex-none rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide"
-                      style={{ backgroundColor: badge.bg, color: badge.text }}
-                    >
-                      {badge.label}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-muted">
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${business.agent?.enabled ? "bg-accent shadow-[0_0_8px_rgba(181,255,43,0.8)]" : "bg-ink-faint"}`}
-                  />
-                  Agente {business.agent?.enabled ? "activo" : "inactivo"}
-                </p>
-                <p className="text-sm text-ink-muted">
-                  {business._count.conversations} conversaciones
-                </p>
-              </Link>
-              {(role === "OWNER" || isAgencyAdmin) && (
-                <BusinessCardMenu
-                  businessId={business.id}
-                  currentName={business.name}
-                  canRename={role === "OWNER" || isAgencyAdmin}
-                />
-              )}
+            <li key={business.id} className="cf-agente">
+              <div className="cf-agente-a">
+                <span className="pn-ico" data-tono={on ? "lima" : undefined}>
+                  <Icon name="bot" />
+                </span>
+                {badge && (
+                  <span className="pn-chip ml-auto" data-tono="coral">
+                    {badge}
+                  </span>
+                )}
+                {(role === "OWNER" || isAgencyAdmin) && <BusinessCardMenu businessId={business.id} currentName={business.name} canRename />}
+              </div>
+              <h2>
+                <Link href={`/dashboard/businesses/${business.id}`}>{business.name}</Link>
+              </h2>
+              <p>
+                {on ? "Respondiendo" : "Apagado"}, {business._count.conversations.toLocaleString("es-CO")}{" "}
+                {business._count.conversations === 1 ? "conversación" : "conversaciones"}
+              </p>
             </li>
           );
         })}

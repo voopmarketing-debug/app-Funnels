@@ -1,6 +1,7 @@
 "use client";
 
-import { IconText } from "@/components/Icon";
+import { Icon, IconText } from "@/components/Icon";
+import { Switch } from "./Switch";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -234,45 +235,35 @@ export function PushBanner() {
 export function PushSettingsCard() {
   const { state, busy, enable, disable, test } = usePush();
   return (
-    <section className="fl-card space-y-3 p-5 sm:p-6">
-      <div>
-        <h2 className="font-semibold text-ink"><IconText text="🔔 Avisos de mensajes" /></h2>
-        <p className="text-xs text-ink-muted">
-          Te avisamos en este dispositivo cada vez que un cliente te escribe, aunque tengas el panel cerrado.
-        </p>
+    <section className="pn-card grid gap-3">
+      <div className="flex items-center gap-3">
+        <span className="pn-ico" data-tono="lima">
+          <Icon name="bell" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="pn-t">Avisos en este dispositivo</h2>
+          <p className="text-ink-muted">Te avisamos cuando un cliente escribe, aunque tengas el panel cerrado.</p>
+        </div>
+        {state === "loading" && <span className="text-sm text-ink-muted">Revisando…</span>}
+        {(state === "on" || state === "off") && (
+          <Switch on={state === "on"} disabled={busy} onClick={() => (state === "on" ? disable() : enable())} label="Avisos en este dispositivo" />
+        )}
       </div>
-      {state === "loading" && <p className="text-sm text-ink-muted">Revisando…</p>}
       {state === "unsupported" && <p className="text-sm text-ink-muted">Este navegador no permite avisos. Prueba con Chrome, Edge o Safari actualizado.</p>}
       {state === "ios-install" && (
         <p className="text-sm text-ink-muted">
-          En iPhone: toca <strong className="text-ink">Compartir → Agregar a inicio</strong>, abre la app desde ahí y vuelve aquí para activarlos.
+          En iPhone toca <strong className="text-ink">Compartir</strong> y luego <strong className="text-ink">Agregar a inicio</strong>. Abre la app desde ahí y vuelve aquí para activarlos.
         </p>
       )}
       {state === "denied" && (
-        <p className="text-sm text-ink-muted"><IconText text="Bloqueaste los avisos en este navegador. Actívalos desde el candado 🔒 junto a la dirección de la página y recarga." /></p>
-      )}
-      {state === "off" && (
-        <button
-          type="button"
-          onClick={enable}
-          disabled={busy}
-          className="w-full rounded-md bg-accent px-4 py-2 font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
-        >
-          {busy ? "Activando…" : "Activar avisos en este dispositivo"}
-        </button>
+        <p className="text-sm text-ink-muted">Bloqueaste los avisos en este navegador. Actívalos en el candado que está junto a la dirección de la página y recarga.</p>
       )}
       {state === "on" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-[var(--status-good)]/15 px-2.5 py-1 text-xs font-semibold text-[var(--status-good)]">● Activados</span>
-          <button type="button" onClick={test} className="rounded-md border border-border-strong px-3 py-1.5 text-sm font-semibold text-ink hover:border-accent">
-            Enviar uno de prueba
-          </button>
-          <button type="button" onClick={disable} disabled={busy} className="px-2 py-1.5 text-sm text-ink-muted hover:text-ink">
-            Apagar
-          </button>
-        </div>
+        <button type="button" onClick={test} className="pn-btn justify-self-start" data-chico="">
+          Enviar uno de prueba
+        </button>
       )}
-      <p className="text-[11px] text-ink-faint">Actívalos en cada computador y celular donde quieras recibirlos.</p>
+      <p className="text-sm text-ink-muted">Actívalos en cada computador y celular donde quieras recibirlos.</p>
     </section>
   );
 }

@@ -539,7 +539,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
             </div>
 
             {!checked.ok && buttons.length > 0 && (
-              <p role="status" className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-[13px] text-ink">
+              <p role="status" className="rounded-lg border border-[#ff6b4a]/50 bg-[#ff6b4a]/10 px-3 py-2 text-[13px] text-ink">
                 {checked.error}
               </p>
             )}

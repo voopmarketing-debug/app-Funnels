@@ -12,12 +12,12 @@ export default function ActivateComments() {
         type="button"
         disabled={pending}
         onClick={() => start(async () => setResult(await activateCommentsWebhook()))}
-        className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink disabled:opacity-60"
+        className="pn-btn pn-btn-lima"
       >
         {pending ? "Activando…" : "Activar avisos de comentarios"}
       </button>
       {result && (
-        <ul role="status" className={`space-y-0.5 text-[13px] ${result.ok ? "text-accent" : "text-error"}`}>
+        <ul role="status" className={`space-y-0.5 text-sm ${result.ok ? "text-ink" : "text-error"}`}>
           {result.messages.map((m) => (
             <li key={m}>{m}</li>
           ))}
