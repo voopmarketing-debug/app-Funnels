@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { sendPushToBusiness } from "@/lib/push";
 import { clientIpFrom, overLimit } from "@/lib/abuseGuard";
-import { AGENDA_QUESTIONS, answerLabel, colombiaSlot, isQualifiedLead } from "@/lib/agencyAgenda";
+import { AGENDA_ORIGINS, AGENDA_ORIGIN_TAG, AGENDA_QUESTIONS, answerLabel, colombiaSlot, isQualifiedLead } from "@/lib/agencyAgenda";
 import { bookedStageAfter } from "@/lib/autoStage";
 import { agencyBusinessId, corsHeaders, withLatestBooking } from "@/lib/agencyAgendaServer";
 
@@ -24,6 +24,7 @@ const BodySchema = z.object({
   hora: z.string().max(5),
   respuestas: z.object({ negocio: answerValue("negocio"), mensajes: answerValue("mensajes"), inicio: answerValue("inicio") }).default({}),
   diagnostico: z.string().max(80).optional().default(""),
+  origen: z.enum(AGENDA_ORIGINS).optional().catch(undefined),
   website_url: z.string().max(200).optional().default(""),
 });
 
@@ -71,10 +72,11 @@ export async function POST(req: Request) {
     `• Quiere empezar: ${answerLabel("inicio", body.respuestas.inicio)}`,
     body.diagnostico ? `• Diagnóstico: ${body.diagnostico}` : null,
     body.correo ? `• Correo: ${body.correo}` : null,
+    body.origen ? `• Llegó desde: ${AGENDA_ORIGIN_TAG[body.origen]}` : null,
   ]
     .filter(Boolean)
     .join("\n");
-  const tags = ["Agenda web", qualified ? "Lead calificado" : "Por calificar"];
+  const tags = ["Agenda web", qualified ? "Lead calificado" : "Por calificar", ...(body.origen ? [AGENDA_ORIGIN_TAG[body.origen]] : [])];
 
   const existing = await prisma.conversation.findUnique({
     where: { businessId_customerPhone: { businessId, customerPhone: phone } },

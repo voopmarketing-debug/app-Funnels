@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { AGENDA_QUESTIONS } from "@/lib/agencyAgenda";
+import { AGENDA_QUESTIONS, type AgendaOrigin } from "@/lib/agencyAgenda";
+import { NUEVA_ASIDE, NUEVA_STYLE } from "@/lib/agencyAgendaNueva";
 
 // Funnels Labs' own booking page, served at agenda.funnelslabs.app/agenda
 // (a routing rule on that Vercel project rewrites the path here, so it runs
@@ -110,7 +111,7 @@ h2{font-size:clamp(26px,7.4vw,34px);line-height:1.12;font-weight:800;letter-spac
 // localStorage lead as the diagnostico and calculadora pages, so a visitor
 // coming from them books with their results attached.
 const SCRIPT = `(function(){
-var C=window.__AGENDA__,Q=C.questions,LEAD_KEY="sail_lead",QUEUE_KEY="sail_sheets_queue";
+var C=window.__AGENDA__,ORIGEN=C.origen||new URLSearchParams(location.search).get("origen")||"",Q=C.questions,LEAD_KEY="sail_lead",QUEUE_KEY="sail_sheets_queue";
 var DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],DAYS_SHORT=["dom","lun","mar","mié","jue","vie","sáb"];
 var MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 var HOURS=["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00"];
@@ -201,7 +202,7 @@ function queue(l){var q=store(QUEUE_KEY)||[];q=q.filter(function(x){return x.id!
 function submit(){if(st.busy)return;var hp=st.hp;st.busy=true;st.error="";render();
  var tel=st.cc+" "+st.tel.trim(),now=new Date().toISOString();
  lead=Object.assign({},lead,{contacto:{nombre:st.nombre.trim(),telefono:tel,correo:st.correo.trim()},cita:{fecha:st.fecha,fechaLabel:dayLabel(st.fecha),hora:st.hora},calificacion:st.answers,updatedAt:now});store(LEAD_KEY,lead);
- var crm=fetch(C.crmUrl,{method:"POST",headers:{"Content-Type":"text/plain"},keepalive:true,body:JSON.stringify({leadId:lead.id,nombre:lead.contacto.nombre,telefono:tel,correo:lead.contacto.correo,fecha:st.fecha,hora:st.hora,respuestas:st.answers,diagnostico:lead.diagnostico?lead.diagnostico.tier:"",website_url:hp})}).catch(function(){});
+ var crm=fetch(C.crmUrl,{method:"POST",headers:{"Content-Type":"text/plain"},keepalive:true,body:JSON.stringify({leadId:lead.id,nombre:lead.contacto.nombre,telefono:tel,correo:lead.contacto.correo,fecha:st.fecha,hora:st.hora,respuestas:st.answers,diagnostico:lead.diagnostico?lead.diagnostico.tier:"",origen:ORIGEN==="nueva"||ORIGEN==="principal"?ORIGEN:"",website_url:hp})}).catch(function(){});
  // The Apps Script checks the slot, emails both sides and creates the calendar event.
  fetch(C.sheetsUrl,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(row(lead)),signal:timeout(10000)}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){
   st.busy=false;
@@ -216,19 +217,25 @@ app.addEventListener("click",function(e){var b=e.target.closest("[data-answer],[
 st.fecha=firstOpenDay();loadTaken(st.fecha);prefetch();render();
 })();`;
 
-function scriptFor(config: { sheetsUrl: string; crmUrl: string }): string {
+function scriptFor(config: { sheetsUrl: string; crmUrl: string; origen?: AgendaOrigin }): string {
   const data = JSON.stringify({
     questions: AGENDA_QUESTIONS,
     sheetsUrl: config.sheetsUrl,
     crmUrl: config.crmUrl,
+    ...(config.origen && { origen: config.origen }),
   }).replace(/</g, "\\u003c");
   return `window.__AGENDA__=${data};\n${SCRIPT}`;
 }
 
-/** The page plus the CSP that goes with it (the inline script is allowed by hash, nothing else runs). */
-export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: string }): { html: string; csp: string } {
+/**
+ * The page plus the CSP that goes with it (the inline script is allowed by hash, nothing else runs).
+ * `version: "nueva"` is the same booking, with the same steps, in the look of funnelslabs.app/nueva, and its bookings
+ * are marked as coming from there: the two landings are being compared.
+ */
+export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: string; version?: "nueva" }): { html: string; csp: string } {
   const sheetsUrl = config.sheetsUrl ?? AGENDA_SHEETS_URL;
-  const script = scriptFor({ sheetsUrl, crmUrl: config.crmUrl });
+  const nueva = config.version === "nueva";
+  const script = scriptFor({ sheetsUrl, crmUrl: config.crmUrl, ...(nueva && { origen: "nueva" as const }) });
   const hash = createHash("sha256").update(script).digest("base64");
   const crmOrigin = new URL(config.crmUrl).origin;
   const sheetsOrigin = new URL(sheetsUrl).origin;
@@ -252,15 +259,15 @@ export function renderAgencyAgendaPage(config: { crmUrl: string; sheetsUrl?: str
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Agenda tu demostración · Funnels Labs</title>
 <meta name="description" content="Agenda una demostración gratis con Funnels Labs: revisamos tu caso y te mostramos cómo dejar de perder clientes por no responder a tiempo.">
-<meta name="theme-color" content="#0a0a0a">
+<meta name="theme-color" content="${nueva ? "#dfe2dd" : "#0a0a0a"}">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
-<style>${STYLE}</style>
+<style>${STYLE}${nueva ? NUEVA_STYLE : ""}</style>
 </head>
 <body>
-<main class="wrap" id="app" aria-live="polite"><noscript><p>Activa JavaScript para agendar, o escríbenos por <a href="https://wa.me/${AGENDA_WHATSAPP}" style="color:#b5ff2b">WhatsApp</a>.</p></noscript></main>
+${nueva ? NUEVA_ASIDE : ""}<main class="wrap" id="app" aria-live="polite"><noscript><p>Activa JavaScript para agendar, o escríbenos por <a href="https://wa.me/${AGENDA_WHATSAPP}" style="color:#b5ff2b">WhatsApp</a>.</p></noscript></main>
 <script>${script}</script>
 </body>
 </html>`;

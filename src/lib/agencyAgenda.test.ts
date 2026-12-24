@@ -34,6 +34,18 @@ describe("renderAgencyAgendaPage", () => {
     expect(csp).toContain("connect-src https://script.google.com https://script.googleusercontent.com https://agente.funnelslabs.app");
     expect(script).not.toMatch(/<\/script/i);
   });
+
+  it("the new version has the same steps, its own look, and marks its bookings", () => {
+    const crmUrl = "https://agente.funnelslabs.app/api/agenda-llamada";
+    const current = renderAgencyAgendaPage({ crmUrl });
+    const nueva = renderAgencyAgendaPage({ crmUrl, version: "nueva" });
+    const scriptOf = (html: string) => html.match(/<script>([\s\S]*)<\/script>/)![1];
+    expect(nueva.csp).toContain(`script-src 'sha256-${createHash("sha256").update(scriptOf(nueva.html)).digest("base64")}'`);
+    expect(scriptOf(nueva.html)).toContain('"origen":"nueva"');
+    expect(scriptOf(nueva.html).replace(',"origen":"nueva"', "")).toBe(scriptOf(current.html));
+    expect(current.html).not.toContain('class="lado"');
+    expect(nueva.html).toContain('class="lado"');
+  });
 });
 
 import { withLatestBooking } from "@/lib/agencyAgendaServer";

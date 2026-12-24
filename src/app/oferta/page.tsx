@@ -39,19 +39,22 @@ const SEGMENT_ICONS = [IconTooth, IconSpark, IconScale, IconWrench, IconMegaphon
 const SEGMENT_TILE = ["lp-tile-lime", "", "lp-tile-violet", "lp-tile-light", ""];
 const BONUS_ICONS = [IconMegaphone, IconChat, IconSpark, IconScale, IconStar];
 
+// Marks the bookings that start here, to compare this page with its new version (/nueva).
+const BOOK_URL = `${AGENDA_CALL_URL}?origen=principal`;
+
 /**
  * The page has one call to action: book the demo (a lime button that opens the agenda).
  */
 function DemoCta({ where, className = "", label = "Agendar una demostración", primary = false, small = false }: { where: string; className?: string; label?: React.ReactNode; primary?: boolean; small?: boolean }) {
   if (!primary) {
     return (
-      <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
+      <a href={BOOK_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn-ghost ${className}`}>
         {label}
       </a>
     );
   }
   return (
-    <a href={AGENDA_CALL_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
+    <a href={BOOK_URL} target="_blank" rel="noopener noreferrer" data-cta={where} className={`lp-btn whitespace-nowrap ${small ? "lp-btn-sm" : ""} ${className}`}>
       {label}
       <span className="lp-btn-arrow">
         <IconArrow size={small ? 15 : 18} />

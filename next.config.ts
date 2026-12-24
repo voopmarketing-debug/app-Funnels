@@ -50,9 +50,10 @@ const nextConfig: NextConfig = {
         // The creation studio's style previews (.../website/muestra) also send their own: they are
         // example site pages whose own inline scripts need their hashes in the CSP.
         // /agenda-llamada (Funnels Labs' booking page) also sends its own,
-        // since it talks to the booking Apps Script from the browser.
+        // since it talks to the booking Apps Script from the browser. So does its new version, under both
+        // addresses it answers to (/nueva/agenda on the main domain).
         // The frames of saved templates' HTML (.../muestra/saved/<id>/bloque/<n>) send their sandbox policy too.
-        source: "/:path((?!sitio/|agenda-llamada$|dashboard/businesses/[^/]+/website/muestra$|dashboard/businesses/[^/]+/website/muestra/saved/[^/]+/bloque/[^/]+$).*)",
+        source: "/:path((?!sitio/|agenda-llamada$|agenda-llamada/nueva$|nueva/agenda$|dashboard/businesses/[^/]+/website/muestra$|dashboard/businesses/[^/]+/website/muestra/saved/[^/]+/bloque/[^/]+$).*)",
         headers: [...SECURITY_HEADERS, { key: "Content-Security-Policy", value: APP_CSP }],
       },
       {

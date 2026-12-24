@@ -41,6 +41,12 @@ export const AGENDA_QUESTIONS: AgendaQuestion[] = [
   },
 ];
 
+/** Which landing sent the booking: the main page (/) or its new version (/nueva), to compare them. */
+export const AGENDA_ORIGINS = ["principal", "nueva"] as const;
+export type AgendaOrigin = (typeof AGENDA_ORIGINS)[number];
+/** The CRM tag of each one: filter the contacts by it to see how many demos each page brought. */
+export const AGENDA_ORIGIN_TAG: Record<AgendaOrigin, string> = { principal: "Página principal", nueva: "Página nueva" };
+
 export type AgendaAnswers = Partial<Record<AgendaQuestion["id"], string>>;
 
 /**

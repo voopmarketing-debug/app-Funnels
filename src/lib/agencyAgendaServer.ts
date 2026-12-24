@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 // Shared by the two endpoints behind Funnels Labs' own booking page
 // (app/api/agenda-llamada and app/api/agenda-llamada/check).
 
-const ALLOWED_ORIGINS = new Set(["https://agenda.funnelslabs.app", "https://agente.funnelslabs.app"]);
+const ALLOWED_ORIGINS = new Set(["https://agenda.funnelslabs.app", "https://funnelslabs.app", "https://agente.funnelslabs.app"]);
 
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";

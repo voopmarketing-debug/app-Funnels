@@ -73,7 +73,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .nav ul { display: flex; gap: 1.9rem; font-size: .88rem; font-weight: 500; }
 .marca { font-weight: 800; letter-spacing: .12em; font-size: .95rem; }
 .nav .btn { padding-block: .3rem; font-size: .84rem; }
+.marca, .nav .btn { white-space: nowrap; }
 @media (max-width: 860px) { .nav ul { display: none; } }
+@media (max-width: 520px) { .nav .largo { display: none; } }
 
 /* ═════════ 1 · Portada ═════════ */
 .hero { position: relative; min-height: max(44rem, 100svh); overflow: hidden; color: var(--texto); background: linear-gradient(180deg, #dfe2dd 0%, #cfd3cc 32%, #8b9089 58%, #1a1f1a 84%, var(--negro) 100%); }
@@ -184,9 +186,15 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .nube .a b { display: block; font-size: 1.9rem; line-height: 1; letter-spacing: -.04em; }
 .nube .b { grid-column: span 3; background: var(--lima); color: var(--texto); border-radius: 999px; display: flex; align-items: center; gap: .7rem; font-weight: 600; align-self: center; }
 .nube .b i { height: 1.9rem; width: 1.9rem; border-radius: 50%; background: var(--texto); color: var(--lima); display: grid; place-items: center; font-style: normal; font-size: .72rem; }
-.nube .c { grid-column: span 3; background: #fff; border-radius: 999px; display: flex; align-items: center; gap: .6rem; align-self: center; }
-.onda { flex: 1; height: 1.8rem; background: repeating-linear-gradient(90deg, var(--texto) 0 3px, transparent 3px 7px); -webkit-mask: linear-gradient(90deg, #000 55%, rgba(0, 0, 0, .25)); mask: linear-gradient(90deg, #000 55%, rgba(0, 0, 0, .25)); clip-path: polygon(0 40%, 6% 20%, 12% 55%, 18% 10%, 24% 70%, 30% 25%, 38% 60%, 46% 5%, 54% 75%, 62% 30%, 70% 55%, 78% 35%, 86% 60%, 94% 40%, 100% 50%, 100% 60%, 0 60%); }
-.nube .c u { height: 2rem; width: 2rem; border-radius: 50%; background: var(--texto); color: var(--lima); display: grid; place-items: center; text-decoration: none; font-size: .8rem; }
+.nube .c { grid-column: span 3; background: #fff; color: var(--texto); border-radius: 999px; display: flex; align-items: center; gap: .6rem; align-self: center; }
+.voz { flex: 1; min-width: 0; }
+.voz b { display: block; font-size: .76rem; margin-bottom: .25rem; white-space: nowrap; }
+.onda { display: flex; align-items: center; gap: 2px; height: 1.4rem; }
+.onda i { flex: 1; max-width: 4px; border-radius: 4px; background: var(--texto); animation: voz 2.6s linear infinite; animation-delay: calc(var(--n) * .11s - 2.6s); }
+@keyframes voz { 0%, 45% { background: var(--lima-oscuro); } 50%, 100% { background: var(--gris-3); } }
+.nube .c small { font-family: var(--mono); font-size: .68rem; color: var(--texto-2); }
+.nube .c .ic { fill: currentColor; }
+.nube .c u { flex: none; height: 2.3rem; width: 2.3rem; border-radius: 50%; background: var(--texto); color: var(--lima); display: grid; place-items: center; text-decoration: none; font-size: .8rem; }
 .nube .d { grid-column: span 4; background: var(--negro-3); color: #fff; border: 1px solid var(--linea-osc); }
 .nube .d b { display: block; }
 .nube .d span { color: rgba(255, 255, 255, .62); font-size: .78rem; }
@@ -210,6 +218,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @media (max-width: 1000px) {
   .nube { grid-template-columns: repeat(2, 1fr); }
   .nube > div { grid-column: auto !important; }
+  .nube .c { grid-column: 1 / -1 !important; }
   .nube .d { display: none; }
   .abanico { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; padding: 1rem 1.25rem 2rem; margin-inline: -1.25rem; min-height: 26rem; }
   .ag { flex: none; margin-inline: .4rem; scroll-snap-align: center; --r: 0deg !important; --y: 0rem !important; }
@@ -220,6 +229,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .metodo > svg.ondas { position: absolute; inset: 0; width: 100%; height: 26rem; color: rgba(255, 255, 255, .5); }
 .pasos { display: grid; gap: 1rem; grid-template-columns: repeat(4, 1fr); position: relative; }
 .paso { position: relative; overflow: hidden; border-radius: 1.8rem; padding: 1.4rem; min-height: 27rem; display: flex; flex-direction: column; }
+.paso > .n, .paso > .fase, .paso > h3, .paso > p, .paso > .entrega { position: relative; z-index: 1; } /* el texto siempre delante de los dibujos */
 .paso .n { font-size: 2.6rem; font-weight: 400; letter-spacing: -.05em; line-height: 1; }
 .paso .ico { z-index: 2; position: absolute; right: 1.2rem; top: 1.2rem; height: 2.8rem; width: 2.8rem; border-radius: .9rem; background: var(--negro); color: var(--lima); display: grid; place-items: center; }
 .paso .fase { align-self: flex-start; margin-top: auto; border-radius: .6rem; background: rgba(10, 14, 10, .08); padding: .3rem .6rem; font-size: .72rem; font-weight: 700; }
@@ -239,7 +249,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .paso.p4 .ico { top: 4.3rem; }
 .paso.p4 .onda4 { position: absolute; inset: 9rem 0 auto 0; width: 100%; }
 @media (max-width: 1000px) { .pasos { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 620px) { .pasos { grid-template-columns: 1fr; } .paso { min-height: 22rem; } .paso.p1::before { height: 9rem; width: 9rem; border-width: 1.8rem; } }
+@media (max-width: 620px) { .pasos { grid-template-columns: 1fr; } .paso { min-height: 22rem; } .paso.p1::before { height: 9rem; width: 9rem; border-width: 1.8rem; } .paso.p4 { min-height: 27rem; } .paso.p4 .onda4 { top: 7.6rem; height: 6rem; } }
 
 /* ═════════ 5 · Conexiones ═════════ */
 .conx { display: grid; gap: 1rem; grid-template-columns: repeat(3, 1fr); }
@@ -284,10 +294,10 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 
 /* ═════════ 7 · Por dónde empezar ═════════ */
 .empezar { background: #fff; }
-.planes { display: grid; gap: 1rem; grid-template-columns: repeat(3, 1fr); }
+.planes { display: grid; gap: 1rem; grid-template-columns: repeat(4, 1fr); }
 .plan { border-radius: 1.8rem; background: var(--gris-1); padding: 1rem 1rem 1.4rem; display: flex; flex-direction: column; }
 .plan .lienzo { position: relative; overflow: hidden; border-radius: 1.3rem; min-height: 14rem; background: linear-gradient(180deg, #f1ffd6, #e0ffac); display: grid; place-items: center; }
-.plan:nth-child(2) .lienzo { background: linear-gradient(180deg, #f6f7f4, #e7eae3); }
+.plan:nth-child(2) .lienzo, .plan:nth-child(4) .lienzo { background: linear-gradient(180deg, #f6f7f4, #e7eae3); }
 .plan:nth-child(3) .lienzo { background: #fff; }
 .plan .tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem .4rem 0; }
 .plan .tags span { border: 1px solid var(--linea-cla); border-radius: 999px; padding: .28rem .75rem; font-size: .74rem; }
@@ -296,7 +306,16 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .plan ul { margin: 1rem .4rem 1.4rem; display: grid; gap: .5rem; font-size: .88rem; }
 .plan li { display: flex; gap: .6rem; }
 .plan li::before { content: "✓"; font-weight: 800; }
+.plan .precio { font-size: .95rem; font-weight: 600; }
+.plan .precio b { font-size: 2.9rem; font-weight: 800; letter-spacing: -.055em; color: var(--texto); }
+.plan .precio b.t { font-size: 1.9rem; line-height: 1.85; }
+.bonos-t { margin: 3.5rem 0 1rem; text-align: center; color: var(--texto-2); }
+.bonos { display: grid; gap: .8rem; grid-template-columns: repeat(5, 1fr); }
+.bonos div { border: 1px solid var(--linea-cla); border-radius: 1.2rem; padding: 1.1rem; font-size: .84rem; line-height: 1.45; color: var(--texto-2); }
+.bonos b { display: block; margin-bottom: .35rem; font-size: .95rem; line-height: 1.25; color: var(--texto); }
+@media (max-width: 900px) { .bonos { grid-template-columns: 1fr; } }
 .plan .btn { margin-top: auto; justify-content: space-between; }
+.lienzo .fila-nodos span:not(.v) { background: #fff; box-shadow: 0 8px 18px -10px rgba(10, 20, 10, .35); }
 .filas-mini { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; width: 84%; }
 .filas-mini span { border-radius: 999px; background: #fff; padding: .4rem .7rem; font-size: .72rem; font-weight: 600; box-shadow: 0 8px 18px -10px rgba(10, 20, 10, .35); }
 .filas-mini span.v { background: var(--lima); }
@@ -307,7 +326,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .barras-plan i { flex: 1; border-radius: .45rem .45rem 0 0; background: var(--gris-3); }
 .barras-plan i.v { background: linear-gradient(180deg, var(--lima), var(--lima-oscuro)); }
 .barras-plan i.n { background: var(--negro); }
-@media (max-width: 900px) { .planes { grid-template-columns: 1fr; } }
+@media (max-width: 1150px) { .planes { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .planes { grid-template-columns: 1fr; } }
 
 /* ═════════ 8 · Palabras, preguntas y reserva ═════════ */
 .cierre { background: var(--negro); color: #fff; }
@@ -406,9 +426,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
       <li><a href="#agentes">Agentes</a></li>
       <li><a href="#metodo">Método</a></li>
       <li><a href="#demo">Demo</a></li>
-      <li><a href="#empezar">Empezar</a></li>
+      <li><a href="#empezar">Precios</a></li>
     </ul>
-    <a class="btn lima" href="https://funnelslabs.app/clase">Ver clase gratuita <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+    <a class="btn lima" href="https://funnelslabs.app/nueva/agenda"><span>Agendar<span class="largo"> demostración</span></span> <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
   </div>
 </header>
 
@@ -458,7 +478,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <p class="hero-chip"><svg viewBox="0 0 48 20"><rect width="48" height="20" rx="10" fill="#0b0e0b"/><path d="M10 11h22" stroke="#b5ff2b" stroke-width="4" stroke-linecap="round"/></svg><span>Sistemas de ventas con <b>IA</b> para negocios</span></p>
     <h1>El sistema de<br><em>ventas</em><br>de tu negocio.</h1>
     <div class="hero-acciones">
-      <a class="btn vidrio" href="https://funnelslabs.app/clase">Ver clase gratuita <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      <a class="btn vidrio" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
       <a class="liga" href="#agentes">Ver qué construimos</a>
     </div>
   </div>
@@ -509,9 +529,9 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
         <h3>Métricas claras</h3><p>Qué está funcionando en tus campañas y qué ajustar para vender más.</p>
       </article>
       <article class="tarj c6 oscura rv">
-        <div><h3>Clase y acompañamiento</h3><p style="margin:.6rem 0 1.4rem">Aprendes a usarla y te ayudamos a montarla, para que le saques partido desde el primer día.</p><a class="btn" style="background:#fff;color:#0b0d0b" href="https://funnelslabs.app/clase">Quiero la clase <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
+        <div><h3>No lo armas solo</h3><p style="margin:.6rem 0 1.4rem">Te ayudamos a conectar tu número y a dejar tu sistema funcionando, con clases en vivo cada semana.</p><a class="btn" style="background:#fff;color:#0b0d0b" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
         <div class="paneles">
-          <div><strong>Lo que aprenderás <em>paso a paso</em></strong><ul><li><b>1</b> Tu agente de ventas</li><li><b>2</b> Tu CRM y tu web</li><li><b>3</b> Tus automatizaciones</li></ul></div>
+          <div><strong>Lo que montamos <em>paso a paso</em></strong><ul><li><b>1</b> Tu agente de ventas</li><li><b>2</b> Tu CRM y tu web</li><li><b>3</b> Tus automatizaciones</li></ul></div>
           <div><strong>Tu equipo <em>en marcha</em></strong><svg viewBox="0 0 200 120"><g stroke="#b5ff2b" stroke-width="2" stroke-dasharray="4 5"><line x1="100" y1="60" x2="30" y2="25"/><line x1="100" y1="60" x2="170" y2="25"/><line x1="100" y1="60" x2="30" y2="98"/><line x1="100" y1="60" x2="170" y2="98"/></g><g fill="#2b332c"><circle cx="30" cy="25" r="15"/><circle cx="170" cy="25" r="15"/><circle cx="30" cy="98" r="15"/><circle cx="170" cy="98" r="15"/></g><rect x="80" y="40" width="40" height="40" rx="12" fill="#b5ff2b"/></svg></div>
           <div><strong>Tu avance <em>cada mes</em></strong><div class="barritas"><i style="height:35%;--d:0"></i><i style="height:52%;--d:1"></i><i style="height:72%;--d:2"></i><i class="r" style="height:92%;--d:3"></i><i class="v" style="height:92%;--d:4"></i></div></div>
         </div>
@@ -527,7 +547,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <div class="nube" aria-hidden="true">
       <div class="a" style="--d:0"><span>citas hoy</span><b>18</b></div>
       <div class="b" style="--d:1"><i>3</i> Lucía · quiere precio</div>
-      <div class="c" style="--d:2"><span class="onda"></span><u><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></u></div>
+      <div class="c" style="--d:2"><u><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></u><span class="voz"><b>Nota de voz de Lucía</b><span class="onda"><i style="height:30%;--n:0"></i><i style="height:55%;--n:1"></i><i style="height:40%;--n:2"></i><i style="height:80%;--n:3"></i><i style="height:60%;--n:4"></i><i style="height:100%;--n:5"></i><i style="height:70%;--n:6"></i><i style="height:45%;--n:7"></i><i style="height:85%;--n:8"></i><i style="height:55%;--n:9"></i><i style="height:95%;--n:10"></i><i style="height:65%;--n:11"></i><i style="height:40%;--n:12"></i><i style="height:75%;--n:13"></i><i style="height:50%;--n:14"></i><i style="height:30%;--n:15"></i><i style="height:60%;--n:16"></i><i style="height:45%;--n:17"></i><i style="height:70%;--n:18"></i><i style="height:35%;--n:19"></i><i style="height:50%;--n:20"></i><i style="height:25%;--n:21"></i></span></span><small>0:12</small></div>
       <div class="d" style="--d:3"><b>Agente de ventas</b><span>Le confirmo la cita del jueves, ¿le escribo?</span></div>
     </div>
     <div class="abanico rv-abanico">
@@ -546,7 +566,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
   <div class="wrap" style="position:relative">
     <div class="sec-h rv"><h2>De la idea a tu sistema</h2><p>Un camino corto. Cada paso termina con algo que ya puedes usar.</p></div>
     <div class="pasos">
-      <article class="paso p1 rv"><span class="n">01</span><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-chispa"/></svg></span><span class="fase">Empieza aquí</span><h3>Clase</h3><p>Ves cómo se arma un sistema de ventas con IA, paso a paso.</p><div class="entrega"><b>Te llevas</b>La clase y dos bonos: guía de 12 skills y prompt maestro.</div></article>
+      <article class="paso p1 rv"><span class="n">01</span><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-chispa"/></svg></span><span class="fase">Empieza aquí</span><h3>Demostración</h3><p>En vivo y con tu caso: ves cómo atendería a tus clientes.</p><div class="entrega"><b>Te llevas</b>Claro qué montar primero en tu negocio.</div></article>
       <article class="paso p2 rv" style="--d:1"><span class="n">02</span><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg></span><i class="bola" style="height:5.4rem;width:5.4rem;right:3.6rem;top:5rem"></i><i class="bola" style="height:1.8rem;width:1.8rem;left:38%;top:4.6rem;animation-delay:-2s"></i><i class="bola" style="height:1.2rem;width:1.2rem;right:8.6rem;top:4rem;animation-delay:-4s"></i><span class="fase">Montaje</span><h3>Tu agente</h3><p>Le enseñas tu negocio y lo pruebas con casos reales.</p><div class="entrega"><b>Te llevas</b>Un agente que contesta con tu tono.</div></article>
       <article class="paso p3 rv" style="--d:2"><span class="n">03</span><span class="ico" style="background:#fff;color:#0b0d0b"><svg class="ic" aria-hidden="true"><use href="#i-ajuste"/></svg></span><i class="barra3d" style="left:38%"></i><i class="barra3d" style="left:58%;height:7rem"></i><i class="barra3d" style="left:76%;height:9rem"></i><span class="fase">En marcha</span><h3>Todo conectado</h3><p>WhatsApp, CRM, web y automatizaciones, trabajando juntos.</p><div class="entrega"><b>Te llevas</b>Tu sistema de ventas atendiendo clientes.</div></article>
       <article class="paso p4 rv" style="--d:3"><svg class="onda4" viewBox="0 0 300 90" aria-hidden="true"><path d="M-20 45c30-34 70-34 100 0s70 34 100 0 70-34 100 0 70 34 100 0" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="16" stroke-linecap="round"/></svg><span class="n">04</span><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-sube"/></svg></span><span class="fase">Cada mes</span><h3>Medir y mejorar</h3><p>Ves qué funciona en tus campañas y qué ajustar.</p><div class="entrega"><b>Te llevas</b>Decisiones con datos, no a ojo.</div></article>
@@ -572,7 +592,7 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 <!-- ═════════ 6 · Demo ═════════ -->
 <section class="sec claro" id="demo">
   <div class="wrap demo-sec">
-    <div class="rv"><h2>Mira a un agente trabajar</h2><p>Así se ve por dentro: recibe un mensaje, reconoce al cliente, propone una fecha y deja la cita en tu CRM. Solo te avisa cuando algo necesita de una persona.</p><a class="btn" href="https://funnelslabs.app/clase">Quiero un agente así <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
+    <div class="rv"><h2>Mira a un agente trabajar</h2><p>Así se ve por dentro: recibe un mensaje, reconoce al cliente, propone una fecha y deja la cita en tu CRM. Solo te avisa cuando algo necesita de una persona.</p><a class="btn" href="https://funnelslabs.app/nueva/agenda">Quiero un agente así <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></div>
     <div class="escena rv" style="--d:1">
       <div class="tablet">
         <div class="pant">
@@ -591,11 +611,44 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 <!-- ═════════ 7 · Empezar ═════════ -->
 <section class="sec empezar" id="empezar">
   <div class="wrap">
-    <div class="sec-h rv"><h2>Por dónde empezar</h2><p>Elige cómo quieres hacerlo. Todo empieza con la clase.</p></div>
+    <div class="sec-h rv"><h2>Por dónde empezar</h2><p>Mira la clase gratis o elige tu plan. Precios en USD, pago mensual, cancelas cuando quieras.</p></div>
     <div class="planes">
-      <article class="plan rv"><div class="lienzo"><div class="filas-mini"><span>Ventas</span><span>CRM</span><span class="v">Clase</span><span>Web</span><span>Flujos</span><span>Métricas</span></div></div><div class="tags"><span>Gratis</span><span>En video</span><span>Con bonos</span></div><h3>Clase gratuita</h3><p>Ves cómo se arma todo, paso a paso, dentro de la plataforma.</p><ul><li>La clase completa</li><li>Guía de 12 skills</li><li>Prompt maestro para tu web</li></ul><a class="btn" href="https://funnelslabs.app/clase">Ver clase gratuita <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></article>
-      <article class="plan rv" style="--d:1"><div class="lienzo"><div class="podio"><svg style="--c:#1a1f1a;--d:#30382f;--o:#b5ff2b"><use href="#bot"/></svg></div><span class="chip-n" style="left:8%;top:16%">Tu tono</span><span class="chip-n" style="right:8%;top:28%">Tu WhatsApp</span></div><div class="tags"><span>Tú lo manejas</span><span>Con soporte</span></div><h3>Tu sistema</h3><p>Montas tu agente, tu CRM y tus automatizaciones en la plataforma.</p><ul><li>Agente de WhatsApp</li><li>CRM, citas y páginas web</li><li>Soporte cuando lo necesites</li></ul><a class="btn" href="https://agente.funnelslabs.app/register">Crear mi cuenta <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></article>
-      <article class="plan rv" style="--d:2"><div class="lienzo"><div class="barras-plan"><i style="height:30%"></i><i style="height:38%"></i><i style="height:44%"></i><i class="v" style="height:60%"></i><i class="v" style="height:74%"></i><i class="v" style="height:88%"></i><i class="n" style="height:100%"></i></div></div><div class="tags"><span>Con nosotros</span><span>A tu medida</span></div><h3>Demostración</h3><p>Revisamos tu caso contigo y te mostramos cómo quedaría en tu negocio.</p><ul><li>Vemos tu negocio juntos</li><li>Te mostramos la plataforma</li><li>Resolvemos tus dudas</li></ul><a class="btn" href="https://agenda.funnelslabs.app">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></article>
+      <article class="plan clase rv">
+        <div class="lienzo"><div class="filas-mini"><span>Ventas</span><span>CRM</span><span class="v">Clase</span><span>Web</span><span>Flujos</span><span>Métricas</span></div></div>
+        <div class="tags"><span>Gratis</span><span>En video</span><span>Con bonos</span></div>
+        <h3>Clase gratuita</h3><p>Ves cómo se arma todo, paso a paso, dentro de la plataforma.</p>
+        <ul><li>La clase completa</li><li>Guía de 12 skills</li><li>Prompt maestro para tu web</li></ul>
+        <a class="btn" href="https://funnelslabs.app/clase">Ver clase gratuita <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      </article>
+      <article class="plan rv" style="--d:0">
+        <div class="lienzo"><div class="podio"><svg style="--c:#1a1f1a;--d:#30382f;--o:#b5ff2b"><use href="#bot"/></svg></div><span class="chip-n" style="left:8%;top:16%">Tu tono</span><span class="chip-n" style="right:8%;top:28%">Tu WhatsApp</span></div>
+        <div class="tags"><span>Para empezar</span><span>1 línea</span></div>
+        <h3>Starter</h3><p class="precio"><b>$97</b> USD / mes</p><p>Tu sistema completo, para una línea de WhatsApp.</p>
+        <ul><li>Un asistente de IA que atiende tu WhatsApp todo el día</li><li>Hasta 400 clientes al mes atendidos por la IA</li><li>CRM por etapas, difusiones y plantillas</li><li>2.000 envíos masivos al mes</li><li>Tu página web y tu agenda de citas, hechas con IA</li><li>KPIs y diagnóstico de ventas con IA</li><li>3 personas en tu equipo</li><li>Te ayudamos a conectar tu número</li></ul>
+        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      </article>
+      <article class="plan rv" style="--d:1">
+        <div class="lienzo"><div class="barras-plan"><i class="" style="height:30%"></i><i class="" style="height:38%"></i><i class="" style="height:44%"></i><i class="v" style="height:60%"></i><i class="v" style="height:74%"></i><i class="v" style="height:88%"></i><i class="n" style="height:100%"></i></div></div>
+        <div class="tags"><span>Más volumen</span><span>Hasta 3 líneas</span></div>
+        <h3>Pro</h3><p class="precio"><b>$297</b> USD / mes</p><p>Para varias sedes o mucho volumen.</p>
+        <ul><li>Todo lo de Starter</li><li>Hasta 1.200 clientes al mes con la IA</li><li>Hasta 3 líneas de WhatsApp</li><li>10.000 envíos masivos por línea</li><li>Hasta 10 personas en tu equipo</li></ul>
+        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      </article>
+      <article class="plan rv" style="--d:2">
+        <div class="lienzo"><div class="fila-nodos"><span>Tú</span><span class="v"><b>IA</b></span><span>Listo</span></div></div>
+        <div class="tags"><span>Con nosotros</span><span>A tu medida</span></div>
+        <h3>Lo hacemos por ti</h3><p class="precio"><b class="t">A tu medida</b></p><p>Lo armamos y lo manejamos por ti. Tú no armas nada.</p>
+        <ul><li>Plataforma incluida (plan Starter)</li><li>La dejamos lista y funcionando</li><li>Ajustamos respuestas y creamos automatizaciones por ti</li></ul>
+        <a class="btn" href="https://funnelslabs.app/nueva/agenda">Agendar demostración <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a>
+      </article>
+    </div>
+    <p class="mono bonos-t rv">Bonos incluidos con tu plan</p>
+    <div class="bonos">
+      <div class="rv" style="--d:0"><b>Clases en vivo cada semana</b><span>Para hacer crecer tu negocio con lo que funciona hoy.</span></div>
+      <div class="rv" style="--d:1"><b>Soporte desde la semana 1</b><span>Alguien contigo desde el primer día.</span></div>
+      <div class="rv" style="--d:2"><b>Listo desde la semana 1</b><span>Tu sistema funcionando, no en lista de espera.</span></div>
+      <div class="rv" style="--d:3"><b>Garantía de prueba</b><span>Pruébalo con tranquilidad.</span></div>
+      <div class="rv" style="--d:4"><b>Comunidad para tus dudas</b><span>Pregunta y aprende junto a otros usuarios.</span></div>
     </div>
   </div>
 </section>
@@ -607,12 +660,11 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <div class="cierre-g">
       <div class="preg rv">
         <h3 style="font-size:1.6rem;letter-spacing:-.03em;margin-bottom:.6rem">Antes de empezar</h3>
-        <details open><summary>¿Necesito saber de tecnología?</summary><p>No. La clase te lleva paso a paso y, si prefieres, lo montamos contigo.</p></details>
-        <details><summary>¿Con qué WhatsApp funciona?</summary><p>Se conecta por la API oficial de WhatsApp. En la demostración revisamos tu número contigo.</p></details>
-        <details><summary>¿Y si el agente no sabe algo?</summary><p>Te avisa para que respondas tú. Puedes entrar a cualquier conversación cuando quieras.</p></details>
-        <details><summary>¿Puedo usarlo para mi tipo de negocio?</summary><p>Funciona para negocios que atienden clientes por mensaje: servicios, citas, tiendas, clases y más.</p></details>
+        <details open><summary>¿Qué pasa cuando te escriben y estás con un paciente o un cliente?</summary><p>El asistente contesta al instante, a cualquier hora, con los precios y horarios que tú le enseñaste, y deja la cita pedida. Tú sigues atendiendo a quien tienes enfrente.</p></details>
+        <details><summary>¿Y los que preguntan el precio y nunca vuelven a escribir?</summary><p>Les vuelve a escribir por WhatsApp a quienes no contestaron y reactiva a los que se enfriaron. Todo se resuelve en el chat: cada persona queda en su etapa del CRM y te llega una notificación cuando alguien agenda una cita.</p></details>
+        <details><summary>¿Y si la IA le dice algo que no debe a un cliente?</summary><p>Tú le dices qué no debe responder, ves todos los chats y pausas la IA en el que quieras para responder tú. No da consejos médicos ni legales: informa, agenda y toma datos.</p></details>
       </div>
-      <aside class="reserva rv" style="--d:1"><h3>Reserva tu demostración</h3><p>Elige la fecha y la hora. Vemos tu negocio y te mostramos el sistema funcionando.</p><ul><li>Es gratis y en vivo</li><li>Te enviamos la invitación</li><li>Resolvemos tus dudas</li></ul><a class="btn" href="https://agenda.funnelslabs.app">Elegir fecha y hora <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></aside>
+      <aside class="reserva rv" style="--d:1"><h3>Reserva tu demostración</h3><p>Elige la fecha y la hora. Vemos tu negocio y te mostramos el sistema funcionando.</p><ul><li>Es gratis y en vivo</li><li>Te enviamos la invitación</li><li>Resolvemos tus dudas</li></ul><a class="btn" href="https://funnelslabs.app/nueva/agenda">Elegir fecha y hora <i><svg class="ic" aria-hidden="true"><use href="#i-flecha"/></svg></i></a></aside>
     </div>
   </div>
 </section>
@@ -625,11 +677,11 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
     <div class="pie-g">
       <div><p class="marca" style="color:#fff;margin-bottom:.8rem">FUNNELS LABS</p><p>Sistemas de ventas con IA para negocios.</p></div>
       <div><small>Plataforma</small><a href="#agentes">Agentes de IA</a><a href="#plataforma">Automatización</a><a href="#plataforma">CRM y embudos</a><a href="#conexiones">Conexiones</a></div>
-      <div><small>Empieza</small><a href="https://funnelslabs.app/clase">Clase gratuita</a><a href="https://agenda.funnelslabs.app">Demostración</a><a href="#metodo">Método</a><a href="#preguntas">Preguntas</a></div>
-      <div><small>Clientes</small><a href="https://agente.funnelslabs.app/login">Iniciar sesión</a><a href="https://agente.funnelslabs.app/register">Crear cuenta</a></div>
+      <div><small>Empieza</small><a href="https://funnelslabs.app/nueva/agenda">Agendar demostración</a><a href="#empezar">Precios</a><a href="#metodo">Método</a><a href="#preguntas">Preguntas</a></div>
+      <div><small>Clientes</small><a href="https://agente.funnelslabs.app/login">Iniciar sesión</a></div>
     </div>
     <div class="lema rv"><svg viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8h640l50 26h510" fill="none" stroke="#b5ff2b" stroke-width="1.5"/></svg>Tu negocio vendiendo, incluso cuando descansas.</div>
-    <div class="legal"><span>© <b class="ano"></b> Funnels Labs</span><span>1 : aprende &nbsp;&nbsp; 2 : monta &nbsp;&nbsp; 3 : vende</span></div>
+    <div class="legal"><span>© <b class="ano"></b> Funnels Labs</span><span>1 : agenda &nbsp;&nbsp; 2 : monta &nbsp;&nbsp; 3 : vende</span></div>
   </div>
 </footer>
 
