@@ -38,6 +38,8 @@ export async function proxy(request: NextRequest) {
     if (pathname === "/" || pathname === "/oferta") return NextResponse.rewrite(new URL("/oferta", request.url));
     // The test page in video-sales-letter format (funnelslabs.app/vsl).
     if (pathname === "/vsl") return NextResponse.next();
+    // Proposal for a new main page, as one self-contained file (public/nueva/index.html), to look at before replacing /oferta.
+    if (pathname === "/nueva") return NextResponse.rewrite(new URL("/nueva/index.html", request.url));
     // The free class: its sign-up page, the class itself and the two calls they make (sign-up and watch progress).
     if (pathname === "/clase" || pathname === "/clase/ver" || pathname === "/api/clase/registro" || pathname === "/api/clase/progreso") return NextResponse.next();
     // Files of the page (images, videos, fonts) have an extension.
