@@ -6,17 +6,17 @@ import { IconArrow } from "./Icons";
 const OPEN_EVENT = "open-class-signup";
 
 /** Registers the lead and returns the WhatsApp link to go to, or an error message. */
-async function registerForClass(nombre: string, correo: string, website: string): Promise<{ url: string } | { error: string }> {
+async function registerForClass(nombre: string, correo: string, website: string): Promise<{ url: string; notice?: string } | { error: string }> {
   try {
     const res = await fetch("/api/clase/registro", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nombre, correo, website_url: website }),
     });
-    const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string; notice?: string } | null;
     if (!res.ok || !json?.ok || !json.url) return { error: json?.error ?? "No pudimos registrarte. Intenta de nuevo." };
     (window as unknown as { dataLayer?: unknown[] }).dataLayer?.push({ event: "class_signup" });
-    return { url: json.url };
+    return { url: json.url, notice: json.notice };
   } catch {
     return { error: "No pudimos registrarte. Revisa tu conexión e intenta de nuevo." };
   }
@@ -28,15 +28,23 @@ export function ClassInlineForm({ where, light = false }: { where: string; light
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setBusy(true);
     const result = await registerForClass(name, email, String(new FormData(e.currentTarget).get("website_url") ?? ""));
     if ("error" in result) {
       setError(result.error);
       setBusy(false);
+      return;
+    }
+    if (result.notice) {
+      // Already registered (or over the monthly limit): say so, then take them to our WhatsApp.
+      setNotice(result.notice);
+      window.setTimeout(() => window.location.assign(result.url), 2800);
       return;
     }
     window.location.assign(result.url);
@@ -57,6 +65,11 @@ export function ClassInlineForm({ where, light = false }: { where: string; light
       {error && (
         <p role="alert" className="cz-form-error">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="cz-form-notice">
+          {notice}
         </p>
       )}
       <p className="cz-form-note">Solo tu nombre y tu correo.</p>
@@ -91,10 +104,12 @@ export function ClassSignupDialog() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const open = () => {
       setError(null);
+      setNotice(null);
       ref.current?.showModal();
     };
     window.addEventListener(OPEN_EVENT, open);
@@ -104,11 +119,18 @@ export function ClassSignupDialog() {
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setBusy(true);
     const result = await registerForClass(name, email, String(new FormData(e.currentTarget).get("website_url") ?? ""));
     if ("error" in result) {
       setError(result.error);
       setBusy(false);
+      return;
+    }
+    if (result.notice) {
+      // Already registered (or over the monthly limit): say so, then take them to our WhatsApp.
+      setNotice(result.notice);
+      window.setTimeout(() => window.location.assign(result.url), 2800);
       return;
     }
     window.location.assign(result.url);
@@ -151,6 +173,11 @@ export function ClassSignupDialog() {
         {error && (
           <p role="alert" className="text-sm text-[#ff8a7a]">
             {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="text-sm font-semibold text-[var(--accent)]">
+            {notice}
           </p>
         )}
         <button type="submit" disabled={busy} className="lp-btn w-full justify-center disabled:opacity-60">

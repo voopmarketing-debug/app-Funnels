@@ -27,6 +27,19 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, error: "Intentaste muchas veces. Prueba en unos minutos." }, { status: 429 });
   }
 
+  const agentNumber = await agencyClassWhatsAppNumber();
+
+  // At most three registrations a month with the same email: after that nothing is sent, and the person is taken to
+  // our WhatsApp to talk to the agent.
+  if (await overLimit(`clase-mes:${body.correo}`, 3, 30 * 24 * 60 * 60 * 1000)) {
+    const known = await prisma.classLead.findFirst({ where: { email: body.correo }, orderBy: { createdAt: "asc" }, select: { code: true } });
+    return Response.json({
+      ok: true,
+      notice: "Este correo ya se registró 3 veces este mes. Hablamos por WhatsApp.",
+      url: known ? buildClassWhatsAppLink(agentNumber, known.code) : `https://wa.me/${agentNumber}`,
+    });
+  }
+
   // The same email asking again keeps its code (and its chat), with the name as written now.
   const existing = await prisma.classLead.findFirst({ where: { email: body.correo }, orderBy: { createdAt: "asc" } });
   let lead = existing;
@@ -44,22 +57,24 @@ export async function POST(req: Request) {
   if (!lead) return Response.json({ ok: false, error: "No pudimos registrarte. Intenta de nuevo." }, { status: 500 });
 
   // The moment they leave their data: an email with what the class covers and the link. Also when the same email
-  // registers again (they may have lost it), but never more than three times an hour to the same inbox.
-  if (!(await overLimit(`clase-correo:${lead.email}`, 3, 60 * 60 * 1000))) {
-    const mail = classWelcomeEmail(lead.name, lead.code);
-    after(async () => {
-      const sent = await sendEmail({ to: lead.email, subject: mail.subject, html: mail.html }).catch((err) => {
-        console.error("[clase] welcome email failed", err);
-        return false;
-      });
-      if (!sent) console.error("[clase] welcome email was not sent to a registration");
+  // registers again (they may have lost it), within the monthly limit above.
+  const mail = classWelcomeEmail(lead.name, lead.code);
+  after(async () => {
+    const sent = await sendEmail({ to: lead.email, subject: mail.subject, html: mail.html }).catch((err) => {
+      console.error("[clase] welcome email failed", err);
+      return false;
     });
-  }
+    if (!sent) console.error("[clase] welcome email was not sent to a registration");
+  });
   if (!existing) {
     const businessId = await agencyBusinessId();
     if (businessId) {
       await sendPushToBusiness(businessId, { title: `Nuevo registro a la clase · ${lead.name}`, body: lead.email, url: `/dashboard/businesses/${businessId}/crm`, tag: `clase-${lead.id}` }).catch((err) => console.error("[push] class signup push failed", err));
     }
   }
-  return Response.json({ ok: true, url: buildClassWhatsAppLink(await agencyClassWhatsAppNumber(), lead.code) });
+  return Response.json({
+    ok: true,
+    ...(existing ? { notice: "Ya te habías registrado con este correo. Te reenviamos el correo y hablamos por WhatsApp." } : {}),
+    url: buildClassWhatsAppLink(agentNumber, lead.code),
+  });
 }

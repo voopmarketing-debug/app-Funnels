@@ -1111,6 +1111,13 @@
   color: #ff8a7a;
 }
 
+.cz-form-notice {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--cz-lime);
+}
+
 /* ───────── Pie ───────── */
 .cz-footer {
   border-top: 1px solid var(--cz-line);
