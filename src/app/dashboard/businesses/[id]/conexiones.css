@@ -718,7 +718,7 @@
 }
 
 /* Ventana ancha: fondo liso, sin el degradado de las demás. */
-.cx-ventana {
+.cx-dialogo {
   height: fit-content;
   background: #161816;
 }
