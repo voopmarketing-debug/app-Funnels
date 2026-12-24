@@ -91,6 +91,18 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .hero-palabra { position: absolute; inset: 11% 0 auto 0; z-index: 1; text-align: center; font-weight: 900; font-size: clamp(5rem, 21vw, 20rem); line-height: .8; letter-spacing: -.045em; color: rgba(70, 78, 70, .38); white-space: nowrap; transition: transform .5s cubic-bezier(.2, .7, .2, 1); user-select: none; }
 .hero-palabra span { display: inline-block; opacity: 0; transform: translateY(60%); animation: subir .9s cubic-bezier(.2, .7, .2, 1) forwards; animation-delay: calc(var(--i) * 70ms); }
 @keyframes subir { to { opacity: 1; transform: none; } }
+/* Reflectores de estreno: haces de luz que se cruzan detrás del robot. --de y --a son los ángulos entre los que se mueven */
+.luces { position: absolute; inset: 0; z-index: 1; opacity: .85; overflow: hidden; pointer-events: none; }
+.haz { --w: 17rem; position: absolute; bottom: -8%; left: var(--x); width: var(--w); height: 150%; margin-left: calc(var(--w) / -2); transform-origin: 50% 100%; transform: rotate(var(--de)); animation: barrer var(--t) ease-in-out var(--r, 0s) infinite alternate; will-change: transform; filter: blur(6px); }
+.haz::before { content: ""; position: absolute; inset: 0; clip-path: polygon(48.5% 100%, 51.5% 100%, 100% 0, 0 0); background: linear-gradient(to top, rgba(214, 255, 134, .95), rgba(181, 255, 43, .72) 40%, rgba(181, 255, 43, .42) 72%, rgba(181, 255, 43, .12)); }
+.haz::after { content: ""; position: absolute; inset: 0; clip-path: polygon(49.5% 100%, 50.5% 100%, 68% 0, 32% 0); background: linear-gradient(to top, rgba(255, 255, 255, .9), rgba(255, 255, 255, .28) 55%, transparent); }
+.h1 { --x: 8%; --de: -6deg; --a: 30deg; --t: 11s; }
+.h2 { --x: 30%; --de: 22deg; --a: -24deg; --t: 13s; --r: -5s; }
+.h3 { --x: 62%; --de: -30deg; --a: 16deg; --t: 12s; --r: -8s; }
+.h4 { --x: 84%; --de: 12deg; --a: -32deg; --t: 10s; --r: -2s; }
+.h5 { --x: 98%; --de: -36deg; --a: 2deg; --t: 14s; --r: -9s; }
+@keyframes barrer { to { transform: rotate(var(--a)); } }
+@media (max-width: 700px) { .haz { --w: 9rem; } .h5 { display: none; } }
 .hero-robot { position: absolute; z-index: 2; left: 50%; bottom: 0; width: min(38rem, 60svh); transform: translateX(-50%); animation: entrar 1.2s cubic-bezier(.2, .7, .2, 1) .35s both; }
 @keyframes entrar { from { opacity: 0; transform: translateX(-50%) translateY(90px); } }
 .hero-robot .cabeza { transform-box: view-box; transform-origin: 260px 330px; transition: transform .25s ease-out; }
@@ -106,8 +118,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 .hero-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 1.4rem; margin-top: 1.7rem; font-size: .9rem; }
 .hero-acciones a.liga { border-bottom: 1px solid rgba(255, 255, 255, .55); padding-bottom: .15rem; }
 .hero-der { position: absolute; z-index: 4; right: max(1.25rem, calc(50% - 38rem)); bottom: 2.4rem; width: 17.5rem; }
-.hero-der > p { font-size: .95rem; line-height: 1.5; color: #fff; margin-bottom: 1.2rem; text-shadow: 0 1px 12px rgba(0, 0, 0, .35); }
-.hero-der mark { background: var(--lima); color: var(--texto); font-weight: 600; border-radius: .3rem; padding: 0 .3rem; }
+.hero-der > p { font-size: .95rem; line-height: 1.5; color: #fff; margin-bottom: 1.2rem; text-shadow: 0 0 3px rgba(0, 0, 0, .75), 0 1px 16px rgba(0, 0, 0, .85); }
+.hero-der mark { text-shadow: none; background: var(--lima); color: var(--texto); font-weight: 600; border-radius: .3rem; padding: 0 .3rem; }
 .demo { border-radius: 1.4rem; background: linear-gradient(160deg, #182018, #0b0f0b 65%); border: 1px solid rgba(181, 255, 43, .18); padding: 1rem; color: #fff; }
 .demo-cab { display: flex; align-items: center; gap: .6rem; font-size: .85rem; font-weight: 600; }
 .demo-cab em { margin-left: auto; font-style: normal; font-size: .7rem; font-weight: 500; border: 1px solid var(--linea-osc); border-radius: 999px; padding: .2rem .6rem; color: rgba(255, 255, 255, .65); }
@@ -396,7 +408,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .rv, .ag { opacity: 1 !important; transform: none !important; }
-  /* la franja de palabras se mueve siempre, solo que más despacio */
+  /* los reflectores y la franja de palabras se mueven siempre, solo que más despacio */
+  .luces .haz { animation: barrer 26s ease-in-out var(--r, 0s) infinite alternate !important; }
   .cinta .corre > div { animation: cinta 70s linear infinite !important; }
   .cinta .corre.vuelve > div { animation: cinta 84s linear infinite reverse !important; }
   .hero-palabra span { opacity: 1; transform: none; }
@@ -466,6 +479,8 @@ button { font: inherit; cursor: pointer; border: 0; background: none; color: inh
 <!-- ═════════ 1 · Portada ═════════ -->
 <section class="hero">
   <div class="hero-palabra" aria-hidden="true"></div>
+  <!-- Reflectores que barren el cielo, detrás del robot -->
+  <div class="luces" aria-hidden="true"><i class="haz h1"></i><i class="haz h2"></i><i class="haz h3"></i><i class="haz h4"></i><i class="haz h5"></i></div>
 
   <div class="hero-robot" aria-hidden="true">
     <svg viewBox="0 0 520 720">
