@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
+import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 
 const LAST_UPDATED = "22 de septiembre de 2026";
@@ -16,7 +16,7 @@ export default function TermsOfServicePage() {
 
       <div className="relative mx-auto max-w-2xl px-6 py-12">
         <Link href="/" className="flex items-center gap-3">
-          <FunnelsLogoMark className="h-7 w-7 flex-none" />
+          <FunnelsLogoBadge size="sm" />
           <span className="text-sm font-bold tracking-tight text-ink">Funnels Labs</span>
         </Link>
 

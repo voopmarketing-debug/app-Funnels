@@ -349,7 +349,7 @@ export function FlowStudio({ businessId, automationId, initialName, initialEnabl
                     )}
                     <StepForm key={selectedStep.id} step={selectedStep} flow={flow} data={data} onChange={onStepChange} />
                     {canEdit && (
-                      <button type="button" onClick={() => removeSelected(selectedStep)} className={`${inputClass} text-center font-semibold text-[#ff6b4a] hover:bg-[#ff6b4a]/10`}>
+                      <button type="button" onClick={() => removeSelected(selectedStep)} className={`${inputClass} text-center font-semibold text-error hover:bg-[#ff6b4a]/10`}>
                         Quitar este paso
                       </button>
                     )}

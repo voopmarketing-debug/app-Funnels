@@ -13,6 +13,8 @@
 .cx-card {
   /* pieces of the drawing: its paper, the ink on it, and the soft lines */
   --papel: #262c27;
+  --pieza: #2a302b;
+  --pieza-2: #343c35;
   --tinta: #f4f4f0;
   --linea: rgba(255, 255, 255, 0.2);
   position: relative;
@@ -21,7 +23,7 @@
   flex-direction: column;
   overflow: hidden;
   scroll-margin-top: 6rem;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid color-mix(in srgb, var(--tinta) 9%, transparent);
   border-radius: 1.25rem;
   padding: 0.8rem;
   background: #161816;
@@ -69,9 +71,22 @@
 
 .cx-card[data-tono="falta"] {
   --papel: #1e221f;
-  --linea: rgba(255, 255, 255, 0.15);
-  border: 1.5px dashed rgba(255, 255, 255, 0.26);
+  --linea: color-mix(in srgb, var(--tinta) 15%, transparent);
+  border: 1.5px dashed color-mix(in srgb, var(--tinta) 26%, transparent);
   background: #101210;
+}
+
+/* Light look: what is missing is a white card with a dashed edge. */
+:root[data-theme="light"] .cx-card[data-tono="falta"] {
+  --papel: #eceee9;
+  --pieza: #e2e6dc;
+  --pieza-2: #d3d8cd;
+  --tinta: #0b0d0b;
+  background: #fff;
+  color: #0b0d0b;
+}
+:root[data-theme="light"] .cx-card[data-tono="falta"]:hover {
+  border-color: #0b0d0b;
 }
 
 .cx-card:hover {
@@ -120,8 +135,8 @@
   }
 
   [data-tono="falta"] > & {
-    background: rgba(255, 255, 255, 0.1);
-    color: #f4f4f0;
+    background: color-mix(in srgb, var(--tinta) 10%, transparent);
+    color: var(--tinta);
   }
 
   .cx-card > &[data-aviso="true"] {
@@ -217,7 +232,7 @@
   }
 
   [data-tono="negro"] & {
-    background: #2a302b;
+    background: var(--pieza);
   }
 
   [data-tono="falta"] & {
@@ -284,7 +299,7 @@
   color: #fff;
 
   [data-tono="falta"] & {
-    background: #2a302b;
+    background: var(--pieza);
   }
 }
 
@@ -314,7 +329,7 @@
     overflow: hidden;
     border-radius: 0.9rem;
     aspect-ratio: 1;
-    background: #343c35;
+    background: var(--pieza-2);
     box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.7);
     transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
@@ -352,7 +367,7 @@
   &[data-vacia="true"] > span {
     border: 1.5px dashed var(--linea);
     background: var(--papel);
-    color: rgba(255, 255, 255, 0.45);
+    color: color-mix(in srgb, var(--tinta) 45%, transparent);
     box-shadow: none;
   }
 }
@@ -370,7 +385,7 @@
 
   &[data-vacia="true"] {
     border: 1.5px dashed var(--linea);
-    color: rgba(255, 255, 255, 0.45);
+    color: color-mix(in srgb, var(--tinta) 45%, transparent);
   }
 }
 
@@ -389,7 +404,7 @@
   }
 
   [data-vacia="true"] > & {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--tinta) 5%, transparent);
     color: inherit;
   }
 }
@@ -464,11 +479,11 @@
 
   &[data-vacia="true"] {
     border: 1.5px dashed var(--linea);
-    color: rgba(255, 255, 255, 0.5);
+    color: color-mix(in srgb, var(--tinta) 50%, transparent);
   }
 
   &[data-vacia="true"] b {
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--tinta) 8%, transparent);
     color: inherit;
   }
 }
@@ -503,7 +518,7 @@
   white-space: nowrap;
 
   [data-vacia="true"] > & {
-    color: rgba(255, 255, 255, 0.55);
+    color: color-mix(in srgb, var(--tinta) 55%, transparent);
   }
 }
 
@@ -524,8 +539,8 @@
   }
 
   [data-tono="falta"] & {
-    background: #262c27;
-    color: rgba(255, 255, 255, 0.5);
+    background: var(--papel);
+    color: color-mix(in srgb, var(--tinta) 50%, transparent);
   }
 }
 
@@ -544,7 +559,7 @@
   }
 
   &[data-vacia="true"] .cx-curva-linea {
-    stroke: rgba(255, 255, 255, 0.28);
+    stroke: color-mix(in srgb, var(--tinta) 28%, transparent);
     stroke-width: 2;
     stroke-dasharray: 5 7;
   }
@@ -607,7 +622,7 @@
     height: 0.45rem;
     overflow: hidden;
     border-radius: 99px;
-    background: rgba(255, 255, 255, 0.13);
+    background: color-mix(in srgb, var(--tinta) 13%, transparent);
   }
 
   & > span:last-child > span {
@@ -720,5 +735,5 @@
 /* Ventana ancha: fondo liso, sin el degradado de las demás. */
 .cx-dialogo {
   height: fit-content;
-  background: #161816;
+  background: var(--surface);
 }

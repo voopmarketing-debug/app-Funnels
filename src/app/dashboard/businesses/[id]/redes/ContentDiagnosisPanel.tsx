@@ -11,14 +11,14 @@ type Current = { diagnosis: ContentDiagnosis; generatedAt: string } | null;
 
 const TABS = [
   { key: "todo", label: "Qué hacer", dot: "bg-accent" },
-  { key: "good", label: "Funciona", dot: "bg-[#b5ff2b]" },
+  { key: "good", label: "Funciona", dot: "bg-[var(--punto-bien)]" },
   { key: "bad", label: "No funciona", dot: "bg-error" },
 ] as const;
 
 function verdict(score: number) {
-  if (score >= 8) return { label: "Tu contenido conecta muy bien", color: "#b5ff2b", bg: "rgba(181,255,43,0.16)", text: "var(--status-good)" };
-  if (score >= 5) return { label: "Va bien, pero puede atraer más", color: "#e4e7e0", bg: "rgba(228,231,224,0.16)", text: "var(--status-warn)" };
-  return { label: "Tu contenido no está conectando", color: "#ff6b4a", bg: "rgba(255,107,74,0.18)", text: "var(--status-bad)" };
+  if (score >= 8) return { label: "Tu contenido conecta muy bien", color: "var(--punto-bien)", bg: "rgba(181,255,43,0.16)", text: "var(--status-good)" };
+  if (score >= 5) return { label: "Va bien, pero puede atraer más", color: "var(--punto-medio)", bg: "rgba(228,231,224,0.16)", text: "var(--status-warn)" };
+  return { label: "Tu contenido no está conectando", color: "var(--punto-mal)", bg: "rgba(255,107,74,0.18)", text: "var(--status-bad)" };
 }
 
 const NETWORK_STYLE: Record<ContentIdea["red"], string> = {
@@ -49,9 +49,9 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function adsVerdict(score: number) {
-  if (score >= 8) return { label: "Tus anuncios rinden muy bien", color: "#b5ff2b", bg: "rgba(181,255,43,0.16)", text: "var(--status-good)" };
-  if (score >= 5) return { label: "Rinden, pero puedes pagar menos por cliente", color: "#e4e7e0", bg: "rgba(228,231,224,0.16)", text: "var(--status-warn)" };
-  return { label: "Estás gastando más de lo que te traen", color: "#ff6b4a", bg: "rgba(255,107,74,0.18)", text: "var(--status-bad)" };
+  if (score >= 8) return { label: "Tus anuncios rinden muy bien", color: "var(--punto-bien)", bg: "rgba(181,255,43,0.16)", text: "var(--status-good)" };
+  if (score >= 5) return { label: "Rinden, pero puedes pagar menos por cliente", color: "var(--punto-medio)", bg: "rgba(228,231,224,0.16)", text: "var(--status-warn)" };
+  return { label: "Estás gastando más de lo que te traen", color: "var(--punto-mal)", bg: "rgba(255,107,74,0.18)", text: "var(--status-bad)" };
 }
 
 function AdIdeaCard({ idea }: { idea: AdIdea }) {

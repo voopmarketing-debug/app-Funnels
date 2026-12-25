@@ -5,8 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { confirmEmailToken } from "@/lib/emailVerification";
 import { maskEmail } from "@/lib/logPrivacy";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
-import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
 import { ResendButton } from "./ResendButton";
 
 export const metadata = { title: "Confirma tu correo" };
@@ -16,10 +15,9 @@ function Shell({ children }: { children: React.ReactNode }) {
     <main className="relative flex flex-1 items-center justify-center overflow-hidden p-6">
       <div className="fl-ambient-bg" />
       <div className="fl-grid-bg pointer-events-none absolute inset-0" />
-      <ThemeToggle className="fl-nav-icon absolute right-4 top-4 z-10" />
       <div className="relative w-full max-w-sm space-y-6 fl-card-hero p-7">
         <div className="flex items-center gap-3">
-          <FunnelsLogoMark className="h-7 w-7 flex-none" />
+          <FunnelsLogoBadge size="sm" />
           <span className="text-sm font-bold tracking-tight text-ink">Funnels Labs</span>
         </div>
         {children}

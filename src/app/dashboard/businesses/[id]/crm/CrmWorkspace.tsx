@@ -22,7 +22,7 @@ const DATE_OPTIONS: { key: DateFilter; label: string }[] = [
 const PRESETS: { key: Preset; label: string; dot: string }[] = [
   { key: "all", label: "Todos los contactos", dot: "bg-accent" },
   { key: "pending", label: "Sin respuesta", dot: "bg-[#ff6b4a]" },
-  { key: "unread", label: "No leídos", dot: "bg-[#e4e7e0]" },
+  { key: "unread", label: "No leídos", dot: "bg-[var(--punto-medio)]" },
   { key: "appointment", label: "Con cita agendada", dot: "bg-[#8f978c]" },
 ];
 

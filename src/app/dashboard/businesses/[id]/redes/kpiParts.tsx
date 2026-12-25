@@ -5,12 +5,12 @@ import type { Level, Tone } from "@/lib/contentKpis";
 // told by its dot alone.
 
 export const LEVEL_STYLE: Record<Level, { dot: string; bg: string; fg: string; label: string }> = {
-  good: { dot: "#b5ff2b", bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", label: "Bien" },
-  ok: { dot: "#e4e7e0", bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", label: "Aceptable" },
-  weak: { dot: "#ff6b4a", bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", label: "Mejorar" },
+  good: { dot: "var(--punto-bien)", bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", label: "Bien" },
+  ok: { dot: "var(--punto-medio)", bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", label: "Aceptable" },
+  weak: { dot: "var(--punto-mal)", bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", label: "Mejorar" },
 };
 
-export const TONE_DOT: Record<Tone, string> = { good: "#b5ff2b", warn: "#e4e7e0", bad: "#ff6b4a" };
+export const TONE_DOT: Record<Tone, string> = { good: "var(--punto-bien)", warn: "var(--punto-medio)", bad: "var(--punto-mal)" };
 
 export function LevelPill({ level }: { level: Level }) {
   const s = LEVEL_STYLE[level];

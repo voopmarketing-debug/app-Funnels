@@ -38,7 +38,7 @@ const VERDICT: Record<CampaignVerdict, { tone: "lima" | "gris" | "coral" | undef
   pausar: { tone: "coral", text: "No está rindiendo" },
   poco_dato: { tone: undefined, text: "Faltan datos" },
 };
-const TIP_DOT = { good: "#b5ff2b", warn: "#e4e7e0", bad: "#ff6b4a" };
+const TIP_DOT = { good: "var(--punto-bien)", warn: "var(--punto-medio)", bad: "var(--punto-mal)" };
 const VERDICT_ORDER: CampaignVerdict[] = ["pausar", "optimizar", "escalar", "mantener", "poco_dato"];
 
 const STATUS: Record<string, { label: string; on: boolean }> = {

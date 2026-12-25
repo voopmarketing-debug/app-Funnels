@@ -126,7 +126,7 @@
   font-size: 0.86rem;
 }
 .rt-cuenta summary .pn-barra {
-  background: #3a413a;
+  background: var(--surface-3);
 }
 .rt-sigla {
   display: grid;

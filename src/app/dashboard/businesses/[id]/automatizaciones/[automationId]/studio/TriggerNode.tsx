@@ -26,7 +26,7 @@ export function TriggerNode({ data, selected }: NodeProps<TriggerFlowNode>) {
     >
       <p className="text-sm font-semibold text-accent"><IconText text="⚡ Disparadores" /></p>
       {shown.length === 0 ? (
-        <p className="mt-1 text-xs text-[#ff6b4a]">Falta uno: toca aquí para agregarlo.</p>
+        <p className="mt-1 text-xs text-error">Falta uno: toca aquí para agregarlo.</p>
       ) : (
         <ul className="mt-1.5 space-y-1">
           {shown.map((s, i) => (

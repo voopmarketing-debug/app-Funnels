@@ -6,7 +6,6 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SignupShell } from "@/components/SignupShell";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { safeCallbackPath } from "@/lib/safeRedirect";
 import { useIsStoreApp } from "@/lib/useStoreApp";
@@ -92,7 +91,6 @@ function LoginForm() {
 
   return (
     <SignupShell
-      topRight={<ThemeToggle className="fl-nav-icon" />}
       aside={
         <div className="space-y-2">
           <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">Todo tu negocio, en un solo lugar</h2>

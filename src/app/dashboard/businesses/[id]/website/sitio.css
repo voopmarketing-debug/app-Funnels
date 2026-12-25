@@ -249,7 +249,7 @@
   font-weight: 600;
 }
 .sw-estado[data-tono="lima"] {
-  background: var(--accent);
+  background: #b5ff2b;
 }
 @media (hover: hover) {
   .sw-foto:hover::after,

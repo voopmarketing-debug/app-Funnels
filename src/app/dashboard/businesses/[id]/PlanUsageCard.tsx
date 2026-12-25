@@ -9,10 +9,10 @@ import { RingStat } from "@/components/RingStat";
 import { AddonStore } from "@/components/AddonStore";
 
 const STATUS_STYLES: Record<PlanUsageStatus, { bar: string; label: string; text: string }> = {
-  good: { bar: "#b5ff2b", label: "Bien", text: "#b5ff2b" },
-  warning: { bar: "#e4e7e0", label: "Cerca del límite", text: "#e4e7e0" },
-  critical: { bar: "#ff6b4a", label: "Límite superado", text: "#ff6b4a" },
-  unlimited: { bar: "#b5ff2b", label: "Ilimitado", text: "#8a8a86" },
+  good: { bar: "var(--punto-bien)", label: "Bien", text: "var(--status-good)" },
+  warning: { bar: "var(--punto-medio)", label: "Cerca del límite", text: "var(--status-warn)" },
+  critical: { bar: "var(--punto-mal)", label: "Límite superado", text: "var(--status-bad)" },
+  unlimited: { bar: "var(--punto-bien)", label: "Ilimitado", text: "var(--ink-faint)" },
 };
 
 export function PlanUsageCard({

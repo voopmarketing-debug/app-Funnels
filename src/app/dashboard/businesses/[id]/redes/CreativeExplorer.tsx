@@ -51,10 +51,10 @@ export type CreativeCard = {
 };
 
 const VERDICT_STYLE: Record<CreativeVerdict, { bg: string; fg: string; dot: string }> = {
-  escalar: { bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "#b5ff2b" },
-  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "#b5ff2b" },
-  optimizar: { bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "#e4e7e0" },
-  reemplazar: { bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "#ff6b4a" },
+  escalar: { bg: "rgba(181,255,43,0.16)", fg: "var(--status-good)", dot: "var(--punto-bien)" },
+  mantener: { bg: "rgba(12,163,12,0.08)", fg: "var(--status-good)", dot: "var(--punto-bien)" },
+  optimizar: { bg: "rgba(228,231,224,0.16)", fg: "var(--status-warn)", dot: "var(--punto-medio)" },
+  reemplazar: { bg: "rgba(255,107,74,0.18)", fg: "var(--status-bad)", dot: "var(--punto-mal)" },
   poco_dato: { bg: "rgba(138,138,134,0.14)", fg: "var(--ink-muted)", dot: "#8a8a86" },
 };
 
@@ -169,7 +169,7 @@ export function CreativeExplorer({ scopes, currency }: { scopes: CreativeCard[];
           )}
           {status && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-ink-muted">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "#b5ff2b" : "#8a8a86" }} />
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: status.on ? "var(--punto-bien)" : "#8a8a86" }} />
               {status.label}
             </span>
           )}

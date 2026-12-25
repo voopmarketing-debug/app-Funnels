@@ -240,7 +240,7 @@ export function SalesDiagnosisPanel({
 const TABS = [
   { key: "todo", label: "Qué hacer", dot: "bg-accent" },
   { key: "fix", label: "Te cuesta", dot: "bg-error" },
-  { key: "good", label: "Lo bueno", dot: "bg-[#b5ff2b]" },
+  { key: "good", label: "Lo bueno", dot: "bg-[var(--punto-bien)]" },
 ] as const;
 
 function scoreVerdict(score: number): { label: string; color: string; bg: string; text: string } {

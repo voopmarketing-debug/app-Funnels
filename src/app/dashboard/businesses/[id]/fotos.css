@@ -33,7 +33,7 @@
   gap: 0.5rem;
   border-radius: 22px;
   padding: 0.75rem;
-  background: #0d0f0d;
+  background: var(--hondo);
 }
 .ft-lista ul {
   position: relative;
@@ -69,12 +69,12 @@
   color: #fff;
 }
 .ft-boton[data-tono="suave"] {
-  background: #2b312b;
-  color: #fff;
+  background: var(--surface-3);
+  color: var(--ink);
 }
 .ft-boton:disabled {
-  background: #2b312b;
-  color: #a5a9a2;
+  background: var(--surface-3);
+  color: var(--ink-muted);
 }
 .ft-marco :is(button, a):focus-visible {
   outline: 2px solid #b5ff2b;
@@ -94,7 +94,7 @@
   transition: background 0.15s;
 }
 .ft-fila:hover {
-  background: #1b1f1a;
+  background: var(--surface-2);
 }
 .ft-fila[aria-current="true"] {
   background: #b5ff2b;
@@ -109,7 +109,7 @@
   white-space: nowrap;
 }
 .ft-fila small {
-  color: #a5a9a2;
+  color: var(--ink-muted);
   font-size: 0.8rem;
 }
 .ft-fila[aria-current="true"] small {
@@ -124,7 +124,7 @@
   place-items: center;
   overflow: hidden;
   border-radius: 11px;
-  background: #2b312b;
+  background: var(--surface-3);
 }
 .ft-mini:has(.ft-hoja) {
   background: #ff6b4a;
@@ -154,17 +154,17 @@
   gap: 0.2rem 0.75rem;
   margin-top: auto;
   padding: 0.6rem 0.5rem 0.15rem;
-  color: #a5a9a2;
+  color: var(--ink-muted);
   font-size: 0.8rem;
 }
 .ft-cuenta span {
-  color: #ffb3a1;
+  color: var(--status-bad);
 }
 .ft-lleno {
   border-radius: 16px;
   padding: 0.75rem 0.9rem;
-  background: #20241f;
-  color: #d5d8d2;
+  background: var(--surface-2);
+  color: var(--ink);
   font-size: 0.86rem;
 }
 .ft-subiendo {
@@ -175,7 +175,7 @@
   overflow: hidden;
   border-radius: 13px;
   padding: 0.65rem 0.85rem 0.8rem;
-  background: #20241f;
+  background: var(--surface-2);
   font-size: 0.84rem;
 }
 .ft-subiendo i {
@@ -218,7 +218,7 @@
   min-height: 15rem;
   overflow: hidden;
   border-radius: 22px;
-  background: #20241f;
+  background: var(--surface-2);
 }
 .ft-grande img {
   position: absolute;
@@ -239,6 +239,9 @@
   padding: 0.8rem 1.05rem 0.85rem;
   background: #fff;
   color: #0b0d0b;
+}
+:root[data-theme="light"] .ft-campo {
+  background: var(--surface-2);
 }
 .ft-campo:focus-within {
   box-shadow: 0 0 0 3px #b5ff2b;
@@ -330,7 +333,7 @@
   place-items: center;
   overflow: hidden;
   border-radius: 14px;
-  background: #20241f;
+  background: var(--surface-2);
 }
 .ft-adjunto[data-pdf="true"] {
   height: 9.5rem;

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { registerBusiness, type RegisterState } from "@/lib/actions";
 import { INDUSTRY_OPTIONS } from "@/lib/agentOptions";
 import { SignupShell } from "@/components/SignupShell";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 
@@ -18,7 +17,6 @@ export default function RegisterPage() {
   return (
     <SignupShell
       step={1}
-      topRight={<ThemeToggle className="fl-nav-icon" />}
       aside={
         <div className="space-y-2">
           <h2 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance]">Crea tu sistema de ventas con IA</h2>

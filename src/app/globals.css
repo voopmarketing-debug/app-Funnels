@@ -4,7 +4,7 @@
  * Funnels Labs brand tokens.
  * Dark is the default brand look, but the client can switch to a light
  * variant from the theme toggle (see ThemeToggle.tsx) — persisted in
- * localStorage as `fl-theme` and applied via [data-theme] on <html>,
+ * localStorage and applied via [data-theme] on <html>,
  * set as early as possible (see the inline script in layout.tsx) to avoid
  * a flash of the wrong theme on load.
  */
@@ -17,6 +17,10 @@
   --series-fb: #e4e7e0;
   --series-ig: #b5ff2b;
   --status-warn: #e4e7e0;
+  /* The same three states as a dot, a bar or a badge with black text. */
+  --punto-bien: #b5ff2b;
+  --punto-medio: #e4e7e0;
+  --punto-mal: #ff6b4a;
   --status-bad: #ff8a6f;
   --status-trial: #e4e7e0;
 
@@ -43,42 +47,48 @@
   --glow-blue: 143, 149, 140;
 }
 
-/* Light variant — same brand hues, re-balanced for a white surface: the
- * accent green/purple are deepened so they stay legible as text (the
- * neon dark-mode shades fail contrast on white), while accent-ink flips
- * to white since it's the text color placed on top of an accent-filled
- * button/badge. */
+/* Light variant. Lime is only ever a fill with black on top: as a letter, a line or an icon on white it cannot be read,
+   so there the accent is black (and a dark green where the color says "good"). The filled buttons get their lime back
+   right below. */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --status-good: #157a15;
-  --series-fb: #4457e0;
-  --series-ig: #c93d84;
-  --status-warn: #8f5a00;
-  --status-bad: #b42828;
-  --status-trial: #0b6a96;
+  --status-good: #2f6200;
+  --series-fb: #59615a;
+  --series-ig: #6fb000;
+  --status-warn: #52584f;
+  --punto-bien: #83cc00;
+  --punto-medio: #a3aa9e;
+  --punto-mal: #ff6b4a;
+  --status-bad: #b3300f;
+  --status-trial: #52584f;
 
-  --background: #f6f6f2;
+  --background: #f3f5ef;
   --surface: #ffffff;
-  --surface-2: #f0f0eb;
-  --surface-3: #dfe3da;
-  --border: #e2e2db;
-  --border-strong: #cbcbc2;
+  --surface-2: #e9ece4;
+  --surface-3: #dce0d5;
+  --border: rgba(11, 13, 11, 0.11);
+  --border-strong: rgba(11, 13, 11, 0.28);
 
-  --ink: #16160f;
-  --ink-muted: #3d3d35;
-  --ink-faint: #5c5c53;
+  --ink: #0b0d0b;
+  --ink-muted: #51574e;
+  --ink-faint: #5d6359;
 
-  --accent: #5c8a00;
-  --accent-hover: #4a7000;
-  --accent-ink: #ffffff;
-  --accent-secondary: #7c3aed;
-  --error: #c8402e;
+  --accent: #0b0d0b;
+  --accent-hover: #2b312b;
+  --accent-ink: #b5ff2b;
+  --accent-secondary: #52584f;
+  --error: #b3300f;
 
-  --glow-accent: 92, 138, 0;
-  --glow-secondary: 124, 58, 237;
-  --glow-amber: 179, 111, 0;
-  --glow-blue: 26, 96, 194;
+  --glow-accent: 11, 13, 11;
+  --glow-secondary: 82, 88, 79;
+  --glow-amber: 143, 90, 0;
+  --glow-blue: 82, 88, 79;
+}
+:root[data-theme="light"] :is(button, a, label, [role="button"]).bg-accent:not(:is(.pn-gris, .pn-lima, .pn-blanco, .pn-coral, .ch-dato) *) {
+  --accent: #b5ff2b;
+  --accent-hover: #a5ef18;
+  --accent-ink: #0b0d0b;
 }
 
 @theme inline {
@@ -219,6 +229,9 @@ dialog::backdrop {
       radial-gradient(130% 160% at 100% 0%, rgba(var(--glow-accent), 0.14), transparent 60%),
       radial-gradient(130% 160% at 0% 100%, rgba(var(--glow-secondary), 0.1), transparent 60%),
       var(--surface);
+  }
+  :where(:root[data-theme="light"]) .fl-card-hero {
+    background: var(--surface);
   }
 
   /* Fixed ambient glow behind the whole dashboard shell — two soft color
@@ -446,13 +459,13 @@ a:active {
       inset 0 1px 0 rgba(255, 255, 255, 0.07),
       0 1px 0 var(--border-strong);
   }
-  :root[data-theme="light"] .fl-raised {
+  :where(:root[data-theme="light"]) .fl-raised {
     box-shadow:
       inset 0 1px 0 #fff,
       0 2px 0 var(--border-strong),
       0 8px 18px -12px rgba(22, 22, 15, 0.35);
   }
-  :root[data-theme="light"] .fl-seg {
+  :where(:root[data-theme="light"]) .fl-seg {
     box-shadow:
       inset 0 2px 4px rgba(22, 22, 15, 0.08),
       inset 0 -1px 0 #fff;
@@ -473,7 +486,7 @@ a:active {
       0 1px 0 rgba(0, 0, 0, 0.25),
       0 14px 34px -22px rgba(0, 0, 0, 0.7);
   }
-  :root[data-theme="light"] :is(.fl-card, .fl-card-hero) {
+  :where(:root[data-theme="light"]) :is(.fl-card, .fl-card-hero) {
     box-shadow:
       inset 0 1px 0 #fff,
       0 1px 2px rgba(22, 22, 15, 0.05),
@@ -529,7 +542,7 @@ a:active {
     transform: translateY(1px);
     box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.18);
   }
-  :root[data-theme="light"] :is(button, a).border-border-strong:not(.bg-accent) {
+  :where(:root[data-theme="light"]) :is(button, a).border-border-strong:not(.bg-accent) {
     box-shadow:
       inset 0 1px 0 #fff,
       0 1px 0 var(--border-strong),
@@ -819,6 +832,17 @@ select.fl-select-key:focus-visible {
     display: grid;
   }
 
+  .fl-nav-theme {
+    flex: none;
+    padding: 0 0.75rem;
+  }
+
+  .fl-nav-theme > .fl-nav-item {
+    width: 100%;
+    height: 2.4rem;
+    color: var(--ink-muted);
+  }
+
   .fl-nav-space {
     min-height: 0.35rem;
     flex: 0 1 0.85rem;
@@ -1007,7 +1031,8 @@ select.fl-select-key:focus-visible {
       padding: 0.7rem 0.7rem 0.35rem;
     }
 
-    .fl-nav-list {
+    .fl-nav-list,
+    .fl-nav-theme {
       padding-inline: 0.6rem;
     }
 

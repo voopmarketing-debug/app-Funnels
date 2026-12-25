@@ -26,6 +26,60 @@
   --status-trial: #e4e7e0;
   --glow-secondary: 228, 231, 224;
   --glow-blue: 143, 149, 140;
+  /* a field sunk in a card, the chosen filter, and "waiting for you" */
+  --hondo: #0d0f0d;
+  --elegido: #fff;
+  --elegido-tinta: #0b0d0b;
+  --espera: rgba(181, 255, 43, 0.16);
+  --espera-tinta: #c9ff66;
+  /* the drawing of a flow that is off (FlowDrawing.tsx) */
+  --dib-linea: #7d857a;
+  --dib-carta: #3a423a;
+  --dib-texto: #e4e7e0;
+  --dib-suave: #6d756b;
+  --dib-inicio: #e4e7e0;
+}
+
+/* The light look (the sun / moon of the menu). Same idea as the light pieces below: black ink, black accents, and lime
+   only as a fill. A piece that must stay dark says .pn-oscuro. */
+:where(:root[data-theme="light"]) .fl-app,
+:where(:root[data-theme="light"]) .fl-app dialog {
+  color-scheme: light;
+  --background: #f3f5ef;
+  --surface: #fff;
+  --surface-2: #e9ece4;
+  --surface-3: #dce0d5;
+  --border: rgba(11, 13, 11, 0.11);
+  --border-strong: rgba(11, 13, 11, 0.28);
+  --ink: #0b0d0b;
+  --ink-muted: #51574e;
+  --ink-faint: #5d6359;
+  --accent: #0b0d0b;
+  --accent-hover: #2b312b;
+  --accent-ink: #b5ff2b;
+  --accent-secondary: #52584f;
+  --error: #b3300f;
+  --status-good: #2f6200;
+  --status-warn: #52584f;
+  --status-bad: #b3300f;
+  --status-trial: #52584f;
+  --glow-accent: 11, 13, 11;
+  --glow-secondary: 82, 88, 79;
+  --glow-blue: 82, 88, 79;
+  --hondo: #e9ece4;
+  --elegido: #0b0d0b;
+  --elegido-tinta: #fff;
+  --espera: rgba(181, 255, 43, 0.55);
+  --espera-tinta: #26390a;
+  --dib-linea: #8f978b;
+  --dib-carta: #dce0d5;
+  --dib-texto: #6b7267;
+  --dib-suave: #a5ac9f;
+  --dib-inicio: #b5bbb0;
+}
+.fl-app .pn-oscuro {
+  background: #161816;
+  color: var(--ink);
 }
 
 .fl-app {
@@ -38,7 +92,7 @@
 }
 
 .fl-app .fl-ambient-bg {
-  background: #0a0a0a;
+  background: var(--background);
 }
 
 /* ── Light surfaces: whatever sits inside takes dark ink, and its main button turns black ── */
@@ -298,6 +352,11 @@
 .pn-btn-lima:hover:not(:disabled),
 .pn-btn[data-tono="lima"]:hover:not(:disabled) {
   background: var(--accent-hover);
+}
+:root[data-theme="light"] :is(.pn-btn-lima, .pn-btn[data-tono="lima"]):not(:is(.pn-gris, .pn-lima, .pn-blanco, .pn-coral) *) {
+  --accent: #b5ff2b;
+  --accent-hover: #a5ef18;
+  --accent-ink: #0b0d0b;
 }
 .pn-btn[data-tono="blanco"] {
   background: #fff;

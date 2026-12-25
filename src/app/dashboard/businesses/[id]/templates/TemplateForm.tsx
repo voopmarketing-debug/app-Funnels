@@ -370,7 +370,7 @@ export function NewTemplateForm({ businessId, onClose }: { businessId: string; o
               </div>
             </div>
             {converted.unrecognized.length > 0 && (
-              <p className="rounded-lg border border-[#e4e7e0]/50 bg-[#e4e7e0]/10 px-3 py-2 text-[13px] text-ink">
+              <p className="rounded-lg border border-border-strong bg-surface-2 px-3 py-2 text-[13px] text-ink">
                 No reconozco {converted.unrecognized.join(", ")}: se enviará tal cual, con los corchetes. Los datos que sí lleno están en el menú Datos.
               </p>
             )}

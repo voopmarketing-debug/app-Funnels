@@ -64,7 +64,7 @@ function TriggerCard({ index, trigger, data, onChange, onRemove }: { index: numb
     <li className="space-y-2.5 rounded-xl border border-border bg-background p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm font-semibold text-ink">{TRIGGER_LABELS[trigger.type]}</p>
-        <button type="button" onClick={onRemove} className="flex-none rounded-lg px-2 py-1 text-xs font-semibold text-[#ff6b4a] transition hover:bg-[#ff6b4a]/10" aria-label={`Quitar el disparador ${index + 1}`}>
+        <button type="button" onClick={onRemove} className="flex-none rounded-lg px-2 py-1 text-xs font-semibold text-error transition hover:bg-[#ff6b4a]/10" aria-label={`Quitar el disparador ${index + 1}`}>
           Quitar
         </button>
       </div>

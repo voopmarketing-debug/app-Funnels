@@ -199,6 +199,10 @@ function NavLinks({
         ))}
       </nav>
 
+      <div className="fl-nav-theme">
+        <ThemeToggle className="fl-nav-item" showLabel />
+      </div>
+
       <div className="fl-nav-foot">
         <div className="fl-nav-extras">
           {/* The floating button can be hidden; this always opens the assistant. */}
@@ -222,7 +226,6 @@ function NavLinks({
               </Link>
             </>
           )}
-          <ThemeToggle className="fl-nav-extra" showLabel />
         </div>
         <div className="fl-nav-me">
           <Link href="/dashboard/account" className="fl-nav-item" data-active={isActive("/dashboard/account")}>
@@ -314,6 +317,7 @@ export function DashboardSidebar({
           <span className="text-base font-bold tracking-tight text-ink">Funnels Labs</span>
         </Link>
         <div className="flex items-center gap-2">
+          <ThemeToggle className="flex h-11 w-9 items-center justify-center text-ink-muted transition hover:text-ink" />
           {mobileActions}
           <button
             type="button"

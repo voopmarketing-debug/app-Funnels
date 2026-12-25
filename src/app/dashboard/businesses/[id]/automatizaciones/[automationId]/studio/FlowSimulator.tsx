@@ -78,7 +78,7 @@ function RealTest({ businessId, automationId, dirty, canSend, isNew }: { busines
         Tu número de WhatsApp
         <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="300 123 4567" maxLength={20} className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-ink outline-none focus:border-accent" />
       </label>
-      {dirty && <p className="text-xs text-[#ff6b4a]">Tienes cambios sin guardar: se prueba la última versión guardada. Guarda primero para probar lo nuevo.</p>}
+      {dirty && <p className="text-xs text-error">Tienes cambios sin guardar: se prueba la última versión guardada. Guarda primero para probar lo nuevo.</p>}
       <button type="button" onClick={send} disabled={busy || !canSend || phone.trim().length < 7} className="w-full rounded-xl border border-accent px-4 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent hover:text-accent-ink disabled:opacity-50">
         {busy ? "Enviando…" : "Enviarme la prueba"}
       </button>

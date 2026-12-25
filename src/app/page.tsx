@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
+import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
 import { AGENDA_CALL_URL, SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { STARTER_FEATURES, TRIAL_DAYS } from "@/lib/plans";
 
@@ -123,7 +123,7 @@ export default async function Home() {
 
       <header className="relative mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-3">
-          <FunnelsLogoMark className="h-7 w-7 flex-none" />
+          <FunnelsLogoBadge size="sm" />
           <span className="text-sm font-bold tracking-tight text-ink">Funnels Labs</span>
         </div>
         <div className="flex items-center gap-3">

@@ -170,7 +170,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
             {isStart && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Primer paso</span>}
           </span>
           <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-ink-muted [overflow-wrap:anywhere]">{summary(step)}</span>
-          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-[#ff6b4a]"><IconText text={`⚠ ${problems[0]}`} /></span>}
+          {problems.length > 0 && !open && <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-error"><IconText text={`⚠ ${problems[0]}`} /></span>}
         </button>
         <button type="button" onClick={() => h.onToggle(step.id)} aria-label={open ? "Cerrar" : "Editar este paso"} className="flex-none rounded-lg p-1.5 text-ink-muted transition hover:bg-surface-2 hover:text-ink">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className={`transition ${open ? "rotate-180" : ""}`} aria-hidden="true">
@@ -189,7 +189,7 @@ function StepCard({ step, h }: { step: Step; h: Handlers }) {
           )}
           <StepForm step={step} flow={h.flow} data={h.data} onChange={h.onChange} />
           <div className="flex justify-end border-t border-border pt-3">
-            <button type="button" onClick={() => h.onRemove(step.id)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#ff6b4a] transition hover:bg-[#ff6b4a]/10">
+            <button type="button" onClick={() => h.onRemove(step.id)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-error transition hover:bg-[#ff6b4a]/10">
               Quitar este paso
             </button>
           </div>

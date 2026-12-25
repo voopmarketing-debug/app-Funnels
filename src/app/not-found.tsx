@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FunnelsLogoMark } from "@/components/FunnelsLogoMark";
+import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
 
 // The 404 for everything outside the panel (a mistyped address, an old link).
 // Same look as the rest of the platform instead of Next's bare default.
@@ -9,7 +9,7 @@ export default function NotFound() {
       <div className="fl-ambient-bg" />
       <div className="fl-card-hero relative w-full max-w-md space-y-5 p-6 text-center sm:p-8">
         <div className="flex items-center justify-center gap-3">
-          <FunnelsLogoMark className="h-8 w-8 flex-none" />
+          <FunnelsLogoBadge size="sm" />
           <span className="font-bold tracking-tight text-ink">Funnels Labs</span>
         </div>
         <div className="space-y-2">

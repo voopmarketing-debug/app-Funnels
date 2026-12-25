@@ -311,7 +311,7 @@ export function LeadDetailPanel({
                   </form>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {TAG_SUGGESTIONS.filter((t) => !tagList.includes(t)).map((t) => (
-                      <button key={t} type="button" onClick={() => addTag(t)} className="ch-pastilla hover:!bg-[#323931]">
+                      <button key={t} type="button" onClick={() => addTag(t)} className="ch-pastilla hover:!bg-surface-3">
                         + {t}
                       </button>
                     ))}
