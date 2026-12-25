@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import type { InstagramAudience, SocialPost } from "@/lib/metaSocial";
 import { shortDate } from "./format";
+import { FacebookGlyph, InstagramGlyph } from "./icons";
 import { dec, fmt } from "./ui";
 
 // The pieces of the Métricas dashboard: a big followers banner, four headline numbers, a summary list, a donut for the
@@ -227,49 +228,48 @@ export function AudienceCard({ audience }: { audience: InstagramAudience }) {
 
 // ---- Best posts -----------------------------------------------------------------------------------------------------
 
-/** The posts people reacted to most, with a tile of their kind when Meta gives no picture. */
+/**
+ * The posts people reacted to most, each one as its picture: that is how you recognise it, not by reading its caption.
+ * Only a post without a picture shows the start of its text (it also stays behind a picture that no longer loads).
+ */
 export function BestPosts({ posts, max = 4 }: { posts: SocialPost[]; max?: number }) {
   const top = [...posts].sort((a, b) => b.interactions - a.interactions).slice(0, max);
   if (top.length === 0) return <p className="text-ink-muted">Aún no hay publicaciones en estas fechas.</p>;
   return (
     <ul className="rd-mejores">
       {top.map((p) => {
+        const network = p.network === "facebook" ? "Facebook" : "Instagram";
+        const date = shortDate(p.publishedAt).replace(/ \d{4}$/, "");
         const body = (
           <>
-            <span className="rd-miniatura">
-              {p.thumbnail ? (
+            <span className="rd-foto">
+              <span className="rd-foto-sin">
+                <Icon name={/video|reel/i.test(p.type) ? "video" : /texto|enlace/i.test(p.type) ? "chat" : "camera"} size={26} />
+                {p.text && <span>{p.text}</span>}
+              </span>
+              {p.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.thumbnail} alt="" loading="lazy" />
-              ) : (
-                <Icon name={/video|reel/i.test(p.type) ? "video" : /texto|enlace/i.test(p.type) ? "chat" : "camera"} size={22} />
               )}
+              <span className="rd-red">{p.network === "facebook" ? <FacebookGlyph /> : <InstagramGlyph />}</span>
             </span>
-            <span className="rd-mejores-t">
-              <b>{p.text || p.type}</b>
+            <span className="rd-pie">
+              <b>{fmt(p.interactions)}</b> {p.interactions === 1 ? "interacción" : "interacciones"}
               <small>
-                {p.network === "facebook" ? "Facebook" : "Instagram"} · {p.type} · {shortDate(p.publishedAt)}
+                {p.type}, {date}
               </small>
             </span>
-            <span className="rd-mejores-n">
-              <b>{fmt(p.interactions)}</b>
-              <small>interacciones</small>
-            </span>
-            {p.views != null && (
-              <span className="rd-mejores-n max-sm:!hidden">
-                <b>{fmt(p.views)}</b>
-                <small>vistas</small>
-              </span>
-            )}
           </>
         );
+        const name = `${p.type} de ${network} del ${date}${p.text ? `: ${p.text.slice(0, 80)}` : ""}`;
         return (
           <li key={p.id}>
             {p.permalink ? (
-              <Link href={p.permalink} target="_blank" rel="noopener noreferrer" className="pn-fila">
+              <Link href={p.permalink} target="_blank" rel="noopener noreferrer" aria-label={`Abrir ${name}. ${fmt(p.interactions)} interacciones`}>
                 {body}
               </Link>
             ) : (
-              <div className="pn-fila">{body}</div>
+              <div>{body}</div>
             )}
           </li>
         );
