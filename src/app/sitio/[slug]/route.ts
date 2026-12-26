@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { movedPage } from "@/lib/oldPageAddress";
 import { withSiteTracking } from "@/lib/siteTracking";
 import { renderStoredWebsite } from "@/lib/websiteRender";
 import { AGENDA_CONFIG_SELECT, renderAgendaPage } from "@/lib/agendaPage";
@@ -66,6 +67,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     },
   });
   if (!website) {
+    const moved = await movedPage(req, slug);
+    if (moved) return moved;
     return new NextResponse("Sitio no encontrado", { status: 404, headers: siteSecurityHeaders() });
   }
 

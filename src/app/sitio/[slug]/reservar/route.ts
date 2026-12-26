@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { movedPage } from "@/lib/oldPageAddress";
 import { submitAgendaBooking, previewAgendaBookingOutcome } from "@/lib/agendaBooking";
 import { blockedBookingOutcome, publicFormBlock } from "@/lib/abuseGuard";
 
@@ -33,6 +34,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
       },
     },
   });
+  if (!website) {
+    // 307 keeps the booking that was being sent.
+    const moved = await movedPage(req, slug, "/reservar");
+    if (moved) return moved;
+  }
   if (!website || website.pageType !== "agenda" || !website.agendaConfig) {
     return new NextResponse("Agenda no encontrada", { status: 404 });
   }

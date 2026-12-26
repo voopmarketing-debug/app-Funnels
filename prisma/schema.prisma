@@ -591,8 +591,21 @@ model Website {
   leads        WebsiteLead[]
   agendaConfig AgendaConfig?
   appointments Appointment[]
+  oldAddresses WebsiteOldAddress[]
 
   @@index([businessId])
+}
+
+// An address (slug) a page had before its owner changed it. Links already shared in ads and messages keep working:
+// they are sent to the page's current address (see lib/oldPageAddress.ts). Nobody else can take it meanwhile.
+model WebsiteOldAddress {
+  slug      String   @id
+  websiteId String
+  createdAt DateTime @default(now())
+
+  website Website @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId])
 }
 
 // One per agenda-type Website — its availability and where booking

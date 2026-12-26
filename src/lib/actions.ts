@@ -14,6 +14,8 @@ import { getBroadcastUsage, getContactUsage, remaining } from "@/lib/crmLimits";
 import { releaseOrphanAccount } from "@/lib/accounts";
 import { emailVerificationAvailable, sendVerificationEmail } from "@/lib/emailVerification";
 import { cleanGoogleTagId, cleanMetaPixelId } from "@/lib/siteTracking";
+import { addressProblem, cleanAddress } from "@/lib/pageAddress";
+import { isAddressFree } from "@/lib/pageAddressStore";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { checkCustomDomain } from "@/lib/customDomain";
@@ -2476,24 +2478,13 @@ export async function adminResetUserPassword(targetUserId: string): Promise<{ pa
   return { password: newPassword };
 }
 
-function slugifyText(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)+/g, "");
-}
-
 /** Clean, human-readable, and unique — the business name alone for a first page, name+page-label for extra ones; a short numeric suffix only on an actual collision. */
 async function generateUniqueWebsiteSlug(businessName: string, pageName: string, isFirstPage: boolean, excludeId?: string): Promise<string> {
-  const base = slugifyText(isFirstPage ? businessName : `${businessName} ${pageName}`) || "sitio";
+  const base = cleanAddress(isFirstPage ? businessName : `${businessName} ${pageName}`) || "sitio";
 
   for (let attempt = 0; attempt < 50; attempt++) {
     const candidate = attempt === 0 ? base : `${base}-${attempt + 1}`;
-    const existing = await prisma.website.findUnique({ where: { slug: candidate }, select: { id: true } });
-    if (!existing || existing.id === excludeId) return candidate;
+    if (await isAddressFree(candidate, excludeId ?? null)) return candidate;
   }
   return `${base}-${Date.now()}`;
 }
@@ -2891,26 +2882,6 @@ export async function setWebsitePublished(businessId: string, websiteId: string,
   } catch (err) {
     return builderError(`setWebsitePublished(${websiteId})`, err);
   }
-}
-
-/**
- * Just the internal label shown on the page's card in the list (e.g. "Paso
- * 2 — Agendar demo") — never the public URL/slug, which stays fixed once
- * generated so an existing link never breaks from a rename. Lets a client
- * with several pages tell them apart by which step of their funnel each one
- * is, instead of being stuck with the auto-numbered "Página 2".
- */
-export async function renameWebsitePage(businessId: string, websiteId: string, name: string): Promise<void> {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Not authenticated");
-  await requireBusinessMembership(session.user.id, businessId);
-
-  const trimmed = name.trim();
-  if (!trimmed) throw new Error("El nombre no puede estar vacío");
-
-  await prisma.website.update({ where: { id: websiteId, businessId }, data: { name: trimmed } });
-
-  revalidatePath(`/dashboard/businesses/${businessId}/website`);
 }
 
 /**
@@ -3545,7 +3516,7 @@ export async function createWebsiteFromTemplate(
 }
 
 /** A page that is only the owner's own HTML (uploaded as a file or pasted): "Subir mi HTML". */
-export async function createHtmlWebsite(businessId: string, input: { name?: string; html: string; whatsappNumber?: string }): Promise<BuilderResult<{ id: string }>> {
+export async function createHtmlWebsite(businessId: string, input: { name?: string; address?: string; html: string; whatsappNumber?: string }): Promise<BuilderResult<{ id: string }>> {
   try {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Tu sesión expiró, vuelve a iniciar sesión");
@@ -3554,6 +3525,14 @@ export async function createHtmlWebsite(businessId: string, input: { name?: stri
 
     const checked = checkUploadedHtml(input.html);
     if (!checked.ok) return { ok: false, error: checked.error };
+
+    // The address the owner chose; empty, one is made from the names.
+    const chosen = cleanAddress(input.address ?? "");
+    if (input.address?.trim()) {
+      const problem = addressProblem(chosen);
+      if (problem) return { ok: false, error: `Dirección de la página: ${problem}` };
+      if (!(await isAddressFree(chosen))) return { ok: false, error: "Esa dirección ya la usa otra página. Prueba con otra." };
+    }
 
     const phoneError = await rememberWhatsappNumber(businessId, input.whatsappNumber);
     if (phoneError) return { ok: false, error: phoneError };
@@ -3565,7 +3544,7 @@ export async function createHtmlWebsite(businessId: string, input: { name?: stri
     const existingCount = await prisma.website.count({ where: { businessId } });
     const name = input.name?.trim().slice(0, 80) || "Mi página HTML";
     const content = buildHtmlPageContent({ businessName: ctx.businessName, brandColor: ctx.brandColors?.primary, html: checked.html, title: name });
-    const slug = await generateUniqueWebsiteSlug(ctx.businessName, name, false);
+    const slug = chosen || (await generateUniqueWebsiteSlug(ctx.businessName, name, false));
     const created = await prisma.website.create({
       data: { businessId, name, purpose: null, designPrompt: null, slug, content, aiImageUrl: null, whatsappNumber: ctx.displayNumber, model: "template:html" },
     });

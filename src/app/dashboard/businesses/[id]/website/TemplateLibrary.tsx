@@ -470,7 +470,7 @@ export function TemplateLibrary({
       )}
       </div>
 
-      {htmlOpen && <HtmlUploadDialog businessId={businessId} needsWhatsapp={needsWhatsapp} initialFile={htmlFile} onClose={() => { setHtmlOpen(false); setHtmlFile(null); }} />}
+      {htmlOpen && <HtmlUploadDialog businessId={businessId} publicUrlBase={pagesList.publicUrlBase} needsWhatsapp={needsWhatsapp} initialFile={htmlFile} onClose={() => { setHtmlOpen(false); setHtmlFile(null); }} />}
       {big && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-3 backdrop-blur-sm md:p-6" role="dialog" aria-modal="true" aria-label={`Vista previa: ${big.nicheName}, ${label(big)}`}>
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 pb-3">

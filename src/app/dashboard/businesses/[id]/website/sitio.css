@@ -303,16 +303,6 @@
 .sw-subir:focus-within {
   outline: 2px solid var(--accent);
 }
-.sw-nombre-campo {
-  min-width: 0;
-  flex: 1;
-  border-radius: 0.7rem;
-  padding: 0.2rem 0.6rem;
-  background: var(--background);
-  color: var(--ink);
-  font-size: 1.05rem;
-  outline: 2px solid var(--accent);
-}
 .sw-numeros {
   padding: 0 0.45rem;
   font-size: 0.93rem;
@@ -370,4 +360,107 @@
     align-items: start;
     grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   }
+}
+
+/* Name and address of a page (PageAddress.tsx) */
+.sw-publicar {
+  max-width: 32rem;
+}
+.sw-lista,
+.sw-dir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sw-lista {
+  gap: 1rem;
+}
+.sw-lista h2 {
+  padding-right: 2.5rem;
+}
+.sw-dir {
+  gap: 0.35rem;
+}
+.sw-dir > label {
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+}
+.sw-dir > p {
+  display: flex;
+  min-height: 1.3rem;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+.sw-dir > p[data-tono="bien"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sw-dir > p[data-tono="mal"] {
+  color: var(--error);
+}
+.sw-dir-caja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1.5px solid transparent;
+  border-radius: 1rem;
+  padding: 0.35rem 0.35rem 0.35rem 1rem;
+  background: var(--surface-2);
+}
+.sw-dir-caja:focus-within {
+  border-color: var(--accent);
+}
+.sw-dir-caja > span {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sw-dir .sw-dir-caja > input {
+  min-width: 11rem;
+  height: 2.4rem;
+  flex: 1;
+  border: 0;
+  outline: none;
+  border-radius: 0.7rem;
+  padding: 0 0.6rem 0 0.15rem;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sw-nota {
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+.sw-link {
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  background: #b5ff2b;
+  color: #0b0d0b;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* Name and address in the bar of the editor: they open the window. */
+.sw-titulo {
+  display: block;
+  max-width: 100%;
+  border-radius: 0.7rem;
+  margin-left: -0.5rem;
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+}
+.sw-titulo:hover {
+  background: var(--surface-2);
+}
+.sw-titulo svg {
+  display: inline;
+  margin-left: 0.3rem;
+  vertical-align: -0.1em;
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { movedPage } from "@/lib/oldPageAddress";
 import { resolveClickTarget } from "@/lib/websiteRender";
 
 // Every CTA button on a generated page routes through here instead of
@@ -20,6 +21,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     select: { id: true, published: true, content: true, whatsappNumber: true, businessId: true },
   });
   if (!website) {
+    const moved = await movedPage(req, slug, "/ir");
+    if (moved) return moved;
     return new NextResponse("Sitio no encontrado", { status: 404 });
   }
   if (!website.published && !preview) return new NextResponse("Sitio no encontrado", { status: 404 });

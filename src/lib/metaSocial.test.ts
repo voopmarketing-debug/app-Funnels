@@ -44,7 +44,8 @@ describe("OAuth state", () => {
     const [body, sig] = state.split(".");
     const forged = Buffer.from(JSON.stringify({ businessId: "b2", userId: "u1", exp: Date.now() + 60000 })).toString("base64url");
     expect(verifyState(`${forged}.${sig}`)).toBeNull();
-    expect(verifyState(`${body}.x${sig.slice(1)}`)).toBeNull();
+    // A different first letter, whatever it was.
+    expect(verifyState(`${body}.${sig[0] === "x" ? "y" : "x"}${sig.slice(1)}`)).toBeNull();
     expect(verifyState("garbage")).toBeNull();
   });
 

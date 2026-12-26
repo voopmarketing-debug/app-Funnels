@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { movedPage } from "@/lib/oldPageAddress";
 import { HTML_BLOCK_HEADERS, htmlBlockFromContent } from "@/lib/htmlBlock";
 
 // The frame of a "Código HTML" block (see lib/htmlBlock.ts). The code comes only from the page's
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
   if (index < 0) return NOT_FOUND();
 
   const website = await prisma.website.findUnique({ where: { slug }, select: { published: true, content: true, businessId: true } });
-  if (!website) return NOT_FOUND();
+  if (!website) return (await movedPage(req, slug, `/bloque/${index}`)) ?? NOT_FOUND();
 
   // The builder asks for the editing frame (?edit=1): only a member of the business gets it, published or not.
   const wantsEdit = req.nextUrl.searchParams.get("edit") === "1";

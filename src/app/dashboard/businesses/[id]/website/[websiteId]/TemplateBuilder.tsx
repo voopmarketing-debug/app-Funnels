@@ -8,6 +8,7 @@ import { attachPreviewEditor, type EditorHandlers } from "./previewEditor";
 import { fromPanelUrl } from "@/lib/panelBackLink";
 import { TrackingSettings } from "./TrackingSettings";
 import { PublishControl } from "./PublishControl";
+import { PageAddressDialog } from "../PageAddress";
 import { BagIcon, DesktopIcon, LinkIcon, PhoneIcon } from "./builderIcons";
 
 type Device = "desktop" | "mobile";
@@ -60,6 +61,7 @@ export function TemplateBuilder({
 
   // Click-to-edit on the preview: only texts can be written on here (the layout is fixed). Everything
   // else a block's toolbar would do does not exist on these pages, so those handlers do nothing.
+  const [addressOpen, setAddressOpen] = useState(false);
   const handlers: EditorHandlers = {
     async saveText(path, value) {
       setSaveState("saving");
@@ -145,7 +147,7 @@ export function TemplateBuilder({
             {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "✓ Guardado" : saveState === "error" ? "No se guardó" : "Se guarda solo"}
           </p>
         </div>
-        <PublishControl businessId={businessId} websiteId={websiteId} published={published} variant="chip" />
+        <PublishControl businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} published={published} variant="chip" />
         <button type="button" onClick={() => setPhoneMenu(true)} aria-label="Más opciones" aria-haspopup="dialog" className="flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-border text-xl leading-none">
           ⋯
         </button>
@@ -188,7 +190,7 @@ export function TemplateBuilder({
           ))}
         </div>
         <div className="ml-auto flex items-center gap-1.5">
-          <PublishControl businessId={businessId} websiteId={websiteId} published={published} />
+          <PublishControl businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} published={published} />
           <button type="button" onClick={copyLink} className="rounded-md border border-border px-2.5 py-1.5 text-xs font-semibold hover:border-accent">
             {copied ? "¡Copiado!" : "Copiar link"}
           </button>
@@ -217,6 +219,10 @@ export function TemplateBuilder({
               <div className="space-y-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-ink-faint">Link público</p>
                 <p className="break-all rounded-md border border-border bg-background px-2.5 py-2 text-xs">{publicUrl}</p>
+                <button type="button" onClick={() => setAddressOpen(true)} className="pn-btn w-full" data-chico="">
+                  Cambiar nombre y dirección
+                </button>
+                {addressOpen && <PageAddressDialog businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} onClose={() => setAddressOpen(false)} />}
               </div>
               <Link href={`/dashboard/businesses/${businessId}/productos`} className="block rounded-lg border border-border bg-background p-3 text-sm hover:border-accent">
                 <BagIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" /><strong>Productos y fotos</strong>

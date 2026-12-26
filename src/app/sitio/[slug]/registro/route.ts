@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { movedPage } from "@/lib/oldPageAddress";
 import { captureWebsiteLead } from "@/lib/websiteLeads";
 import { publicFormBlock } from "@/lib/abuseGuard";
 import { thankYouTarget } from "@/lib/sitePublish";
@@ -16,6 +17,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
 
   const website = await prisma.website.findUnique({ where: { slug }, select: { id: true, published: true, content: true } });
   if (!website) {
+    // 307 keeps the form that was being sent.
+    const moved = await movedPage(req, slug, "/registro");
+    if (moved) return moved;
     return new NextResponse("Sitio no encontrado", { status: 404 });
   }
   // A draft takes no contacts from visitors.

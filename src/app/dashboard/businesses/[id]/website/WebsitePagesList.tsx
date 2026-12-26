@@ -1,14 +1,15 @@
 "use client";
 
 import { fromPanelUrl } from "@/lib/panelBackLink";
-import { useId, useRef, useState, useTransition, type RefObject } from "react";
+import { useId, useState, useTransition, type RefObject } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createAgendaPage, deleteWebsitePage, renameWebsitePage } from "@/lib/actions";
+import { createAgendaPage, deleteWebsitePage } from "@/lib/actions";
 import { AGENDA_STYLES, type AgendaStyle } from "@/lib/agendaStyles";
 import { Icon } from "@/components/Icon";
 import { MoreMenu } from "@/app/dashboard/MoreMenu";
 import { CoverOptions, type Covers } from "./covers";
+import { PageAddressDialog } from "./PageAddress";
 import { StyleCard } from "./[websiteId]/AgendaEditor";
 import { askConfirm } from "@/components/ConfirmHost";
 
@@ -96,41 +97,12 @@ export function WebsitePagesList({ businessId, pages, publicUrlBase, covers, sea
 export function PageCard({ businessId, page, publicUrl, cover }: { businessId: string; page: SitePage; publicUrl: string; cover?: Covers[string] }) {
   const router = useRouter();
   const [isDeleting, startTransition] = useTransition();
-  const [isRenaming, startRenaming] = useTransition();
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [nameValue, setNameValue] = useState(page.name);
-  const [renameError, setRenameError] = useState<string | null>(null);
+  const [addressOpen, setAddressOpen] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const nameInputRef = useRef<HTMLInputElement>(null);
   const editHref = `/dashboard/businesses/${businessId}/website/${page.id}`;
   const isAgenda = page.pageType === "agenda";
   const address = page.customDomain ? `https://${page.customDomain}` : publicUrl;
-
-  function startEditingName() {
-    setNameValue(page.name);
-    setRenameError(null);
-    setIsEditingName(true);
-    // Wait for the input to mount before focusing it.
-    setTimeout(() => nameInputRef.current?.select(), 0);
-  }
-
-  function saveName() {
-    const trimmed = nameValue.trim();
-    if (!trimmed || trimmed === page.name) {
-      setIsEditingName(false);
-      return;
-    }
-    startRenaming(async () => {
-      try {
-        await renameWebsitePage(businessId, page.id, trimmed);
-        setIsEditingName(false);
-        router.refresh();
-      } catch (err) {
-        setRenameError(err instanceof Error ? err.message : "No se pudo guardar el nombre");
-      }
-    });
-  }
 
   return (
     <div className="sw-pin" data-borrando={isDeleting || undefined} data-zona-archivos="Suelta para ponerla de portada">
@@ -150,27 +122,7 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
         <span className="sw-usar">Editar</span>
       </Link>
       <div className="sw-pie">
-        {isEditingName ? (
-          <input
-            ref={nameInputRef}
-            value={nameValue}
-            onChange={(e) => setNameValue(e.target.value)}
-            onBlur={saveName}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                saveName();
-              }
-              if (e.key === "Escape") setIsEditingName(false);
-            }}
-            disabled={isRenaming}
-            maxLength={60}
-            aria-label="Nombre de la página"
-            className="sw-nombre-campo"
-          />
-        ) : (
-          <h3 title={page.name}>{page.name}</h3>
-        )}
+        <h3 title={page.name}>{page.name}</h3>
         <MoreMenu label={`Opciones de ${page.name}`} small>
           <p className="max-w-64 px-3 py-2 text-sm text-ink-muted">
             <span className="block truncate text-ink">{address.replace(/^https?:\/\//, "")}</span>
@@ -194,8 +146,8 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
           >
             <Icon name="link" /> {copied ? "Copiado" : "Copiar enlace"}
           </button>
-          <button type="button" className="pn-op" data-cierra="" onClick={startEditingName}>
-            <Icon name="paperclip" /> Cambiar nombre
+          <button type="button" className="pn-op" data-cierra="" onClick={() => setAddressOpen(true)}>
+            <Icon name="pin" /> Nombre y dirección
           </button>
           <CoverOptions businessId={businessId} coverKey={`page:${page.id}`} custom={!!cover} onError={setCoverError} />
           {/* Shortcut to the Meta Pixel / Google tag settings, which live in the editor (Ajustes) and were easy to miss. */}
@@ -221,7 +173,8 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
           </button>
         </MoreMenu>
       </div>
-      {(renameError || coverError) && <p className="px-1 text-sm text-error">{renameError ?? coverError}</p>}
+      {coverError && <p className="px-1 text-sm text-error">{coverError}</p>}
+      {addressOpen && <PageAddressDialog businessId={businessId} websiteId={page.id} name={page.name} publicUrl={publicUrl} customDomain={page.customDomain} onClose={() => setAddressOpen(false)} />}
       <div className="sw-numeros">
         <p>
           <span>

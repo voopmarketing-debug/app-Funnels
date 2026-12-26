@@ -36,6 +36,8 @@ import { ButtonShapePicker } from "./ButtonShapePicker";
 import { attachPreviewEditor, hoverSection, showSection, type EditorHandlers } from "./previewEditor";
 import { DocIcon, SaveIcon, BagIcon, CursorIcon, EyeIcon, ChevronLeftIcon, ChevronRightIcon, BackIcon, DesktopIcon, EditIcon, ExternalIcon, GearIcon, LinkIcon, MinusIcon, PaletteIcon, PhoneIcon, PlusIcon, PlusSquareIcon, RedoIcon, TabletIcon, UndoIcon } from "./builderIcons";
 import { PublishControl } from "./PublishControl";
+import { PageAddressDialog } from "../PageAddress";
+import { Icon } from "@/components/Icon";
 import { HtmlCodeDialog } from "./HtmlCodeDialog";
 
 type Tab = "bloques" | "estilo" | "elemento" | "diseno" | "ajustes";
@@ -282,6 +284,7 @@ export function WebsiteBuilder({
   });
   const [saveNowBusy, setSaveNowBusy] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
   // A page with the owner's own HTML can be kept as a template of the account.
   const holdsHtml = !!content.fullHtml || content.sections.some((sec) => sec.type === "html");
   useEffect(() => {
@@ -693,7 +696,7 @@ export function WebsiteBuilder({
             {saveState === "saving" ? "Guardando…" : saveState === "saved" ? "✓ Guardado" : saveState === "error" ? "No se guardó" : "Se guarda solo"}
           </p>
         </div>
-        <PublishControl businessId={businessId} websiteId={websiteId} published={published} variant="chip" />
+        <PublishControl businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} published={published} variant="chip" />
         <button type="button" onClick={() => travel("undo")} disabled={!!busy || history.undo === 0} aria-label="Deshacer" className="flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-border text-lg disabled:opacity-30">
           ↶
         </button>
@@ -731,8 +734,12 @@ export function WebsiteBuilder({
           <BackIcon />
         </Link>
         <div className="min-w-0 flex-1 basis-0 lg:max-w-[16rem] lg:flex-none lg:basis-auto">
-          <p className="truncate text-sm font-bold leading-tight">{name}</p>
-          <p className="truncate text-[11px] leading-tight text-ink-faint">{publicUrl.replace(/^https?:\/\//, "")}</p>
+          <button type="button" onClick={() => setAddressOpen(true)} title="Cambiar el nombre y la dirección" className="sw-titulo">
+            <span className="block truncate text-sm font-bold leading-tight">
+              {name} <Icon name="pencil" size={12} />
+            </span>
+            <span className="block truncate text-[11px] leading-tight text-ink-faint">{publicUrl.replace(/^https?:\/\//, "")}</span>
+          </button>
         </div>
         <nav aria-label="Secciones del editor" className="mx-auto flex items-center gap-0.5">
           {TABS.map((t) => {
@@ -776,9 +783,10 @@ export function WebsiteBuilder({
             <SaveIcon className="h-4 w-4" />
             {saveNowBusy || saveState === "saving" ? "Guardando…" : saveState === "saved" ? "Guardado" : "Guardar"}
           </button>
-          <PublishControl businessId={businessId} websiteId={websiteId} published={published} />
+          <PublishControl businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} published={published} />
         </div>
       </header>
+      {addressOpen && <PageAddressDialog businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} onClose={() => setAddressOpen(false)} />}
       {templateOpen && <SaveTemplateDialog businessId={businessId} websiteId={websiteId} defaultName={name} onClose={() => setTemplateOpen(false)} />}
 
       <div className="flex min-h-0 flex-1">
@@ -1002,6 +1010,9 @@ export function WebsiteBuilder({
               <div className="space-y-1">
                 <p className="text-xs font-bold uppercase tracking-wide text-ink-faint">Link público</p>
                 <p className="break-all rounded-md border border-border bg-background px-2.5 py-2 text-xs">{publicUrl}</p>
+                <button type="button" onClick={() => setAddressOpen(true)} className="pn-btn w-full" data-chico="">
+                  Cambiar nombre y dirección
+                </button>
               </div>
               <CtaUrlEditor value={content.heroCtaUrl} disabled={!!busy} onSave={(url) => runDesign("Guardando…", { heroCtaUrl: url })} />
               <CtaUrlEditor
