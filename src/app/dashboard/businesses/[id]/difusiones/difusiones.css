@@ -1,133 +1,340 @@
-/* Difusiones: the list, the report and the message, side by side. */
-.df-mesa {
+/* Difusiones: three steps to send one, each sent one told in a sentence, and the detail of one. */
+.df-pasos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.df-paso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding: 1.25rem;
+}
+.df-paso-t {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.85rem;
+}
+.df-paso-t > b {
+  color: var(--ink-muted);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.95rem;
+}
+.df-paso.pn-gris .pn-ico {
+  background: #fff;
+}
+.df-paso h2 {
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+.df-paso-t p {
+  margin-top: 0.15rem;
+  color: var(--ink-muted);
+}
+.df-elige {
+  width: 100%;
+  min-width: 0;
+  height: 3rem;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  padding: 0 0.95rem;
+  outline: none;
+  background-color: #fff;
+  color: #0b0d0b;
+  color-scheme: light;
+  font-weight: 600;
+}
+select.df-elige {
+  appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b0d0b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.9rem center;
+  background-repeat: no-repeat;
+  background-size: 1.15rem;
+  text-overflow: ellipsis;
+}
+.df-elige:focus-visible {
+  border-color: #0b0d0b;
+}
+.df-grupo {
+  border-radius: 1rem;
+  padding: 0.75rem 0.95rem;
+  background: #fff;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.df-cuantos {
+  font-size: 1.05rem;
+}
+.df-cuantos b {
+  margin-right: 0.15rem;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.df-nota {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+.df-nota[data-mal],
+.df-error {
+  border-radius: 1rem;
+  padding: 0.6rem 0.85rem;
+  background: #ff6b4a;
+  color: #0b0d0b;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.df-sin {
+  display: grid;
+  justify-items: start;
+  gap: 0.8rem;
+}
+.df-paso .df-globo {
+  max-height: 11rem;
+  overflow-y: auto;
+}
+.df-globo img {
+  width: 100%;
+  max-height: 7rem;
+  object-fit: cover;
+}
+.df-fecha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.df-botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.df-botones .pn-btn {
+  height: 3rem;
+  font-size: 0.95rem;
+}
+.df-botones .pn-btn:first-child {
+  flex: 1 1 10rem;
+}
+.pn-btn.df-negro {
+  background: #0b0d0b;
+  color: #fff;
+}
+.pn-btn.df-negro:hover:not(:disabled) {
+  background: #2b312b;
+}
+.pn-btn.df-negro svg {
+  color: #b5ff2b;
+}
+.df-listo {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+.df-listo > svg {
+  margin-bottom: 0.2rem;
+}
+.df-listo h3 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.df-listo .pn-btn {
+  margin-top: 0.6rem;
+}
+.df-primera {
+  padding: 1rem 0.25rem;
+  color: var(--ink-muted);
+}
+
+/* ── The window (CRM and "Repetir envío") ── */
+.df-ventana {
+  width: calc(100% - 2rem);
+  max-width: 70rem;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 1.8rem;
+  padding: 1.1rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+.df-ventana::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.df-ventana > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 0 0.9rem 0.3rem;
+}
+.df-ventana > header h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+/* The button that opens it can sit in a screen's header, whose text is small and gray. */
+.df-ventana .df-cuantos,
+.df-ventana .df-grupo,
+.df-ventana .df-globo p {
+  margin-top: 0;
+  color: inherit;
+}
+.df-ventana .df-cuantos {
+  font-size: 1.05rem;
+}
+
+/* ── Each broadcast in a sentence ── */
+.df-envios {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.df-envios > header,
+.df-personas > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.df-envios > header {
+  justify-content: space-between;
+}
+.df-envios h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.df-envios ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+.df-envio {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem 0.9rem;
+  padding: 1rem 1.15rem;
+}
+.df-envio:hover {
+  border-color: var(--border-strong);
+}
+.df-envio-t {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.df-envio-t a {
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The whole row opens it; its own buttons stay on top. */
+.df-envio-t a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.df-envio-b > * {
+  position: relative;
+  z-index: 1;
+}
+.df-envio-t span {
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+}
+.df-envio > p {
+  grid-column: 1 / -1;
+  font-size: 1.05rem;
+  text-wrap: pretty;
+}
+.df-envio > p b {
+  font-weight: 600;
+}
+.df-envio > p b[data-tono="lima"] {
+  display: inline-block;
+  color: #b5ff2b;
+}
+:root[data-theme="light"] .df-envio > p b[data-tono="lima"] {
+  border-radius: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.df-envio-b {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+.df-envio-b > :last-child {
+  margin-left: auto;
+}
+.df-caras {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* ── The detail of one ── */
+.df-detalle,
+.df-informe,
+.df-personas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-items: start;
 }
-.df-lista {
+.df-numeros {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-  padding: 0.7rem;
-}
-.df-lista ul {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.4rem;
-}
-.df-lista li a {
-  display: block;
-  border-radius: 1.1rem;
-  padding: 0.75rem 0.9rem;
-  background: var(--surface-2);
-}
-.df-lista li a:hover {
-  background: var(--surface-3);
-}
-@media (min-width: 768px) {
-  .df-lista li a[aria-current] {
-    background: #e4e7e0;
-    color: #0b0d0b;
-    --ink-muted: #4c534a;
-  }
-  :root[data-theme="light"] .df-lista li a[aria-current] {
-    background: #0b0d0b;
-    color: #fff;
-    --ink-muted: #cdd1ca;
-  }
-}
-.df-lista b {
-  display: block;
-  overflow: hidden;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.df-lista span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.3rem;
-  margin-top: 0.15rem;
-  color: var(--ink-muted);
-  font-size: 0.88rem;
-}
-.df-lista em {
-  font-style: normal;
-}
-.df-informe {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-.df-informe header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
-.df-informe header > :first-child {
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-.df-informe h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1.15;
-}
-.df-informe header p {
-  margin-top: 0.2rem;
-  color: var(--ink-muted);
-}
-.df-aviso {
-  border-radius: 1.1rem;
-  padding: 0.9rem 1.1rem;
-}
-.df-barras {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.45rem;
-}
-.df-barras button {
+.df-numeros button {
   display: flex;
-  height: 3.6rem;
-  max-width: 100%;
-  align-items: center;
+  width: 100%;
+  min-height: 7.5rem;
+  flex-direction: column;
   justify-content: space-between;
-  gap: 0.75rem;
-  border-radius: 1.1rem;
-  padding: 0 1.1rem;
-  background: #e4e7e0;
-  color: #0b0d0b;
   text-align: left;
 }
-.df-barras li:last-child button {
-  background: #b5ff2b;
-}
-.df-barras button[aria-pressed="true"] {
-  outline: 3px solid var(--ink);
+.df-numeros button[aria-pressed="true"] {
+  outline: 3px solid var(--df-foco);
   outline-offset: 2px;
 }
-.df-barras span {
+.df-numeros {
+  --df-foco: #fff;
+}
+:root[data-theme="light"] .df-numeros {
+  --df-foco: #0b0d0b;
+}
+.df-numeros span {
   font-weight: 600;
 }
-.df-barras b {
-  font-size: 1.7rem;
+.df-numeros b {
+  font-size: 2.4rem;
   font-weight: 600;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.055em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.df-quien {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+.df-personas > header .pn-busca {
+  margin-left: auto;
 }
 .df-gente {
   display: grid;
@@ -157,13 +364,12 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
 }
-.df-mensaje h3 {
-  font-weight: 600;
-}
 .df-globo {
+  flex: none;
   overflow: hidden;
   border-radius: 1.2rem 1.2rem 1.2rem 0.35rem;
   background: #fff;
+  color: #0b0d0b;
 }
 .df-globo p {
   padding: 0.85rem 1rem;
@@ -188,28 +394,44 @@
   font-weight: 600;
 }
 @media (max-width: 767px) {
-  .df-mesa:not([data-abierta]) > :not(.df-lista),
-  .df-mesa[data-abierta] > .df-lista {
-    display: none;
-  }
   /* The name opens the chat too: the button would leave no room for it. */
   .df-gente .pn-btn {
     display: none;
   }
-}
-@media (min-width: 768px) {
-  .df-mesa {
-    grid-template-columns: 15rem minmax(0, 1fr);
+  .df-elige {
+    font-size: 16px;
   }
-  .df-mensaje {
-    grid-column: 2;
+  .df-personas > header .pn-busca {
+    flex: 1 1 100%;
   }
 }
-@media (min-width: 1200px) {
-  .df-mesa {
-    grid-template-columns: 18rem minmax(0, 1fr) 19rem;
+@media (min-width: 700px) {
+  .df-numeros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  .df-mensaje {
+}
+@media (min-width: 960px) {
+  .df-pasos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .df-paso-t {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .df-paso-t > div {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .df-envio {
+    grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) auto;
+    gap: 1.1rem;
+  }
+  .df-envio > p,
+  .df-envio-b {
     grid-column: auto;
+  }
+}
+@media (min-width: 1100px) {
+  .df-detalle {
+    grid-template-columns: minmax(0, 1fr) 20rem;
   }
 }

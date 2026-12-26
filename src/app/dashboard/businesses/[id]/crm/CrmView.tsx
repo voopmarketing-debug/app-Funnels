@@ -14,7 +14,10 @@ import { CrmTabs } from "./CrmTabs";
 import { PipelineSwitcher } from "./PipelineSwitcher";
 import { ConversationSplitView } from "./ConversationSplitView";
 import { BroadcastDialog } from "./BroadcastDialog";
-import { readBroadcastParams } from "@/lib/broadcastRunner";
+import { readBroadcastError, readBroadcastParams } from "@/lib/broadcastRunner";
+import { broadcastReplies } from "@/lib/broadcastReplies";
+import { readStoredTags, type TagKey } from "@/lib/templateTags";
+import { variableCount } from "@/lib/templateVariables";
 import { ChannelSwitch } from "../conversaciones/ChannelSwitch";
 import { getContactUsage } from "@/lib/crmLimits";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
@@ -24,7 +27,6 @@ import { BroadcastDesk, type BroadcastRow } from "./BroadcastHistory";
 import { AgentSwitcher } from "../AgentSwitcher";
 import "../difusiones/difusiones.css";
 import { PageHead } from "@/app/dashboard/PageHead";
-import { EmptyState } from "@/app/dashboard/EmptyState";
 import { CrmLivePoller } from "./CrmLivePoller";
 import { FitHeight } from "./FitHeight";
 import { PipelineAiToggle } from "./PipelineAiToggle";
@@ -75,8 +77,7 @@ export async function CrmView({
   const contactUsage = await getContactUsage(id);
   // Which social channels can be picked next to WhatsApp (Conversaciones).
   const social = section === "conversaciones" ? await prisma.socialConnection.findUnique({ where: { businessId: id }, select: { fbPageId: true, igUserId: true } }) : null;
-  const [business, conversations, accessibleBusinesses, approvedTemplates, stageCounts, totalConversations] = await Promise.all([
-    prisma.business.findUniqueOrThrow({ where: { id }, select: { name: true } }),
+  const [conversations, accessibleBusinesses, approvedRows, stageCounts] = await Promise.all([
     prisma.conversation.findMany({
       where: {
         businessId: id,
@@ -116,15 +117,12 @@ export async function CrmView({
     }),
     prisma.messageTemplate.findMany({
       where: { businessId: id, status: "APPROVED" },
-      select: { id: true, name: true, bodyText: true },
+      select: { id: true, name: true, bodyText: true, variableTags: true, headerImageUrl: true },
       orderBy: { name: "asc" },
     }),
-    // How many contacts a broadcast would actually reach per stage — same
-    // scope sendBroadcast itself queries (businessId + stageId, no pipeline
-    // filter — "Todo el pipeline" in BroadcastDialog really means every
-    // conversation on this business, matching that action's own behavior).
+    // How many contacts a broadcast would actually reach per stage: the same
+    // scope sendBroadcast itself queries. Its totals are sums of these.
     prisma.conversation.groupBy({ by: ["stageId"], where: { businessId: id, messagesPausedAt: null }, _count: { _all: true } }),
-    prisma.conversation.count({ where: { businessId: id, archivedAt: null } }),
   ]);
   const stages = selectedPipeline.stages;
   // Every embudo with its stages, so a contact can be moved to any of them.
@@ -135,6 +133,14 @@ export async function CrmView({
     stages: p.stages.map((s) => ({ id: s.id, name: s.name, position: s.position })),
   }));
   const stageCountMap = Object.fromEntries(stageCounts.map((s) => [s.stageId, s._count._all]));
+  const approvedTemplates = approvedRows.map((t) => ({
+    id: t.id,
+    name: t.name,
+    bodyText: t.bodyText,
+    // Without saved tags, a single variable is the name (see templateBodyParams).
+    tags: readStoredTags(t.variableTags) ?? (variableCount(t.bodyText) === 1 ? (["nombre"] satisfies TagKey[]) : null),
+    imageUrl: t.headerImageUrl,
+  }));
 
   // WhatsApp-style unread badge: count each conversation's CUSTOMER
   // messages newer than its lastReadAt (null = never opened, so everything
@@ -201,7 +207,6 @@ export async function CrmView({
   // doesn't need this, so it stays out of the main Promise.all above.
   let broadcastsView: BroadcastRow[] = [];
   if (tab === "broadcasts") {
-    const stageNameById = new Map(allPipelines.flatMap((p) => p.stages).map((s) => [s.id, s.name]));
     const broadcasts = await prisma.broadcast.findMany({
       where: { businessId: id },
       orderBy: { createdAt: "desc" },
@@ -209,67 +214,38 @@ export async function CrmView({
       select: {
         id: true,
         message: true,
-        stageId: true,
         audienceLabel: true,
         totalRecipients: true,
         sentCount: true,
-        failedCount: true,
-        ctaUrl: true,
-        clickCount: true,
         createdAt: true,
-        completedAt: true,
-        createdByUserId: true,
         status: true,
         scheduledAt: true,
         scheduleParams: true,
       },
     });
-    const creators = await prisma.user.findMany({
-      where: { id: { in: Array.from(new Set(broadcasts.map((b) => b.createdByUserId))) } },
-      select: { id: true, name: true, email: true },
+    const ids = broadcasts.map((b) => b.id);
+    const [deliveryStats, replies] = await Promise.all([
+      // Someone who read it also received it.
+      prisma.message.groupBy({ by: ["broadcastId"], where: { broadcastId: { in: ids }, deliveryStatus: { in: ["delivered", "read"] } }, _count: { _all: true } }),
+      broadcastReplies(id, ids),
+    ]);
+    const deliveredById = new Map(deliveryStats.map((d) => [d.broadcastId, d._count._all]));
+    broadcastsView = broadcasts.map((b) => {
+      const params = readBroadcastParams(b.scheduleParams);
+      return {
+        id: b.id,
+        message: b.message,
+        totalRecipients: b.totalRecipients,
+        sentCount: b.sentCount,
+        delivered: deliveredById.get(b.id) ?? 0,
+        replies: replies.get(b.id) ?? [],
+        createdAt: b.createdAt,
+        status: b.status,
+        failReason: b.status === "FAILED" ? readBroadcastError(b.scheduleParams) : null,
+        scheduledAt: b.scheduledAt,
+        repeat: params ? { ...params, audienceLabel: b.audienceLabel } : null,
+      };
     });
-    const creatorById = new Map(creators.map((u) => [u.id, u.name?.trim() || u.email]));
-    const deliveryStats = await prisma.message.groupBy({
-      by: ["broadcastId", "deliveryStatus"],
-      where: { broadcastId: { in: broadcasts.map((b) => b.id) } },
-      _count: { _all: true },
-    });
-    const deliveryByBroadcast = new Map(broadcasts.map((b) => [b.id, { delivered: 0, read: 0, failedAfterSend: 0 }]));
-    for (const row of deliveryStats) {
-      const bucket = row.broadcastId ? deliveryByBroadcast.get(row.broadcastId) : undefined;
-      if (!bucket) continue;
-      const count = row._count._all;
-      // "Entregados" is cumulative (read implies it was delivered first),
-      // same convention WhatsApp's own double-check marks use.
-      if (row.deliveryStatus === "read") {
-        bucket.read += count;
-        bucket.delivered += count;
-      } else if (row.deliveryStatus === "delivered") {
-        bucket.delivered += count;
-      } else if (row.deliveryStatus === "failed") {
-        bucket.failedAfterSend += count;
-      }
-    }
-    broadcastsView = broadcasts.map((b) => ({
-      id: b.id,
-      message: b.message,
-      stageName: b.audienceLabel ?? (b.stageId ? (stageNameById.get(b.stageId) ?? null) : null),
-      totalRecipients: b.totalRecipients,
-      sentCount: b.sentCount,
-      failedCount: b.failedCount,
-      ...(deliveryByBroadcast.get(b.id) ?? { delivered: 0, read: 0, failedAfterSend: 0 }),
-      ctaUrl: b.ctaUrl,
-      clickCount: b.clickCount,
-      createdAt: b.createdAt,
-      completedAt: b.completedAt,
-      creatorName: creatorById.get(b.createdByUserId) ?? null,
-      status: b.status,
-      scheduledAt: b.scheduledAt,
-      repeat: (() => {
-        const params = readBroadcastParams(b.scheduleParams);
-        return params ? { ...params, audienceLabel: b.audienceLabel } : null;
-      })(),
-    }));
   }
 
   let selectedConversation = null;
@@ -345,7 +321,6 @@ export async function CrmView({
               conversations={conversationSummaries}
               templates={approvedTemplates}
               stageCounts={stageCountMap}
-              totalConversations={totalConversations}
               archivedView={archivedView}
               leading={
                 <>
@@ -367,12 +342,10 @@ export async function CrmView({
                   <ImportContactsDialog businessId={id} stages={stages} menuItem />
                   <BroadcastDialog
                     businessId={id}
-                    businessName={business.name}
                     pipelines={pipelineOptions}
-                    defaultPipelineId={selectedPipeline.id}
+                    initial={{ pipelineId: selectedPipeline.id }}
                     templates={approvedTemplates}
                     stageCounts={stageCountMap}
-                    totalConversations={totalConversations}
                     triggerLabel={
                       <>
                         <Icon name="megaphone" /> Nueva difusión
@@ -404,24 +377,15 @@ export async function CrmView({
   }
 
   if (section === "difusiones") {
-    const dialog = { businessName: business.name, pipelines: pipelineOptions, defaultPipelineId: selectedPipeline.id, templates: approvedTemplates, stageCounts: stageCountMap, totalConversations };
-    const create = <BroadcastDialog businessId={id} {...dialog} triggerLabel="Nueva difusión" triggerClassName="pn-btn pn-btn-lima" />;
     return (
       <div className="pn-pagina">
         <CrmLivePoller businessId={id} />
-        <div className={broadcastId ? "max-md:hidden" : undefined}>
-          <PageHead title={title}>
+        {!broadcastId && (
+          <PageHead title={title} sub="Envía un mismo mensaje a muchos clientes por WhatsApp.">
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
-            {create}
           </PageHead>
-        </div>
-        {broadcastsView.length === 0 && !broadcastId ? (
-          <EmptyState scene="envio" title="Escríbele a todos de una vez" actions={create}>
-            Elige una plantilla aprobada y a quién va. Después verás quién la recibió, la leyó y respondió.
-          </EmptyState>
-        ) : (
-          <BroadcastDesk businessId={id} broadcasts={broadcastsView} dialog={dialog} selectedId={broadcastId} />
         )}
+        <BroadcastDesk data={{ businessId: id, pipelines: pipelineOptions, templates: approvedTemplates, stageCounts: stageCountMap }} broadcasts={broadcastsView} selectedId={broadcastId} />
       </div>
     );
   }

@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { contactLabel, formatPhone } from "@/lib/contactDisplay";
-import { broadcastTitle, formatBroadcastDateTime } from "../crm/BroadcastHistory";
+import { readBroadcastError } from "@/lib/broadcastRunner";
+import { broadcastReplies } from "@/lib/broadcastReplies";
+import { broadcastTitle, formatBroadcastWhen, people } from "@/lib/broadcastSummary";
+import { PageHead } from "@/app/dashboard/PageHead";
 import { BroadcastReport, type ReportRow, type ReportStatus } from "./BroadcastReport";
 
 /** One broadcast: how far it got, who answered, and the message as the customer sees it. The page checks the access. */
@@ -32,13 +34,9 @@ export async function BroadcastReportPanel({ businessId, broadcastId, title, act
       where: { businessId, id: { in: conversationIds } },
       select: { id: true, customerName: true, customerPhone: true, stageId: true },
     }),
-    prisma.message.findMany({
-      where: { conversationId: { in: conversationIds }, role: "CUSTOMER", createdAt: { gt: broadcast.createdAt } },
-      select: { conversationId: true },
-      distinct: ["conversationId"],
-    }),
+    broadcastReplies(businessId, [broadcast.id]),
   ]);
-  const repliedIds = new Set(replies.map((r) => r.conversationId));
+  const repliedIds = new Set((replies.get(broadcast.id) ?? []).map((r) => r.conversationId));
   const stageById = new Map(stages.map((s) => [s.id, s]));
   const multiPipeline = new Set(stages.map((s) => s.pipelineId)).size > 1;
 
@@ -61,71 +59,53 @@ export async function BroadcastReportPanel({ businessId, broadcastId, title, act
   });
 
   const audience = broadcast.audienceLabel ?? (broadcast.stageId ? (stageById.get(broadcast.stageId)?.name ?? "Una etapa") : "Todos los contactos");
-  const statusLabel = { SCHEDULED: "Programada", SENDING: "Enviándose", FAILED: "Falló", SENT: "Terminada" }[broadcast.status] ?? "Terminada";
-  const failReason = broadcast.status === "FAILED" && broadcast.scheduleParams && typeof broadcast.scheduleParams === "object" ? String((broadcast.scheduleParams as Record<string, unknown>).error ?? "") : "";
+  const failReason = broadcast.status === "FAILED" ? readBroadcastError(broadcast.scheduleParams) : null;
 
   const startedAt = broadcast.status === "SCHEDULED" && broadcast.scheduledAt ? broadcast.scheduledAt : broadcast.createdAt;
 
+  const waiting = broadcast.status === "SCHEDULED" || broadcast.status === "SENDING";
+
   return (
     <>
-      <section className="pn-card df-informe">
-        <Link href={`/dashboard/businesses/${businessId}/difusiones`} className="pn-volver md:!hidden">
-          <span aria-hidden="true">←</span>
-          Difusiones
-        </Link>
-        <header>
-          <div className="min-w-0">
-            <h2>{title ?? broadcastTitle(null, broadcast.message)}</h2>
-            <p>
-              {formatBroadcastDateTime(startedAt)} · {audience}
+      <PageHead title={title ?? broadcastTitle(null, broadcast.message)} sub={`${formatBroadcastWhen(startedAt)}, grupo: ${audience}`} back={{ href: `/dashboard/businesses/${businessId}/difusiones`, label: "Difusiones" }}>
+        {actions}
+      </PageHead>
+      <div className="df-detalle">
+        <div className="df-informe">
+          {failReason && <p className="pn-card pn-coral">No se envió. {failReason}</p>}
+          {waiting ? (
+            <p className="pn-card pn-gris">
+              {broadcast.status === "SCHEDULED" ? "Le llegará a " : "Se está enviando a "}
+              {people(broadcast.totalRecipients)}. Aquí verás quién lo recibe, lo lee y te responde.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="pn-chip" data-tono={broadcast.status === "FAILED" ? "coral" : broadcast.status === "SENT" ? "lima" : "gris"}>
-              {statusLabel}
-            </span>
-            {actions}
-          </div>
-        </header>
-        {failReason && <p className="pn-coral df-aviso">No se envió: {failReason}</p>}
-        {broadcast.status === "SCHEDULED" ? (
-          <p className="df-aviso pn-gris">
-            Saldrá a {broadcast.totalRecipients.toLocaleString("es-CO")} {broadcast.totalRecipients === 1 ? "contacto" : "contactos"}. Aquí verás quién la recibe, la lee y responde.
-          </p>
-        ) : (
-          <BroadcastReport key={broadcast.id} businessId={businessId} rows={rows} clicks={broadcast.ctaUrl ? broadcast.clickCount : null} />
-        )}
-      </section>
-
-      <aside className="pn-card pn-gris df-mensaje">
-        <h3>Así lo recibe</h3>
-        <div className="df-globo">
-          <p>{broadcast.message}</p>
-          {broadcast.mediaFilename && <p className="df-adjunto">Adjunto: {broadcast.mediaFilename}</p>}
+          ) : (
+            <BroadcastReport key={broadcast.id} businessId={businessId} rows={rows} clicks={broadcast.ctaUrl ? broadcast.clickCount : null} />
+          )}
         </div>
-        <dl>
-          <div>
-            <dt>Sale desde</dt>
-            <dd>{business?.name}</dd>
+        <aside className="pn-card pn-gris df-mensaje">
+          <h2 className="pn-t">Así lo reciben</h2>
+          <div className="df-globo">
+            <p>{broadcast.message}</p>
+            {broadcast.mediaFilename && <p className="df-adjunto">Adjunto: {broadcast.mediaFilename}</p>}
           </div>
-          <div>
-            <dt>La creó</dt>
-            <dd>{creator?.name?.trim() || creator?.email || "—"}</dd>
-          </div>
-          {broadcast.completedAt && (
+          <dl>
             <div>
-              <dt>Terminó</dt>
-              <dd>{formatBroadcastDateTime(broadcast.completedAt)}</dd>
+              <dt>Sale desde</dt>
+              <dd>{business?.name}</dd>
             </div>
-          )}
-          {broadcast.ctaUrl && (
             <div>
-              <dt>Link medido</dt>
-              <dd className="break-all">{broadcast.ctaUrl}</dd>
+              <dt>Lo envió</dt>
+              <dd>{creator?.name?.trim() || creator?.email || "Alguien de tu equipo"}</dd>
             </div>
-          )}
-        </dl>
-      </aside>
+            {broadcast.ctaUrl && (
+              <div>
+                <dt>Link medido</dt>
+                <dd className="break-all">{broadcast.ctaUrl}</dd>
+              </div>
+            )}
+          </dl>
+        </aside>
+      </div>
     </>
   );
 }

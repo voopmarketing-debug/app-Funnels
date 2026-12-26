@@ -1467,7 +1467,7 @@ export async function sendBroadcast(businessId: string, formData: FormData): Pro
 
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId } });
   if (!business.wabaAccessToken || !business.wabaPhoneNumberId) {
-    throw new Error("This business has no WhatsApp credentials configured");
+    return { error: "Conecta el WhatsApp del negocio para enviar difusiones." };
   }
   const template = await prisma.messageTemplate.findFirst({ where: { id: templateId, businessId, status: "APPROVED" } });
   if (!template) return { error: "Plantilla no encontrada o todavía no está aprobada." };

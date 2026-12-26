@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { ContactAvatar } from "@/components/ContactAvatar";
 import { Icon } from "@/components/Icon";
@@ -17,68 +17,48 @@ export type ReportRow = {
 };
 
 const STATUS_LABEL: Record<ReportStatus, string> = {
-  no_enviado: "No enviado",
+  no_enviado: "No le llegó",
   enviado: "Enviado",
-  entregado: "Entregado",
-  leido: "Leído",
-  fallido: "Fallido",
+  entregado: "Le llegó",
+  leido: "Lo leyó",
+  fallido: "No le llegó",
 };
-const STATUS_TONE: Record<ReportStatus, string | undefined> = { no_enviado: "coral", fallido: "coral", enviado: undefined, entregado: "gris", leido: "lima" };
+const STATUS_TONE: Record<ReportStatus, string | undefined> = { no_enviado: "coral", fallido: "coral", enviado: undefined, entregado: "gris", leido: "gris" };
 
-type Filter = "total" | "enviado" | "entregado" | "leido" | "respondido" | "fallido";
+type Filter = "respondieron" | "leyeron" | "llego" | "no";
+// Someone who answered did get it and read it, even when WhatsApp never sent the notice.
+const PASSES: Record<Filter, (r: ReportRow) => boolean> = {
+  respondieron: (r) => r.replied,
+  leyeron: (r) => r.replied || r.status === "leido",
+  llego: (r) => r.replied || r.status === "entregado" || r.status === "leido",
+  no: (r) => !r.replied && (r.status === "no_enviado" || r.status === "fallido"),
+};
+const GROUPS: { key: Filter; label: string; title: string; tone?: "lima" | "gris"; hint: string }[] = [
+  { key: "respondieron", label: "Te respondieron", title: "Quién te respondió", tone: "lima", hint: "Te escribieron después de recibirlo" },
+  { key: "leyeron", label: "Lo leyeron", title: "Quién lo leyó", tone: "gris", hint: "Solo cuenta a quienes tienen activada la confirmación de lectura" },
+  { key: "llego", label: "Les llegó", title: "A quién le llegó", hint: "Llegó al celular de la persona" },
+  { key: "no", label: "No les llegó", title: "A quién no le llegó", hint: "WhatsApp no pudo entregarlo" },
+];
 
-// Pressing a bar (or a tab) leaves only those contacts in the list below.
+// Four numbers in plain words; pressing one leaves only those people in the list below.
 export function BroadcastReport({ businessId, rows, clicks }: { businessId: string; rows: ReportRow[]; /** Presses on the measured link, or null without one. */ clicks: number | null }) {
-  const [filter, setFilter] = useState<Filter>("total");
+  const [filter, setFilter] = useState<Filter | null>(() => (rows.some((r) => r.replied) ? "respondieron" : null));
   const [query, setQuery] = useState("");
 
-  const counts = useMemo(() => {
-    const sent = rows.filter((r) => r.status !== "no_enviado").length;
-    const delivered = rows.filter((r) => r.status === "entregado" || r.status === "leido").length;
-    const read = rows.filter((r) => r.status === "leido").length;
-    const replied = rows.filter((r) => r.replied).length;
-    const failed = rows.filter((r) => r.status === "no_enviado" || r.status === "fallido").length;
-    return { total: rows.length, enviado: sent, entregado: delivered, leido: read, respondido: replied, fallido: failed };
-  }, [rows]);
-
-  const bars: { key: Filter; label: string; hint: string }[] = [
-    { key: "enviado", label: "Enviados", hint: "WhatsApp aceptó el mensaje" },
-    { key: "entregado", label: "Recibidos", hint: "Llegó al teléfono del contacto" },
-    { key: "leido", label: "Leídos", hint: "Lo abrieron (solo cuenta si tienen la confirmación de lectura activada)" },
-    { key: "respondido", label: "Respondieron", hint: "Te escribieron después de recibirlo" },
-  ];
-  const tabs: { key: Filter; label: string }[] = [
-    { key: "total", label: "Todos" },
-    { key: "respondido", label: "Respondieron" },
-    { key: "fallido", label: "Fallidos" },
-  ];
-
   const q = query.trim().toLowerCase();
-  const shown = rows.filter((r) => {
-    const ok =
-      filter === "total" ||
-      (filter === "enviado" && r.status !== "no_enviado") ||
-      (filter === "entregado" && (r.status === "entregado" || r.status === "leido")) ||
-      (filter === "leido" && r.status === "leido") ||
-      (filter === "respondido" && r.replied) ||
-      (filter === "fallido" && (r.status === "no_enviado" || r.status === "fallido"));
-    return ok && (!q || r.name.toLowerCase().includes(q) || r.phone.includes(q));
-  });
+  const shown = rows.filter((r) => (!filter || PASSES[filter](r)) && (!q || r.name.toLowerCase().includes(q) || r.phone.includes(q)));
 
   return (
     <>
-      <ul className="df-barras">
-        {bars.map((b) => {
-          const n = counts[b.key];
-          return (
-            <li key={b.key}>
-              <button type="button" title={b.hint} aria-pressed={filter === b.key} onClick={() => setFilter(filter === b.key ? "total" : b.key)} style={{ width: `max(${rows.length === 0 ? 0 : Math.round((n / rows.length) * 100)}%, 11.5rem)` }}>
-                <span>{b.label}</span>
-                <b>{n.toLocaleString("es-CO")}</b>
-              </button>
-            </li>
-          );
-        })}
+      <ul className="df-numeros">
+        {GROUPS.map((g) => (
+          <li key={g.key}>
+            <button type="button" className={`pn-card ${g.tone ? `pn-${g.tone}` : ""}`} title={g.hint} aria-pressed={filter === g.key} onClick={() => setFilter(filter === g.key ? null : g.key)}>
+              <span>{g.label}</span>
+              <b>{rows.filter(PASSES[g.key]).length.toLocaleString("es-CO")}</b>
+            </button>
+          </li>
+        ))}
       </ul>
       {clicks !== null && (
         <p className="text-ink-muted">
@@ -86,42 +66,43 @@ export function BroadcastReport({ businessId, rows, clicks }: { businessId: stri
         </p>
       )}
 
-      <div className="df-quien">
-        <div className="fl-seg" role="group" aria-label="Qué contactos ver">
-          {tabs.map((t) => (
-            <button key={t.key} type="button" className="fl-seg-item" aria-pressed={filter === t.key} onClick={() => setFilter(t.key)}>
-              {t.label} {counts[t.key]}
+      <section className="pn-card df-personas">
+        <header>
+          <h2 className="pn-t">{GROUPS.find((g) => g.key === filter)?.title ?? "Todas las personas"}</h2>
+          {filter && (
+            <button type="button" className="pn-btn" data-chico="" onClick={() => setFilter(null)}>
+              Ver todas
             </button>
-          ))}
-        </div>
-        {rows.length > 8 && (
-          <label className="pn-busca">
-            <Icon name="search" size={16} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre o teléfono" aria-label="Buscar contacto o teléfono" />
-          </label>
-        )}
-      </div>
+          )}
+          {rows.length > 8 && (
+            <label className="pn-busca">
+              <Icon name="search" size={16} />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Nombre o teléfono" aria-label="Buscar persona o teléfono" />
+            </label>
+          )}
+        </header>
 
-      <ul className="df-gente">
-        {shown.map((r) => (
-          <li key={r.conversationId} className="pn-fila">
-            <ContactAvatar name={r.name} phone={r.phone} />
-            <span className="df-gente-t">
-              <b>
-                <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}>{r.name}</Link>
-              </b>
-              <small>{r.error && (r.status === "fallido" || r.status === "no_enviado") ? r.error : `${r.phone} · ${r.stageName}`}</small>
-            </span>
-            <span className="pn-chip" data-tono={r.replied ? "lima" : STATUS_TONE[r.status]} title={r.error ?? undefined}>
-              {r.replied ? "Respondió" : STATUS_LABEL[r.status]}
-            </span>
-            <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`} className="pn-btn" data-chico="">
-              Abrir chat
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {shown.length === 0 && <p className="text-ink-muted">Ningún contacto con este filtro.</p>}
+        <ul className="df-gente">
+          {shown.map((r) => (
+            <li key={r.conversationId} className="pn-fila">
+              <ContactAvatar name={r.name} phone={r.phone} />
+              <span className="df-gente-t">
+                <b>
+                  <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`}>{r.name}</Link>
+                </b>
+                <small>{r.error && (r.status === "fallido" || r.status === "no_enviado") ? r.error : `${r.phone}, ${r.stageName}`}</small>
+              </span>
+              <span className="pn-chip" data-tono={r.replied ? "lima" : STATUS_TONE[r.status]} title={r.error ?? undefined}>
+                {r.replied ? "Respondió" : STATUS_LABEL[r.status]}
+              </span>
+              <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${r.conversationId}`} className="pn-btn" data-chico="">
+                Abrir chat
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {shown.length === 0 && <p className="text-ink-muted">Nadie en este grupo.</p>}
+      </section>
     </>
   );
 }

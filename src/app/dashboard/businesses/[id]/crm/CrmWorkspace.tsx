@@ -7,6 +7,7 @@ import type { PipelineOption } from "@/lib/crmPipelines";
 import { CrmBoard, type CrmStage, type CrmConversation } from "../CrmBoard";
 import { ContactsTable } from "../ContactsTable";
 import { BroadcastDialog } from "./BroadcastDialog";
+import type { BroadcastTemplate } from "../difusiones/BroadcastSteps";
 
 type DateFilter = "all" | "today" | "yesterday" | "7d" | "30d";
 type Preset = "all" | "pending" | "unread" | "appointment";
@@ -65,7 +66,6 @@ export function CrmWorkspace({
   conversations,
   templates,
   stageCounts,
-  totalConversations,
   archivedView = false,
   leading,
   trailing,
@@ -76,9 +76,8 @@ export function CrmWorkspace({
   pipelines: PipelineOption[];
   currentPipelineId: string;
   conversations: CrmConversation[];
-  templates: { id: string; name: string; bodyText: string }[];
+  templates: BroadcastTemplate[];
   stageCounts: Record<string, number>;
-  totalConversations: number;
   /** The Lista is showing the archived contacts (each one can be restored). */
   archivedView?: boolean;
   /** The toolbar's left side (funnel, AI switch, views) and right side (new lead, actions), rendered by the server page. */
@@ -334,10 +333,8 @@ export function CrmWorkspace({
             <BroadcastDialog
               businessId={businessId}
               pipelines={pipelines}
-              defaultPipelineId={currentPipelineId}
               templates={templates}
               stageCounts={stageCounts}
-              totalConversations={totalConversations}
               audience={{ ids: filtered.map((c) => c.id), label: audienceLabel }}
               triggerLabel={`Enviar difusión a ${filtered.length}`}
               triggerClassName="pn-btn pn-btn-lima ml-auto"

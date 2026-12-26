@@ -27,6 +27,12 @@ export function readBroadcastParams(value: unknown): BroadcastParams | null {
   };
 }
 
+/** Why a failed broadcast did not go out (saved next to its params). */
+export function readBroadcastError(value: unknown): string | null {
+  const error = value && typeof value === "object" ? (value as Record<string, unknown>).error : null;
+  return typeof error === "string" && error ? error : null;
+}
+
 /** The contacts a set of params points to, right now. */
 export function recipientsWhere(businessId: string, params: BroadcastParams) {
   return {
