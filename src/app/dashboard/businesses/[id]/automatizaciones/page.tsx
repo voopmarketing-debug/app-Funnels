@@ -8,13 +8,14 @@ import { triggerSummary } from "@/lib/automations/flowEdit";
 import { canEditFlows } from "@/lib/flowAccess";
 import "./automatizaciones.css";
 import { PageHead } from "@/app/dashboard/PageHead";
-import { AutomationList, NewFlowButton, type AutomationRow } from "./AutomationList";
+import { AutomationList, type AutomationRow } from "./AutomationList";
 import { RecipeGallery } from "./RecipeGallery";
 import { CommentRulesList, type CommentRuleRow } from "./CommentRulesList";
 import { cleanPostTargets } from "@/lib/commentPosts";
 import { shortDateTime } from "../redes/format";
+import { FitHeight } from "../crm/FitHeight";
 import { FlowStarters } from "./FlowStarters";
-import { TemplateGallery } from "./TemplateGallery";
+import { FeaturedTemplates, TemplateGallery } from "./TemplateGallery";
 import { bodyWithTags, readStoredTags } from "@/lib/templateTags";
 
 export const metadata = { title: "Automatizaciones" };
@@ -78,6 +79,28 @@ export default async function AutomationsPage({ params, searchParams }: { params
   const here = `/dashboard/businesses/${id}/automatizaciones`;
   const comments = ver === "comentarios";
 
+  const canRecipes = canEditHere && whatsappConnected;
+  // The window that sets up an automation by stage; the templates open it.
+  const recipes = (
+    <RecipeGallery
+      businessId={id}
+      stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
+      templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
+      templatesHref={`/dashboard/businesses/${id}/templates`}
+      initialKey={receta}
+      initialStageId={etapa}
+    />
+  );
+
+  if (ver === "plantillas")
+    return (
+      <div className="pn-pagina">
+        <PageHead title="Plantillas listas" back={{ href: here, label: "Automatizaciones" }} />
+        <TemplateGallery businessId={id} canEdit={canEditHere} canRecipes={canRecipes} />
+        {recipes}
+      </div>
+    );
+
   return (
     <div className="pn-pagina">
       <PageHead title="Automatizaciones">
@@ -89,23 +112,20 @@ export default async function AutomationsPage({ params, searchParams }: { params
             Comentarios
           </Link>
         </nav>
-        {canEditHere && !comments && <NewFlowButton businessId={id} />}
       </PageHead>
       {comments ? (
         <CommentRulesList businessId={id} rows={commentRows} canEdit={canEditHere} />
       ) : (
         <>
-          <FlowStarters businessId={id} canEdit={canEditHere} />
-          <AutomationList businessId={id} rows={rows} canEdit={canEditHere} whatsappConnected={whatsappConnected} />
-          <TemplateGallery businessId={id} canEdit={canEditHere} canRecipes={canEditHere && whatsappConnected} />
-          <RecipeGallery
-            businessId={id}
-            stages={stages.map((s) => ({ id: s.id, name: s.name, pipelineName: s.pipeline.name }))}
-            templates={templates.map((t) => ({ id: t.id, name: t.name, category: t.category, body: bodyWithTags(t.bodyText, readStoredTags(t.variableTags)) }))}
-            templatesHref={`/dashboard/businesses/${id}/templates`}
-            initialKey={receta}
-            initialStageId={etapa}
-          />
+          {/* Two columns that fill the window (automatizaciones.css); below that width, one after the other. */}
+          <FitHeight from={1080} bottom={26} className="min-w-0">
+            <div className="au-mesa">
+              <FlowStarters businessId={id} canEdit={canEditHere} />
+              <AutomationList businessId={id} rows={rows} canEdit={canEditHere} whatsappConnected={whatsappConnected} />
+              <FeaturedTemplates businessId={id} canEdit={canEditHere} canRecipes={canRecipes} />
+            </div>
+          </FitHeight>
+          {recipes}
         </>
       )}
     </div>

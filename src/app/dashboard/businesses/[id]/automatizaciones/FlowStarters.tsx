@@ -5,10 +5,9 @@ import { useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/Icon";
 import { draftFlowFromDescription } from "@/lib/automations/automationActions";
 
-// Two ways to start a flow without a blank canvas: describe it in your own
-// words (the AI builds a draft), or take one of the ready-made flows. Both end
-// in the editor. Nothing is created until the person presses Guardar there:
-// opening one just to look at it leaves no trace.
+// Starting a flow without a blank canvas: describe it in your own words and the
+// AI builds a draft that opens in the editor. Nothing is created until the
+// person presses Guardar there.
 
 // Ideas to start from, by what the flow is for. Picking one fills the box; the person edits it.
 const IDEAS: { group: string; items: string[] }[] = [
@@ -59,7 +58,7 @@ const IDEA_COUNT = IDEAS.reduce((n, g) => n + g.items.length, 0);
 export function FlowStarters({ businessId, canEdit }: { businessId: string; canEdit: boolean }) {
   const router = useRouter();
   const [text, setText] = useState("");
-  const [ideasOpen, setIdeasOpen] = useState(false);
+  const ideas = useRef<HTMLDialogElement>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -92,41 +91,42 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
   const short = text.trim().length < 15;
 
   return (
-    <section className="pn-card pn-gris au-pide">
+    <section className="pn-card pn-lima au-pide" aria-labelledby="pide-titulo">
+      <div className="au-pide-h">
+        <h2 id="pide-titulo">¿Qué quieres automatizar?</h2>
+        <button type="button" onClick={() => ideas.current?.showModal()} disabled={!canEdit || busy === "ai"} className="pn-btn" data-chico="">
+          Ver {IDEA_COUNT} ideas
+        </button>
+      </div>
       <form onSubmit={describe}>
-        <span className="au-pide-i" aria-hidden="true">
-          <Icon name="sparkles" size={22} />
-        </span>
-        <label htmlFor="flow-description" className="sr-only">
-          Cuéntanos qué quieres y armamos el flujo
-        </label>
         <textarea
-          id="flow-description"
           ref={boxRef}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          rows={text.length > 90 ? 4 : 2}
+          aria-label="Cuéntanos qué quieres y armamos el flujo"
+          rows={1}
           maxLength={1200}
           disabled={!canEdit || busy === "ai"}
-          placeholder="Cuéntanos qué quieres. Ej: si preguntan por precios, mándales la lista y ofréceles una cita"
+          placeholder="Si preguntan por precios, mándales la lista"
         />
         <button type="submit" disabled={!canEdit || busy === "ai" || short} className="pn-btn pn-btn-lima">
+          <Icon name="sparkles" size={16} />
           {busy === "ai" ? "Armando…" : "Armar mi flujo"}
         </button>
       </form>
-      <div className="au-pide-pie">
-        <button type="button" onClick={() => setIdeasOpen((v) => !v)} aria-expanded={ideasOpen} disabled={!canEdit} className="pn-btn" data-chico="">
-          {ideasOpen ? "Cerrar ideas" : `Ver ${IDEA_COUNT} ideas`}
-        </button>
-        <span>{busy === "ai" ? "Tarda unos 15 segundos." : "Lo revisas antes de guardarlo o encenderlo."}</span>
-      </div>
+      {busy === "ai" && (
+        <p role="status" className="au-pide-n">
+          Tarda unos 15 segundos. Lo revisas antes de encenderlo.
+        </p>
+      )}
       {error && (
         <p role="alert" className="au-error">
           {error}
         </p>
       )}
-      {ideasOpen && (
-        <div className="au-ideas">
+      <dialog ref={ideas} className="pn-dialogo au-ideas">
+        <h2>Ideas para empezar</h2>
+        <div className="au-ideas-g">
           {IDEAS.map((g) => (
             <div key={g.group}>
               <h3>{g.group}</h3>
@@ -137,7 +137,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
                       type="button"
                       onClick={() => {
                         setText(idea);
-                        setIdeasOpen(false);
+                        ideas.current?.close();
                         setTimeout(() => boxRef.current?.focus(), 0);
                       }}
                     >
@@ -149,7 +149,7 @@ export function FlowStarters({ businessId, canEdit }: { businessId: string; canE
             </div>
           ))}
         </div>
-      )}
+      </dialog>
     </section>
   );
 }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { EmptyState } from "@/app/dashboard/EmptyState";
 import { MoreMenu } from "@/app/dashboard/MoreMenu";
 import { Switch } from "@/app/dashboard/Switch";
 import { Icon } from "@/components/Icon";
@@ -29,8 +28,9 @@ export type AutomationRow = {
   recipe?: string | null;
 };
 
-const percent = (part: number, whole: number) => (whole > 0 ? `${Math.min(100, Math.round((part / whole) * 100))}%` : "—");
 const num = (n: number) => n.toLocaleString("es-CO");
+const results = (r: AutomationRow) =>
+  r.contacts === 0 ? "Nadie ha entrado aún" : `${num(r.contacts)} ${r.contacts === 1 ? "entró" : "entraron"}, ${num(r.replied)} ${r.replied === 1 ? "respondió" : "respondieron"}`;
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 /** "Desde cero": asks for the name and opens the editor. */
@@ -42,8 +42,8 @@ export function NewFlowButton({ businessId }: { businessId: string }) {
   const [pending, start] = useTransition();
   return (
     <>
-      <button type="button" className="pn-btn" onClick={() => dialog.current?.showModal()}>
-        <Icon name="plus" size={16} />
+      <button type="button" className="pn-btn" data-chico="" onClick={() => dialog.current?.showModal()}>
+        <Icon name="plus" size={14} />
         Desde cero
       </button>
       <dialog ref={dialog} className="pn-dialogo">
@@ -99,25 +99,29 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
     });
   };
 
-  if (rows.length === 0)
-    return (
-      <EmptyState scene="flujo" title="Todavía no tienes flujos">
-        Un flujo responde solo: da la bienvenida, pide datos, ofrece citas y le escribe a quien dejó de contestar. Cuéntanos arriba qué quieres o elige una plantilla.
-      </EmptyState>
-    );
-
   return (
-    <div className="grid gap-3">
+    <section className="pn-card au-mios" aria-labelledby="mis-flujos">
+      <div className="au-mios-h">
+        <h2 id="mis-flujos">Tus flujos</h2>
+        {canEdit && <NewFlowButton businessId={businessId} />}
+      </div>
       {error && (
-        <p role="alert" className="pn-card pn-coral">
+        <p role="alert" className="au-error">
           {error}
         </p>
       )}
-      <ul className="au-flujos">
-        {rows.map((r, i) => {
-          const light = r.enabled;
-          return (
-            <li key={r.id} className={`pn-card ${light ? (i % 2 === 0 ? "pn-lima" : "pn-gris") : ""}`}>
+      {rows.length === 0 ? (
+        <div className="au-mios-0">
+          <FlowDrawing />
+          <p>
+            <b>Todavía no tienes flujos</b>
+            Un flujo responde solo: da la bienvenida, pide datos u ofrece citas.
+          </p>
+        </div>
+      ) : (
+        <ul className="au-mios-l">
+          {rows.map((r) => (
+            <li key={r.id}>
               <div className="flex items-start justify-between gap-3">
                 <h3>
                   <Link href={`${base}/${r.id}`}>{r.name}</Link>
@@ -130,23 +134,12 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                   onClick={() => run(r.id, () => setAutomationEnabled(businessId, r.id, !r.enabled))}
                 />
               </div>
-              <p className="au-disparo" title={r.triggers.join(" · ")}>
+              <p className="truncate" title={r.triggers.join(" · ")}>
                 {r.triggers.length === 0 ? "Sin disparador" : r.triggers.join(" · ")}
               </p>
-              <Link href={`${base}/${r.id}`} aria-hidden="true" tabIndex={-1} className="au-flujo-d">
-                <FlowDrawing tone={light ? "claro" : "oscuro"} />
-              </Link>
-              <div className="au-flujo-pie">
-                <Link href={`${base}/${r.id}/resultados`} title="Ver resultados">
-                  <span>
-                    <b>{num(r.contacts)}</b> entraron
-                  </span>
-                  <span title={`${num(r.replied)} de ${num(r.contacts)}`}>
-                    <b>{percent(r.replied, r.contacts)}</b> respondió
-                  </span>
-                  <span title={`${num(r.completed)} de ${num(r.launches)} veces`}>
-                    <b>{percent(r.completed, r.launches)}</b> terminó
-                  </span>
+              <div className="au-mios-pie">
+                <Link href={`${base}/${r.id}/resultados`} title="Ver resultados" data-on={r.enabled && r.contacts > 0 ? "" : undefined}>
+                  {r.enabled ? results(r) : r.contacts > 0 ? `Apagado, ${results(r)}` : "Apagado"}
                 </Link>
                 <MoreMenu label={`Opciones de ${r.name}`} small>
                   <Link href={`${base}/${r.id}/resultados`} className="pn-op">
@@ -157,7 +150,7 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                   </Link>
                   {canEdit && (
                     <>
-                      <button type="button" className="pn-op" disabled={busy === r.id} onClick={() => run(r.id, () => duplicateAutomation(businessId, r.id))}>
+                      <button type="button" data-cierra="" className="pn-op" disabled={busy === r.id} onClick={() => run(r.id, () => duplicateAutomation(businessId, r.id))}>
                         Duplicar
                       </button>
                       <button
@@ -182,9 +175,9 @@ export function AutomationList({ businessId, rows, canEdit, whatsappConnected }:
                 </MoreMenu>
               </div>
             </li>
-          );
-        })}
-      </ul>
-    </div>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

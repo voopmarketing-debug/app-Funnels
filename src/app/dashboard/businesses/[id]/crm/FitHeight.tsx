@@ -7,13 +7,26 @@ import { useEffect, useRef, type ReactNode } from "react";
  * window and the page doesn't scroll — whatever sits above it (a banner, a one-row or two-row header). On a phone it
  * only says how much is left (--alto-lista): the chat handles its own full-screen layout there.
  */
-export function FitHeight({ children, bottom = 24, bleed = false, className = "" }: { children: ReactNode; bottom?: number; bleed?: boolean; className?: string }) {
+export function FitHeight({
+  children,
+  bottom = 24,
+  bleed = false,
+  from = 768,
+  className = "md:min-h-[30rem]",
+}: {
+  children: ReactNode;
+  bottom?: number;
+  bleed?: boolean;
+  /** The window width (px) from which it applies. */
+  from?: number;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const wide = window.matchMedia("(min-width: 768px)");
+    const wide = window.matchMedia(`(min-width: ${from}px)`);
     // Too narrow for list + chat + ficha: the ficha then opens on top of the chat (see chats.css).
     const measure = () => el.querySelector(":scope > .ch-marco")?.toggleAttribute("data-angosto", wide.matches && el.clientWidth < 1120);
     const fit = () => {
@@ -52,10 +65,10 @@ export function FitHeight({ children, bottom = 24, bleed = false, className = ""
       window.removeEventListener("resize", fit);
       observer.disconnect();
     };
-  }, [bottom, bleed]);
+  }, [bottom, bleed, from]);
 
   return (
-    <div ref={ref} className={`md:min-h-[30rem] ${className}`}>
+    <div ref={ref} className={className}>
       {children}
     </div>
   );

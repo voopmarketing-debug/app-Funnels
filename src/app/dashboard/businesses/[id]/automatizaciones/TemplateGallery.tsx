@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { Icon } from "@/components/Icon";
 import { FLOW_LIBRARY } from "@/lib/automations/flowLibrary";
 import { RECIPE_PRESETS } from "./RecipeGallery";
 import { NETWORK_LABEL, TemplateArt, type Art, type Network } from "./TemplateArt";
@@ -82,31 +83,100 @@ const CARDS = buildCards();
 const KIND_LABEL: Record<Card["kind"], string> = { flow: "Flujo", recipe: "Automatización por etapa", social: "Respuesta a comentarios" };
 const TONES = ["gris", "lima", "oscuro"] as const;
 
-export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessId: string; canEdit: boolean; canRecipes: boolean }) {
+/** The six on the main screen, each with a short name. */
+const FEATURED: { id: string; title: string; tone: (typeof TONES)[number] }[] = [
+  { id: "flow-bienvenida-menu", title: "Dar la bienvenida", tone: "gris" },
+  { id: "flow-calificar-lead", title: "Pedir los datos", tone: "lima" },
+  { id: "flow-quiere-agendar", title: "Agendar una cita", tone: "oscuro" },
+  { id: "flow-pregunta-precio", title: "Responder precios", tone: "gris" },
+  { id: "recipe-seguimiento", title: "Recuperar interesados", tone: "oscuro" },
+  { id: "flow-encuesta-postventa", title: "Pedir una reseña", tone: "gris" },
+];
+
+/** Opens a template: the editor for a flow, its window for an automation by stage, the rule form for comments. */
+function TemplateButton({ card, businessId, canEdit, canRecipes, className, children }: { card: Card; businessId: string; canEdit: boolean; canRecipes: boolean; className: string; children: (busy: boolean) => ReactNode }) {
   const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const base = `/dashboard/businesses/${businessId}`;
+  if (card.kind === "social")
+    return (
+      <Link href={`${base}/redes/comentarios/automaticas?plantilla=${encodeURIComponent(card.ref)}`} className={className}>
+        {children(false)}
+      </Link>
+    );
+  const allowed = card.kind === "flow" ? canEdit : canRecipes;
+  return (
+    <button
+      type="button"
+      title={allowed ? undefined : canEdit ? "Conecta tu WhatsApp para usarla" : "Necesitas el permiso de flujos"}
+      disabled={!allowed || busy}
+      onClick={() => {
+        if (card.kind === "flow") {
+          setBusy(true);
+          router.push(`${base}/automatizaciones/nuevo?plantilla=${encodeURIComponent(card.ref)}`);
+        } else window.dispatchEvent(new CustomEvent("fl-open-recipe", { detail: card.ref }));
+      }}
+      className={className}
+    >
+      {children(busy)}
+    </button>
+  );
+}
+
+export function FeaturedTemplates({ businessId, canEdit, canRecipes }: { businessId: string; canEdit: boolean; canRecipes: boolean }) {
+  return (
+    <section className="au-listos" aria-labelledby="listos-titulo">
+      <div className="au-listos-h">
+        <h2 id="listos-titulo">O empieza con uno listo</h2>
+        <Link href={`/dashboard/businesses/${businessId}/automatizaciones?ver=plantillas`}>
+          Ver los {CARDS.length}
+          <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <ul>
+        {FEATURED.map((f) => {
+          const card = CARDS.find((c) => c.id === f.id);
+          if (!card) return null;
+          return (
+            <li key={f.id}>
+              <TemplateButton card={card} businessId={businessId} canEdit={canEdit} canRecipes={canRecipes} className={`au-listo ${f.tone === "oscuro" ? "" : `pn-${f.tone}`}`}>
+                {(busy) => (
+                  <>
+                    <span className="au-listo-t">
+                      <b>{busy ? "Abriendo…" : f.title}</b>
+                      <i aria-hidden="true">
+                        <Icon name="plus" size={16} />
+                      </i>
+                    </span>
+                    <span className="au-listo-d" aria-hidden="true">
+                      <span>{card.art.bubble}</span>
+                      {card.art.reply && <span data-lado="cliente">{card.art.reply}</span>}
+                      {card.art.chips?.slice(0, 2).map((c) => (
+                        <span key={c} data-lado="boton">
+                          {c}
+                        </span>
+                      ))}
+                    </span>
+                  </>
+                )}
+              </TemplateButton>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessId: string; canEdit: boolean; canRecipes: boolean }) {
   const [goal, setGoal] = useState<Goal | "all">("all");
   const [network, setNetwork] = useState<Network | "all">("all");
-  const [busy, setBusy] = useState<string | null>(null);
-  const base = `/dashboard/businesses/${businessId}`;
 
   const shown = CARDS.filter((c) => (goal === "all" || c.goal === goal) && (network === "all" || c.networks.includes(network)));
 
-  const body = (c: Card, i: number) => (
-    <>
-      <TemplateArt art={c.art} networks={c.networks} tone={TONES[i % 3]} />
-      <span className="au-lista-t">
-        <b>{busy === c.id ? "Abriendo…" : c.title}</b>
-        <span>{c.description}</span>
-        <small>{KIND_LABEL[c.kind]}</small>
-      </span>
-    </>
-  );
-
   return (
-    <section className="grid min-w-0 grid-cols-1 gap-3" aria-labelledby="gallery-title">
-      <div className="au-lista-h">
-        <h2 id="gallery-title">Plantillas listas</h2>
-        <div className="flex min-w-0 max-w-full flex-wrap gap-2">
+    <section className="grid min-w-0 grid-cols-1 gap-3" aria-label="Plantillas">
+      <div className="flex min-w-0 max-w-full flex-wrap gap-2">
           <div className="fl-seg au-metas" role="group" aria-label="Filtrar por objetivo">
             {GOALS.map((g) => (
               <button key={g.key} type="button" onClick={() => setGoal(g.key)} aria-pressed={goal === g.key} className="fl-seg-item">
@@ -124,7 +194,6 @@ export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessI
               ))}
             </select>
           </label>
-        </div>
       </div>
 
       {!canRecipes && shown.some((c) => c.kind === "recipe") && <p className="text-sm text-ink-muted">Las automatizaciones por etapa necesitan el permiso de flujos y tu WhatsApp conectado.</p>}
@@ -135,25 +204,18 @@ export function TemplateGallery({ businessId, canEdit, canRecipes }: { businessI
         <ul className="au-lista">
           {shown.map((c, i) => (
             <li key={c.id}>
-              {c.kind === "social" ? (
-                <Link href={`${base}/redes/comentarios/automaticas?plantilla=${encodeURIComponent(c.ref)}`} className="au-tarjeta">
-                  {body(c, i)}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  disabled={c.kind === "flow" ? !canEdit || busy === c.id : !canRecipes}
-                  onClick={() => {
-                    if (c.kind === "flow") {
-                      setBusy(c.id);
-                      router.push(`${base}/automatizaciones/nuevo?plantilla=${encodeURIComponent(c.ref)}`);
-                    } else window.dispatchEvent(new CustomEvent("fl-open-recipe", { detail: c.ref }));
-                  }}
-                  className="au-tarjeta"
-                >
-                  {body(c, i)}
-                </button>
-              )}
+              <TemplateButton card={c} businessId={businessId} canEdit={canEdit} canRecipes={canRecipes} className="au-tarjeta">
+                {(busy) => (
+                  <>
+                    <TemplateArt art={c.art} networks={c.networks} tone={TONES[i % 3]} />
+                    <span className="au-lista-t">
+                      <b>{busy ? "Abriendo…" : c.title}</b>
+                      <span>{c.description}</span>
+                      <small>{KIND_LABEL[c.kind]}</small>
+                    </span>
+                  </>
+                )}
+              </TemplateButton>
             </li>
           ))}
         </ul>
