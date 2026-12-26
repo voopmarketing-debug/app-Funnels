@@ -8,12 +8,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 export function PipelineSwitcher({
   pipelines,
   selectedPipelineId,
-  title = false,
 }: {
   pipelines: { id: string; name: string }[];
   selectedPipelineId: string;
-  /** The funnel's name as the heading of the CRM toolbar instead of a small dropdown. */
-  title?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -28,7 +25,7 @@ export function PipelineSwitcher({
         params.delete("conv");
         router.push(`${pathname}?${params.toString()}`);
       }}
-      className={title ? "crm-embudo" : "fl-select-key py-2 pl-3 text-xs font-semibold text-ink outline-none"}
+      className="crm-embudo"
       title="Cambiar de embudo"
     >
       {pipelines.map((p) => (

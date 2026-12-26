@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 /**
  * On a computer, makes its content exactly as tall as what is left of the screen below it — so the inbox fills the
  * window and the page doesn't scroll — whatever sits above it (a banner, a one-row or two-row header). On a phone it
- * does nothing: the chat handles its own full-screen layout there.
+ * only says how much is left (--alto-lista): the chat handles its own full-screen layout there.
  */
 export function FitHeight({ children, bottom = 24, bleed = false, className = "" }: { children: ReactNode; bottom?: number; bleed?: boolean; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -23,6 +23,8 @@ export function FitHeight({ children, bottom = 24, bleed = false, className = ""
         el.style.position = "";
         el.style.inset = "";
         el.style.zIndex = "";
+        // What is left of the screen under the top bar (and the notice, when there is one): see .ch-solo-lista.
+        el.style.setProperty("--alto-lista", `calc(100dvh - ${Math.ceil(el.getBoundingClientRect().top + window.scrollY) + 17}px)`);
         return;
       }
       if (bleed) {

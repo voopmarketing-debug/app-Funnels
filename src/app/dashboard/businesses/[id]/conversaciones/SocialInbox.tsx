@@ -1,5 +1,5 @@
 import "../chats.css";
-import { IconText } from "@/components/Icon";
+import { Icon, IconText } from "@/components/Icon";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -14,18 +14,19 @@ import { shortDateTime } from "../redes/format";
 import { threadFlags } from "@/lib/threadState";
 import { InboxPoller, LinkPending, ReplyBox, ResolveButton, ScrollToBottom, ThreadMenu } from "../redes/mensajes/inboxControls";
 import { FitHeight } from "../crm/FitHeight";
-import { AgentSwitcher } from "../AgentSwitcher";
-import { ChannelSwitch } from "./ChannelSwitch";
+import { ContactAvatar } from "@/components/ContactAvatar";
+import { ChannelSwitch, ListHeading, SearchGlyph } from "./ChannelSwitch";
+import { ListPicker, PickerArrow } from "./ListPicker";
 
 // Messenger + Instagram Direct inside Conversaciones (channel picked with ?canal=), answered by people on the team
 // (the AI agent only attends WhatsApp). Read live from Meta on every visit (and every 30 s while open and in use);
 // only read/resolved state is stored here.
 
 const FILTERS = [
-  { key: "pendientes", label: "Abiertas" },
+  { key: "pendientes", label: "Abiertos" },
   { key: "sin-leer", label: "Sin leer" },
-  { key: "cerradas", label: "Cerradas" },
-  { key: "todos", label: "Todas" },
+  { key: "cerradas", label: "Cerrados" },
+  { key: "todos", label: "Todos" },
 ] as const;
 type FilterKey = (typeof FILTERS)[number]["key"];
 
@@ -103,12 +104,16 @@ function MessageBubble({ m }: { m: InboxMessage }) {
 export type InboxSearch = { c?: string; f?: string; q?: string };
 export type SocialChannel = "facebook" | "instagram";
 
-function InboxSkeleton() {
+function InboxSkeleton({ channels, heading }: { channels: React.ReactNode; heading: React.ReactNode }) {
   return (
-    <div className="ch-marco max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]" aria-busy="true">
-      <div className="ch-panel ch-lista space-y-3 p-3">
-        <div className="h-9 animate-pulse rounded-lg bg-surface-2" />
-        <div className="h-9 animate-pulse rounded-lg bg-surface-2" />
+    <div className="ch-marco ch-solo-lista" aria-busy="true">
+      <div className="ch-panel ch-lista">
+        {channels}
+        <div className="ch-cabeza">
+          {heading}
+          <div className="h-[2.65rem] animate-pulse rounded-[13px] bg-surface-2" />
+        </div>
+        <div className="ch-items">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex gap-3 pt-2">
             <div className="h-10 w-10 flex-none animate-pulse rounded-full bg-surface-2" />
@@ -118,6 +123,7 @@ function InboxSkeleton() {
             </div>
           </div>
         ))}
+        </div>
       </div>
       <div className="ch-panel ch-claro hidden flex-1 items-center justify-center p-10 text-sm text-ink-muted md:flex">Trayendo tus mensajes de Meta…</div>
     </div>
@@ -155,29 +161,23 @@ export default async function SocialConversations({ id, canal, sp }: { id: strin
   if (!membership) notFound();
   const connection = membership.business.socialConnection;
   const canManage = membership.role !== "MEMBER";
-  const switchers = (
-    <>
-      <AgentSwitcher businesses={memberships.map((m) => m.business)} currentId={id} section="conversaciones" />
-      <ChannelSwitch businessId={id} active={canal} facebook={!!connection?.fbPageId} instagram={!!connection?.igUserId} />
-    </>
-  );
+  const channels = <ChannelSwitch businessId={id} active={canal} facebook={!!connection?.fbPageId} instagram={!!connection?.igUserId} />;
+  const heading = <ListHeading channel={canal} businesses={memberships.map((m) => m.business)} currentId={id} />;
 
   const connected = connection?.fbPageId && connection.pageAccessToken && (canal === "facebook" || connection.igUserId);
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex items-center justify-between gap-3 md:hidden">
-        <h1 className="text-xl font-bold">Conversaciones</h1>
-      </div>
+    <div className="min-w-0">
       <InboxPoller />
       <FitHeight bleed>
         {connected ? (
-          <Suspense key={`${canal}:${sp.f ?? ""}:${sp.q ?? ""}`} fallback={<InboxSkeleton />}>
+          <Suspense key={`${canal}:${sp.f ?? ""}:${sp.q ?? ""}`} fallback={<InboxSkeleton channels={channels} heading={heading} />}>
             <InboxBody
               businessId={id}
               canal={canal}
               sp={sp}
               canManage={canManage}
-              switchers={switchers}
+              channels={channels}
+              heading={heading}
               pageId={connection.fbPageId!}
               igUserId={connection.igUserId}
               encryptedPageToken={connection.pageAccessToken!}
@@ -186,10 +186,8 @@ export default async function SocialConversations({ id, canal, sp }: { id: strin
         ) : (
           <div className="ch-marco max-md:flex-col max-md:overflow-hidden max-md:rounded-[22px]">
             <div className="ch-panel ch-lista">
-              <div className="ch-cabeza">
-                <h2 className="ch-titulo hidden md:block">Chats</h2>
-                {switchers}
-              </div>
+              {channels}
+              <div className="ch-cabeza">{heading}</div>
             </div>
             <div className="ch-panel ch-claro ch-vacio">
               <p className="text-xl font-semibold tracking-tight">Conecta tu {canal === "facebook" ? "página de Facebook" : "Instagram"}</p>
@@ -209,7 +207,8 @@ async function InboxBody({
   canal,
   sp,
   canManage,
-  switchers,
+  channels,
+  heading,
   pageId,
   igUserId,
   encryptedPageToken,
@@ -218,7 +217,8 @@ async function InboxBody({
   canal: SocialChannel;
   sp: InboxSearch;
   canManage: boolean;
-  switchers: React.ReactNode;
+  channels: React.ReactNode;
+  heading: React.ReactNode;
   pageId: string;
   igUserId: string | null;
   encryptedPageToken: string;
@@ -284,47 +284,26 @@ async function InboxBody({
       className={`ch-marco ${
         selected
           ? "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:!bg-[#e4e7e0] max-md:pt-[env(safe-area-inset-top,0px)]"
-          : "max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]"
+          : "ch-solo-lista"
       }`}
     >
       {/* Conversation list (hidden on phones while one is open). */}
       <aside className={`ch-panel ch-lista ${selected ? "max-md:!hidden" : ""}`}>
+        {channels}
         <div className="ch-cabeza">
-          <h2 className="ch-titulo hidden md:block">Chats</h2>
-          {switchers}
+          {heading}
           <form className="ch-busca" action="">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="flex-none" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="M16 16l4 4" />
-            </svg>
+            <SearchGlyph />
             <input type="hidden" name="canal" value={canal} />
             {filter !== "pendientes" && <input type="hidden" name="f" value={filter} />}
-            <label htmlFor="inbox-search" className="sr-only">
-              Buscar
-            </label>
-            <input
-              id="inbox-search"
-              name="q"
-              type="search"
-              defaultValue={sp.q ?? ""}
-              placeholder="Buscar"
-              className="max-md:!text-base"
-            />
+            <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Buscar" aria-label="Buscar conversaciones" className="max-md:!text-base" />
+            <ListPicker label="Qué chats ver" value={filter} options={FILTERS.map((f) => ({ value: f.key, label: `${f.label} (${counts[f.key]})`, href: href({ f: f.key, c: null }) }))} className="ch-ver">
+              <span>{FILTERS.find((f) => f.key === filter)!.label}</span>
+              <PickerArrow />
+            </ListPicker>
           </form>
-          <div role="tablist" className="ch-filtros">
-            {FILTERS.map((f) => (
-              <Link
-                key={f.key}
-                href={href({ f: f.key, c: null })}
-                role="tab"
-                aria-selected={filter === f.key}
-                className="ch-filtro"
-              >
-                {f.label} <span className="tabular-nums">{counts[f.key]}</span>
-              </Link>
-            ))}
-          </div>
         </div>
+        <div className="ch-items">
         {(missingPermission || needsReconnect) && (
           <div className="space-y-2 border-b border-border p-3">
             <p className="text-sm font-semibold text-ink">{needsReconnect ? "Tu conexión con Facebook venció" : "Falta permiso para leer tus mensajes"}</p>
@@ -338,7 +317,7 @@ async function InboxBody({
           </div>
         )}
         {errors.length > 0 && <p className="border-b border-border p-3 text-xs text-ink-muted">Meta no devolvió algunos mensajes: {errors.join(" · ")}</p>}
-          <ul className="ch-items">
+          <ul>
             {visible.map((r) => (
               <li key={r.id} className="relative">
                 <Link
@@ -347,32 +326,33 @@ async function InboxBody({
                   data-on={selected?.id === r.id ? "" : undefined}
                   className="ch-item !pr-11"
                 >
-                  <Avatar name={r.customerName} network={r.network} />
+                  <ContactAvatar name={r.customerName} phone={r.customerId || r.id} className="!h-[2.6rem] !w-[2.6rem] !text-base" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className={`truncate text-sm ${r.unread ? "font-bold text-ink" : "font-medium text-ink"}`}>{r.customerName}</p>
+                      <p className={`truncate text-[15px] ${r.unread ? "font-bold text-ink" : "font-semibold text-ink"}`}>{r.customerName}</p>
                       <span className="flex flex-none items-center text-xs text-ink-muted">
                         {listTime(r.updatedAt, now)}
                         <LinkPending />
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <p className={`truncate text-xs ${r.unread ? "font-semibold text-ink" : "text-ink-muted"}`}>
+                      <p className={`truncate text-[13px] ${r.unread ? "font-semibold text-ink" : "text-ink-muted"}`}>
                         {r.lastFromCustomer ? "" : "Tú: "}
                         {r.snippet || "Archivo o foto"}
                       </p>
-                      {r.unread && <span className="ml-auto h-2.5 w-2.5 flex-none rounded-full bg-accent" aria-label="Sin leer" />}
-                      {r.resolved ? (
-                        <span className="ml-auto flex-none text-[11px] text-ink-muted">✓ Cerrada</span>
-                      ) : r.answered ? (
-                        <span className="ml-auto flex-none text-[11px] text-ink-muted">✓ Respondida</span>
+                      {r.unread ? (
+                        <span className="ch-num ml-auto" data-tono="lima" role="img" aria-label="Sin leer" title="Sin leer" />
+                      ) : r.resolved || r.answered ? (
+                        <span className="ml-auto flex-none text-[13px] text-ink-muted" role="img" aria-label={r.resolved ? "Cerrado" : "Respondido"} title={r.resolved ? "Cerrado" : "Respondido"}>
+                          <Icon name="check" />
+                        </span>
                       ) : null}
                     </div>
                   </div>
                 </Link>
                 {/* Outside the link (a button can't live inside one): the conversation's "⋯" menu. */}
                 {/* No transform here: it would make the menu's fixed position relative to this box. */}
-                <div className={`absolute inset-y-0 right-1.5 flex items-center ${selected?.id === r.id ? "[&>button]:text-[#0b0d0b]" : ""}`}>
+                <div className="absolute inset-y-0 right-1.5 flex items-center">
                   <ThreadMenu
                     businessId={id}
                     thread={{ conversationId: r.id, network: r.network, recipientId: r.customerId }}
@@ -387,6 +367,7 @@ async function InboxBody({
               </li>
             )}
           </ul>
+        </div>
       </aside>
 
       {/* Open conversation. */}

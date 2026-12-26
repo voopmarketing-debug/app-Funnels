@@ -18,7 +18,7 @@ import { readBroadcastError, readBroadcastParams } from "@/lib/broadcastRunner";
 import { broadcastReplies } from "@/lib/broadcastReplies";
 import { readStoredTags, type TagKey } from "@/lib/templateTags";
 import { variableCount } from "@/lib/templateVariables";
-import { ChannelSwitch } from "../conversaciones/ChannelSwitch";
+import { ChannelSwitch, ListHeading } from "../conversaciones/ChannelSwitch";
 import { getContactUsage } from "@/lib/crmLimits";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { ImportContactsDialog } from "./ImportContactsDialog";
@@ -282,13 +282,6 @@ export async function CrmView({
     }
   }
 
-  // On a phone, an open chat takes the whole screen (WhatsApp-style) — the
-  // page title, embudo editor and tabs are hidden until you go back to the
-  // list with the chat's own ‹ button. Desktop keeps everything visible.
-  const hideChromeOnMobile = tab === "chat" && !!selectedConversation ? "hidden md:block" : "";
-
-  const title = section === "difusiones" ? "Difusiones" : "Conversaciones";
-
   // CRM (Tablero / Lista): the whole screen, like Kommo. One toolbar and the board below it: no title, no
   // explanation, no back link. Funnel, its AI switch and the views on the left; search and the actions on the right.
   if (section === "crm" && (tab === "board" || tab === "list")) {
@@ -325,7 +318,7 @@ export async function CrmView({
               leading={
                 <>
                   {allPipelines.length > 1 ? (
-                    <PipelineSwitcher pipelines={pipelineList} selectedPipelineId={selectedPipeline.id} title />
+                    <PipelineSwitcher pipelines={pipelineList} selectedPipelineId={selectedPipeline.id} />
                   ) : (
                     <h1 className="crm-nombre">{selectedPipeline.name}</h1>
                   )}
@@ -381,7 +374,7 @@ export async function CrmView({
       <div className="pn-pagina">
         <CrmLivePoller businessId={id} />
         {!broadcastId && (
-          <PageHead title={title} sub="Envía un mismo mensaje a muchos clientes por WhatsApp.">
+          <PageHead title="Difusiones" sub="Envía un mismo mensaje a muchos clientes por WhatsApp.">
             <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
           </PageHead>
         )}
@@ -390,34 +383,20 @@ export async function CrmView({
     );
   }
 
+  const funnels = {
+    options: allPipelines.map((p) => ({ id: p.id, name: p.name })),
+    selectedId: selectedPipeline.id,
+    defaultId: (allPipelines.find((p) => p.isDefault) ?? allPipelines[0]).id,
+  };
   return (
-    <div className="space-y-4 md:space-y-3">
+    <div>
       <CrmLivePoller businessId={id} />
-      {/* On a computer the pickers live in the list's own header; on a phone the title and the agent share one row. */}
-      <div className={`${hideChromeOnMobile} md:hidden`}>
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">{title}</h1>
-          <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section={section} />
-        </div>
-        {allPipelines.length > 1 && (
-          <div className="mt-3">
-            <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
-          </div>
-        )}
-      </div>
       <ConversationSplitView
         businessId={id}
-        stages={stages}
         pipelines={pipelineOptions}
-        listHeader={
-          <>
-            <AgentSwitcher businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} section="conversaciones" />
-            <ChannelSwitch businessId={id} active="whatsapp" facebook={!!social?.fbPageId} instagram={!!social?.igUserId} />
-            {allPipelines.length > 1 && (
-              <PipelineSwitcher pipelines={allPipelines.map((p) => ({ id: p.id, name: p.name }))} selectedPipelineId={selectedPipeline.id} />
-            )}
-          </>
-        }
+        channels={<ChannelSwitch businessId={id} active="whatsapp" facebook={!!social?.fbPageId} instagram={!!social?.igUserId} funnels={funnels} />}
+        heading={<ListHeading channel="whatsapp" businesses={accessibleBusinesses.map((m) => m.business)} currentId={id} funnels={funnels} />}
+        backHref={`/dashboard/businesses/${id}/conversaciones${pipelineParam ? `?pipeline=${pipelineParam}` : ""}`}
         conversations={conversationSummaries}
         selectedConversationId={conv ?? null}
         selectedConversation={selectedConversation}

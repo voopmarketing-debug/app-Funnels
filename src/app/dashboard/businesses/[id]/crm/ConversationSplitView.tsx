@@ -5,7 +5,7 @@ import { ConversationThread } from "../ConversationThread";
 import { LeadDetailPanel } from "../LeadDetailPanel";
 import { Robot } from "../ConnectionScenes";
 import { ConversationList } from "./ConversationList";
-import type { CrmStage, CrmConversation } from "../CrmBoard";
+import type { CrmConversation } from "../CrmBoard";
 import type { PipelineOption } from "@/lib/crmPipelines";
 
 // WhatsApp-Web-style split inbox: every conversation on the left, the
@@ -14,22 +14,25 @@ import type { PipelineOption } from "@/lib/crmPipelines";
 // server-rendered with real message data instead of fetching client-side.
 export function ConversationSplitView({
   businessId,
-  stages,
   pipelines,
   conversations,
   selectedConversationId,
   selectedConversation,
   templates,
-  listHeader,
+  channels,
+  heading,
+  backHref,
 }: {
   businessId: string;
-  stages: CrmStage[];
   pipelines: PipelineOption[];
   conversations: CrmConversation[];
   selectedConversationId: string | null;
   templates: { id: string; name: string; bodyText: string }[];
-  // Business / funnel pickers, shown at the top of the chat list on a computer (the page has no header of its own there).
-  listHeader?: ReactNode;
+  // The list's strip of channels and its title (the page has no header of its own).
+  channels: ReactNode;
+  heading: ReactNode;
+  // Where "back" leads from an open chat on a phone.
+  backHref: string;
   selectedConversation: {
     customerName: string | null;
     customerEmail: string | null;
@@ -74,13 +77,14 @@ export function ConversationSplitView({
       <div
         className={`ch-marco ${
           showListOnMobile
-            ? "max-md:h-[calc(100dvh-12rem)] max-md:min-h-[22rem] max-md:overflow-hidden max-md:rounded-[22px]"
+            ? "ch-solo-lista"
             : // An open chat takes the whole phone screen (above the top bar), like a messaging app.
               "max-md:fixed max-md:inset-0 max-md:z-50 max-md:h-[100dvh] max-md:!bg-[#e4e7e0] max-md:pt-[env(safe-area-inset-top,0px)]"
         }`}
       >
         <div className={`ch-panel ch-lista ${showListOnMobile ? "" : "max-md:!hidden"}`}>
-          <ConversationList header={listHeader} stages={stages} conversations={conversations} selectedConversationId={selectedConversationId} />
+          {/* Another funnel starts with an empty search. */}
+          <ConversationList key={backHref} channels={channels} heading={heading} conversations={conversations} selectedConversationId={selectedConversationId} />
         </div>
 
         <div className={`ch-panel ch-chat ch-claro ${showListOnMobile ? "max-md:!hidden" : ""}`}>
@@ -95,7 +99,7 @@ export function ConversationSplitView({
               messages={selectedConversation.messages}
               templates={templates}
               windowOpen={selectedConversation.windowOpen}
-              mobileBackHref={`/dashboard/businesses/${businessId}/conversaciones`}
+              mobileBackHref={backHref}
             />
           ) : (
             <div className="ch-vacio">
