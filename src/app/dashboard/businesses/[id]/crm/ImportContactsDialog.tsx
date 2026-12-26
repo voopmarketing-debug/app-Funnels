@@ -282,7 +282,7 @@ function ImportForm({
 
       <label className="flex cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border-strong bg-background px-3 py-4 text-sm text-ink-muted transition hover:border-accent hover:text-ink">
         <input type="file" accept=".vcf,.csv,.txt,text/vcard,text/x-vcard,text/directory,text/csv" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} />
-        {fileName ? <IconText text={`📄 ${fileName}`} /> : "Elegir archivo (.vcf del celular o .csv)"}
+        {fileName ? <IconText text={`📄 ${fileName}`} /> : "Elige o arrastra tu archivo (.vcf del celular o .csv)"}
       </label>
 
       {rows.length > 0 && (

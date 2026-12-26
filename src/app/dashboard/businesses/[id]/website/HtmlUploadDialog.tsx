@@ -11,9 +11,10 @@ const MAX = 100_000;
 /**
  * "Subir mi HTML": the owner brings a whole page they made (an .html file picked from the phone or
  * computer, or pasted code) and it becomes a page of the platform. It is shown alone, inside an
- * isolated frame, so its code can run but cannot touch the platform.
+ * isolated frame, so its code can run but cannot touch the platform. The file can also be dragged onto the window
+ * (see FileDrop) or onto the screen behind it, which opens it with that file (`initialFile`).
  */
-export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { businessId: string; needsWhatsapp: boolean; onClose: () => void }) {
+export function HtmlUploadDialog({ businessId, needsWhatsapp, initialFile, onClose }: { businessId: string; needsWhatsapp: boolean; initialFile?: File | null; onClose: () => void }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -44,6 +45,15 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
       setError("No pudimos leer ese archivo. Prueba pegando el código.");
     }
   }
+
+  // Once: the file that was dropped on the screen.
+  const firstFile = useRef(initialFile ?? null);
+  useEffect(() => {
+    const f = firstFile.current;
+    firstFile.current = null;
+    if (f) void pickFile(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function create() {
     setError(null);
@@ -97,7 +107,7 @@ export function HtmlUploadDialog({ businessId, needsWhatsapp, onClose }: { busin
         />
         <div className="grid gap-2 sm:grid-cols-2">
           <button type="button" onClick={() => fileRef.current?.click()} className="flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border-strong px-3 text-sm font-semibold transition hover:border-accent hover:text-accent">
-            <UploadIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" /> {fileName ? "Cambiar archivo" : "Elegir un archivo .html"}
+            <UploadIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" /> {fileName ? "Cambiar archivo" : <>Elige<span className="[@media(hover:none)]:hidden"> o arrastra</span> tu .html</>}
           </button>
           <button
             type="button"

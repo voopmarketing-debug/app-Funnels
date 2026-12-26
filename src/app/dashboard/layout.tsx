@@ -9,6 +9,7 @@ import { DashboardSidebar } from "./DashboardSidebar";
 import { BellPlaceholder, NotificationBellLoader, RenewalLoader, countUnreadChats } from "./LayoutLoaders";
 import { PushBanner } from "./PushNotifications";
 import { NotificationSoundPoller } from "./NotificationSoundPoller";
+import { FileDrop } from "@/components/FileDrop";
 import { AssistantChat } from "@/components/assistant/AssistantChat";
 import { isStoreApp } from "@/lib/storeApp";
 
@@ -64,6 +65,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="fl-app flex min-h-screen flex-col md:flex-row">
       <div className="fl-ambient-bg" />
       <NotificationSoundPoller />
+      <FileDrop />
       <Suspense fallback={null}>
         <NavProgress />
       </Suspense>

@@ -330,7 +330,7 @@ export function ManualMessageForm({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="p-2 md:px-3.5 md:pb-3.5 md:pt-0">
-      <input ref={fileInputRef} type="file" name="file" hidden onChange={handleFilePicked} />
+      <input ref={fileInputRef} type="file" name="file" hidden data-confirmar="¿Enviar «{archivo}» a este cliente?" onChange={handleFilePicked} />
       {/* Kommo-style composer: the text gets the full width, tools sit in a
           quiet row underneath with the 24h window countdown and Enviar. */}
       <div className="ch-escribe">

@@ -152,7 +152,7 @@ export function ConversationThread({
     : null;
 
   return (
-    <div className="ch-chat min-h-0">
+    <div className="ch-chat min-h-0" data-zona-archivos="Suelta aquí para enviarlo a este cliente">
       <div className="ch-cabecera flex-none">
       <div className="ch-barra">
         {mobileBackHref && (

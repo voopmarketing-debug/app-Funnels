@@ -133,7 +133,7 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
   }
 
   return (
-    <div className="sw-pin" data-borrando={isDeleting || undefined}>
+    <div className="sw-pin" data-borrando={isDeleting || undefined} data-zona-archivos="Suelta para ponerla de portada">
       <Link href={editHref} className="sw-foto" aria-label={`Editar ${page.name}`} style={cover && { aspectRatio: 1 / cover.ratio }}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config

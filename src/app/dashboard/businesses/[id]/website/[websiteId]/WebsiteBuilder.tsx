@@ -6,7 +6,8 @@ import { TrackingSettings } from "./TrackingSettings";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { editWebsiteBlocksV2, restoreWebsiteContentV2, setWebsiteSectionImageV2, updateWebsiteDesignV2, updateWebsiteTextV2 } from "@/lib/actions";
+import { editWebsiteBlocksV2, restoreWebsiteContentV2, setWebsiteSectionImageV2, updateWebsiteDesignV2, updateWebsiteTextV2, uploadWebsiteImageV2 } from "@/lib/actions";
+import { FILES_EVENT, type FilesOver } from "@/components/FileDrop";
 import type { BlockOp } from "@/lib/websiteBlocks";
 import { lookParts, type Look } from "@/lib/websiteLook";
 import {
@@ -196,9 +197,14 @@ export function WebsiteBuilder({
     if (!imageTarget) return;
     const { index, field } = imageTarget;
     setImageTarget(null);
+    putImage(index, field, async () => url);
+  }
+
+  function putImage(index: number, field: "image" | "bgImage", getUrl: () => Promise<string | null>) {
     setBusy("Aplicando la imagen…");
     startTransition(async () => {
       try {
+        const url = await getUrl();
         const res = await setWebsiteSectionImageV2(businessId, websiteId, index, field, url);
         if (!res.ok) {
           showToast(res.error);
@@ -206,11 +212,54 @@ export function WebsiteBuilder({
         }
         adopt(res.content);
         refreshPreview();
+      } catch (err) {
+        showToast(err instanceof UploadError ? err.message : "No pudimos poner la imagen. Intenta de nuevo.");
       } finally {
         setBusy(null);
       }
     });
   }
+
+  // A photo dragged from the computer onto a picture of the page takes its place.
+  const previewRef = useRef<HTMLElement>(null);
+  function photoAt(x: number, y: number): HTMLElement | null {
+    const frame = iframeRef.current;
+    const doc = frame?.contentDocument;
+    if (!frame || !doc) return null;
+    const r = frame.getBoundingClientRect();
+    // The preview may be zoomed: from the screen's measure to the page's.
+    const scale = (frame.contentWindow?.innerWidth ?? r.width) / r.width;
+    return doc.elementsFromPoint((x - r.left) * scale, (y - r.top) * scale).find((el): el is HTMLElement => el.matches("[data-img]")) ?? null;
+  }
+  function onPreviewFiles({ phase, x, y, files }: FilesOver) {
+    const doc = iframeRef.current?.contentDocument;
+    doc?.querySelectorAll("[data-fl-suelta]").forEach((el) => el.removeAttribute("data-fl-suelta"));
+    if (phase === "leave") return;
+    const photo = photoAt(x, y);
+    if (phase === "over") {
+      photo?.setAttribute("data-fl-suelta", "");
+      return;
+    }
+    if (!photo) return showToast("Suelta la foto encima de una imagen de tu página.");
+    const form = new FormData();
+    form.set("file", files[0]);
+    const index = Number(photo.dataset.img);
+    putImage(index, "image", async () => {
+      const res = await uploadWebsiteImageV2(businessId, form);
+      if (!res.ok) throw new UploadError(res.error);
+      return res.url;
+    });
+  }
+  const previewFilesRef = useRef(onPreviewFiles);
+  useEffect(() => {
+    previewFilesRef.current = onPreviewFiles;
+  });
+  useEffect(() => {
+    const el = previewRef.current;
+    const onFiles = (e: Event) => previewFilesRef.current((e as CustomEvent<FilesOver>).detail);
+    el?.addEventListener(FILES_EVENT, onFiles);
+    return () => el?.removeEventListener(FILES_EVENT, onFiles);
+  }, []);
 
   function runDesign(label: string, patch: Parameters<typeof updateWebsiteDesignV2>[2]) {
     setBusy(label);
@@ -1072,7 +1121,7 @@ export function WebsiteBuilder({
             </div>
           </div>
         </div>
-        <main className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-auto p-0 md:p-4">
+        <main ref={previewRef} data-zona-evento="image/jpeg,image/png,image/webp" data-velo="no" data-texto="Suelta la foto sobre la imagen que quieres cambiar" className="relative flex min-h-0 min-w-0 flex-1 justify-center overflow-auto p-0 md:p-4">
           <div
             className={`relative h-full overflow-hidden bg-white transition-[width] duration-300 md:rounded-xl md:border md:border-border md:shadow-2xl `}
             style={zoom === 100 ? { width: DEVICE_WIDTH[device], maxWidth: "100%" } : { zoom: zoom / 100, width: device === "desktop" ? `${10000 / zoom}%` : DEVICE_WIDTH[device], maxWidth: `${10000 / zoom}%`, height: "auto" }}
@@ -1231,6 +1280,9 @@ export function WebsiteBuilder({
     </>
   );
 }
+
+/** The photo could not be uploaded: its message is for the person. */
+class UploadError extends Error {}
 
 function themeQuery(theme: WebsiteContentV2["theme"]): string {
   return new URLSearchParams({

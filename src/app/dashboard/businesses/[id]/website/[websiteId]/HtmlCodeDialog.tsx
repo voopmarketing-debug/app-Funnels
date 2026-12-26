@@ -81,7 +81,7 @@ export function HtmlCodeDialog({
         />
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => fileRef.current?.click()} className="h-10 rounded-lg border border-border px-3 text-sm font-semibold hover:border-accent hover:text-accent">
-            <UploadIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" />Elegir un archivo .html
+            <UploadIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" />Elige<span className="[@media(hover:none)]:hidden"> o arrastra</span> tu .html
           </button>
           <button type="button" onClick={() => setCode(SAMPLE_HTML)} className="h-10 rounded-lg border border-border px-3 text-sm font-semibold hover:border-accent hover:text-accent">
             <SparklesIcon className="mr-1.5 inline h-4 w-4 -translate-y-px" />Probar con un ejemplo

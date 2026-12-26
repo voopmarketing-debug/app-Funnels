@@ -810,3 +810,56 @@
 .pn-dialogo input:focus {
   border-color: var(--accent);
 }
+
+/* ── A file dragged from the computer over a place that takes it (FileDrop) ── */
+.fl-suelta {
+  position: fixed;
+  inset: auto;
+  place-items: center;
+  margin: 0;
+  border: 2.5px dashed #0b0d0b;
+  padding: 1rem;
+  background: rgba(181, 255, 43, 0.95);
+  color: #0b0d0b;
+  font-size: clamp(1rem, 2.4vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-align: center;
+  pointer-events: none;
+}
+.fl-suelta:popover-open {
+  display: grid;
+}
+/* Over something that must stay in sight (the page being edited): only the frame and a small sign. */
+.fl-suelta[data-claro] {
+  place-items: end center;
+  border: 3px solid #b5ff2b;
+  background: linear-gradient(transparent 72%, rgba(11, 13, 11, 0.75));
+  color: #fff;
+  font-size: 1.05rem;
+}
+.fl-suelta[data-no]:not([data-claro]) {
+  background: rgba(255, 107, 74, 0.95);
+}
+.fl-suelta[data-no][data-claro] {
+  border-color: #ff6b4a;
+}
+.fl-suelta-aviso {
+  position: fixed;
+  inset: auto auto 1.5rem 50%;
+  margin: 0;
+  border: 0;
+  border-radius: 99px;
+  padding: 0.75rem 1.25rem;
+  background: #0b0d0b;
+  box-shadow: 0 0 0 1.5px #b5ff2b, 0 14px 40px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+/* A frame would swallow the file: while one is in the air, the panel receives it. */
+html[data-archivos] iframe {
+  pointer-events: none !important;
+}

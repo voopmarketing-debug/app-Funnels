@@ -81,6 +81,7 @@ const CSS = `
 [data-edit].fl-editing{outline:2px solid ${ACCENT}!important;outline-offset:3px;background:rgba(91,108,240,.1);-webkit-user-select:text;user-select:text}
 [data-note]{cursor:help}
 [data-img]{cursor:pointer;transition:filter .12s}
+[data-fl-suelta]{outline:5px solid ${ACCENT}!important;outline-offset:-5px;filter:brightness(.75)}
 [data-img]:hover{outline:3px solid ${ACCENT};outline-offset:-3px;filter:brightness(.9)}
 section[data-sec].fl-active{box-shadow:inset 0 0 0 2px rgba(91,108,240,.55)}
 section[data-sec].fl-picked{box-shadow:inset 0 0 0 3px ${ACCENT}}
@@ -134,6 +135,24 @@ export function attachPreviewEditor(doc: Document, getHandlers: () => EditorHand
   style.setAttribute("data-fl-editor", "");
   style.textContent = CSS;
   doc.head.appendChild(style);
+
+  // A file that enters straight over the preview: the panel around takes it (see FileDrop).
+  let ownDrag = false;
+  const onOwnStart = () => void (ownDrag = true);
+  const onOwnEnd = () => void (ownDrag = false);
+  const onFiles = (e: DragEvent) => {
+    if (ownDrag || !e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    if (win.parent === win) return;
+    const root = win.parent.document.documentElement;
+    root.dataset.archivos = "";
+    win.setTimeout(() => delete root.dataset.archivos, 900);
+  };
+  doc.addEventListener("dragstart", onOwnStart, true);
+  doc.addEventListener("dragend", onOwnEnd, true);
+  doc.addEventListener("dragenter", onFiles);
+  doc.addEventListener("dragover", onFiles);
+  doc.addEventListener("drop", onFiles);
 
   doc.querySelectorAll<HTMLElement>("[data-img]").forEach((img) => {
     img.title = "Toca para cambiar la imagen";
@@ -918,6 +937,11 @@ export function attachPreviewEditor(doc: Document, getHandlers: () => EditorHand
   win.addEventListener("resize", onScroll, { passive: true });
 
   return () => {
+    doc.removeEventListener("dragstart", onOwnStart, true);
+    doc.removeEventListener("dragend", onOwnEnd, true);
+    doc.removeEventListener("dragenter", onFiles);
+    doc.removeEventListener("dragover", onFiles);
+    doc.removeEventListener("drop", onFiles);
     doc.removeEventListener("mouseover", onChipOver, true);
     doc.removeEventListener("mouseout", onChipOut, true);
     doc.removeEventListener("dragover", onDragOver, true);

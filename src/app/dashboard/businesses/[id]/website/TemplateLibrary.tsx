@@ -14,6 +14,7 @@ import { CoverOptions, type Covers } from "./covers";
 import { Muro, type Pin } from "./Muro";
 import "./sitio.css";
 import { ScaledPagePreview } from "@/components/ScaledPagePreview";
+import { FILES_EVENT, type FilesOver } from "@/components/FileDrop";
 import { HtmlUploadDialog } from "./HtmlUploadDialog";
 
 /** How tall the picture of a template shows (height / width), so the wall is uneven. Its image is a page of 1 x 2. */
@@ -74,6 +75,20 @@ export function TemplateLibrary({
   const [whatsapp, setWhatsapp] = useState("");
   const [blankBusy, setBlankBusy] = useState(false);
   const [htmlOpen, setHtmlOpen] = useState(false);
+  // An .html dragged anywhere on this screen opens "Subir mi HTML" with it.
+  const [htmlFile, setHtmlFile] = useState<File | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = pageRef.current;
+    const onFiles = (e: Event) => {
+      const { phase, files } = (e as CustomEvent<FilesOver>).detail;
+      if (phase !== "drop" || !files[0]) return;
+      setHtmlFile(files[0]);
+      setHtmlOpen(true);
+    };
+    el?.addEventListener(FILES_EVENT, onFiles);
+    return () => el?.removeEventListener(FILES_EVENT, onFiles);
+  }, []);
   const [, startTransition] = useTransition();
   const newRef = useRef<HTMLDialogElement>(null);
   const agendaRef = useRef<HTMLDialogElement>(null);
@@ -244,7 +259,7 @@ export function TemplateLibrary({
         key: card.id,
         height: ratio + 0.28,
         node: (
-          <div className="sw-pin" title={card.strategy}>
+          <div className="sw-pin" title={card.strategy} data-zona-archivos="Suelta para ponerla de portada">
             <div className="sw-foto" style={{ aspectRatio: 1 / ratio, background: card.colors.bg }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- already at the size of a pin */}
               <img src={cover?.url ?? pictureOf(card.id)} alt="" loading={i < 12 ? "eager" : "lazy"} data-larga={cover ? undefined : ""} />
@@ -273,7 +288,7 @@ export function TemplateLibrary({
         key: t.id,
         height: (cover?.ratio ?? 1.3) + 0.28,
         node: (
-          <div className="sw-pin">
+          <div className="sw-pin" data-zona-archivos="Suelta para ponerla de portada">
             <div className="sw-foto" style={{ aspectRatio: 1 / (cover?.ratio ?? 1.3) }}>
               {cover ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
@@ -322,7 +337,7 @@ export function TemplateLibrary({
   );
 
   return (
-    <div className="pn-pagina">
+    <div ref={pageRef} className="pn-pagina" data-zona-evento=".html,.htm,text/html" data-texto="Suelta tu .html para crear una página">
       <dialog ref={newRef} className="pn-dialogo sw-crear" aria-label="Crear página" onClick={(e) => e.target === e.currentTarget && newRef.current?.close()}>
         <h2>¿Qué quieres crear?</h2>
         <button type="button" onClick={chooseTemplate} className="pn-card pn-lima">
@@ -455,7 +470,7 @@ export function TemplateLibrary({
       )}
       </div>
 
-      {htmlOpen && <HtmlUploadDialog businessId={businessId} needsWhatsapp={needsWhatsapp} onClose={() => setHtmlOpen(false)} />}
+      {htmlOpen && <HtmlUploadDialog businessId={businessId} needsWhatsapp={needsWhatsapp} initialFile={htmlFile} onClose={() => { setHtmlOpen(false); setHtmlFile(null); }} />}
       {big && (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-3 backdrop-blur-sm md:p-6" role="dialog" aria-modal="true" aria-label={`Vista previa: ${big.nicheName}, ${label(big)}`}>
           <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 pb-3">
