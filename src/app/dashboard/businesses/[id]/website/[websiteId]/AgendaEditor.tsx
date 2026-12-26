@@ -1,7 +1,7 @@
 "use client";
 
-import { fromPanelUrl } from "@/lib/panelBackLink";
 import { TrackingSettings } from "./TrackingSettings";
+import { PublicLink } from "../PageAddress";
 import { useId, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -93,6 +93,7 @@ export function AgendaEditor({
   initialConfig,
   publicUrl,
   generatedAt,
+  pageName,
   customDomain,
   tracking,
   totalAppointments,
@@ -125,6 +126,8 @@ export function AgendaEditor({
   };
   publicUrl: string;
   generatedAt: Date;
+  /** How the owner calls this page in their list. */
+  pageName: string;
   customDomain: string | null;
   tracking: { metaPixelId: string | null; googleTagId: string | null };
   totalAppointments: number;
@@ -140,7 +143,6 @@ export function AgendaEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
-  const [copied, setCopied] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [logoOpen, setLogoOpen] = useState(false);
   const [view, setView] = useState<"week" | "month">("week");
@@ -584,28 +586,7 @@ export function AgendaEditor({
           <p className="text-xs text-ink-muted">
             Última actualización: <ClientDate date={generatedAt} options={{ dateStyle: "medium", timeStyle: "short" }} />
           </p>
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2">
-            <a
-              href={fromPanelUrl(publicUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="fl-mono flex-1 truncate text-xs text-accent underline-offset-2 hover:underline"
-              title="Abrir la agenda real en una pestaña nueva"
-            >
-              {publicUrl}
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(publicUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-              className="flex-none text-xs font-medium text-ink-muted hover:text-ink"
-            >
-              {copied ? "✓" : "Copiar"}
-            </button>
-          </div>
+          <PublicLink businessId={businessId} websiteId={websiteId} name={pageName} publicUrl={publicUrl} customDomain={customDomain} />
           <p className="text-[13px] text-ink-faint">
             Pega este link como &quot;Link del botón&quot; en otra página para que el botón lleve directo a agendar.
           </p>

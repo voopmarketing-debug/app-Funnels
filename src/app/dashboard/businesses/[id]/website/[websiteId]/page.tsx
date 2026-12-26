@@ -103,6 +103,7 @@ export default async function WebsiteEditorPage({
             services: parseServices(website.agendaConfig?.services),
             fields: effectiveFields(website.agendaConfig?.fields, website.agendaConfig?.askNote ?? true),
           }}
+          pageName={website.name}
           customDomain={website.customDomain}
           tracking={{ metaPixelId: website.metaPixelId, googleTagId: website.googleTagId }}
           generatedAt={website.updatedAt}
@@ -235,6 +236,7 @@ export default async function WebsiteEditorPage({
         businessId={id}
         websiteId={websiteId}
         content={parsedContent.data}
+        pageName={website.name}
         customDomain={website.customDomain}
         tracking={{ metaPixelId: website.metaPixelId, googleTagId: website.googleTagId }}
         // updatedAt, not generatedAt: covers regenerations, AI edits and

@@ -187,3 +187,34 @@ export function PageAddressDialog({
     </dialog>
   );
 }
+
+/** The public link of a page in the panel of its editor: open it, copy it or change its address. */
+export function PublicLink({ businessId, websiteId, name, publicUrl, customDomain }: { businessId: string; websiteId: string; name: string; publicUrl: string; customDomain?: string | null }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="sw-enlace">
+      <a href={fromPanelUrl(publicUrl)} target="_blank" rel="noopener noreferrer" title="Abrir la página en otra pestaña">
+        {short(publicUrl)}
+      </a>
+      <div>
+        <button
+          type="button"
+          className="pn-btn"
+          data-chico=""
+          onClick={async () => {
+            await navigator.clipboard.writeText(publicUrl).catch(() => undefined);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          <Icon name={copied ? "check" : "link"} /> {copied ? "Copiado" : "Copiar"}
+        </button>
+        <button type="button" className="pn-btn" data-chico="" onClick={() => setOpen(true)}>
+          <Icon name="pencil" /> Cambiar link
+        </button>
+      </div>
+      {open && <PageAddressDialog businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} customDomain={customDomain} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}

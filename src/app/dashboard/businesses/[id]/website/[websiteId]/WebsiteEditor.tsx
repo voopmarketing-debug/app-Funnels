@@ -1,18 +1,19 @@
 "use client";
 
 import { TrackingSettings } from "./TrackingSettings";
+import { PublicLink } from "../PageAddress";
 import { useState, useTransition } from "react";
 import { updateWebsiteContent, updateWebsiteCustomDomain } from "@/lib/actions";
 import { FONT_OPTIONS, type WebsiteContent } from "@/lib/websiteContent";
 import { DownloadCsvButton } from "@/components/DownloadCsvButton";
 import { ClientDate } from "@/components/ClientDate";
-import { fromPanelUrl } from "@/lib/panelBackLink";
 import { WarnIcon } from "./builderIcons";
 
 export function WebsiteEditor({
   businessId,
   websiteId,
   content: initialContent,
+  pageName,
   customDomain,
   tracking,
   generatedAt: initialGeneratedAt,
@@ -24,6 +25,8 @@ export function WebsiteEditor({
   businessId: string;
   websiteId: string;
   content: WebsiteContent;
+  /** How the owner calls this page in their list. */
+  pageName: string;
   customDomain: string | null;
   tracking: { metaPixelId: string | null; googleTagId: string | null };
   generatedAt: Date;
@@ -40,7 +43,6 @@ export function WebsiteEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
-  const [copied, setCopied] = useState(false);
   const [generatedAt, setGeneratedAt] = useState(initialGeneratedAt);
 
   function save() {
@@ -486,15 +488,15 @@ export function WebsiteEditor({
             </div>
           </div>
           <p className="text-[13px] text-ink-faint">
-            Van por separado a propósito: "WhatsApp" es cuando el botón usa el número del negocio; "Agenda/link" es
-            cuando esta página tiene un link externo configurado (ver campo "Link del botón" arriba).
+            Van por separado a propósito: &quot;WhatsApp&quot; es cuando el botón usa el número del negocio; &quot;Agenda/link&quot; es
+            cuando esta página tiene un link externo configurado (ver campo &quot;Link del botón&quot; arriba).
           </p>
           <div className="rounded-md border border-border bg-background p-3">
             <p className="fl-mono text-[12px] uppercase tracking-wide text-ink-faint">Registros (datos dejados)</p>
             <p className="text-2xl font-bold text-ink">{leads.length}</p>
           </div>
           <p className="text-[13px] text-ink-faint">
-            Personas que llenaron el formulario "Déjanos tus datos" de esta página. No incluye lo que agenden en un
+            Personas que llenaron el formulario &quot;Déjanos tus datos&quot; de esta página. No incluye lo que agenden en un
             link externo de agenda — eso vive fuera de esta app y solo vemos el clic, no el registro.
           </p>
         </div>
@@ -535,28 +537,7 @@ export function WebsiteEditor({
           <p className="text-xs text-ink-muted">
             Última actualización: <ClientDate date={generatedAt} options={{ dateStyle: "medium", timeStyle: "short" }} />
           </p>
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background px-3 py-2">
-            <a
-              href={fromPanelUrl(publicUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="fl-mono flex-1 truncate text-xs text-accent underline-offset-2 hover:underline"
-              title="Abrir el sitio real en una pestaña nueva"
-            >
-              {publicUrl}
-            </a>
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(publicUrl);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1500);
-              }}
-              className="flex-none text-xs font-medium text-ink-muted hover:text-ink"
-            >
-              {copied ? "✓" : "Copiar"}
-            </button>
-          </div>
+          <PublicLink businessId={businessId} websiteId={websiteId} name={pageName} publicUrl={publicUrl} customDomain={customDomain} />
         </div>
         <div className="fl-card overflow-hidden p-0">
           <div className="border-b border-border bg-surface-2 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">

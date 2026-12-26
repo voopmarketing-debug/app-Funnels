@@ -464,3 +464,23 @@
   margin-left: 0.3rem;
   vertical-align: -0.1em;
 }
+.sw-enlace {
+  display: grid;
+  gap: 0.6rem;
+}
+.sw-enlace > a {
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sw-enlace > a:hover {
+  text-decoration: underline;
+}
+.sw-enlace > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
