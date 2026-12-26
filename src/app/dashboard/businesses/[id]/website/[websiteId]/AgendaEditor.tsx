@@ -11,6 +11,7 @@ import { formatDateInZone } from "@/lib/timezone";
 import { sanitizeHexColor, readableTextColor } from "@/lib/websiteTemplate";
 import { DomainSection } from "./WebsiteEditor";
 import { ClientDate } from "@/components/ClientDate";
+import { Icon } from "@/components/Icon";
 import { askConfirm } from "@/components/ConfirmHost";
 import { OpenChatButton } from "./OpenChatButton";
 import { ImagePicker } from "./ImagePicker";
@@ -194,12 +195,24 @@ export function AgendaEditor({
     if (monday.slice(0, 7) < lo || last > hi) router.push(`${editorBaseUrl}?month=${monday.slice(0, 7)}&week=${monday}`);
   }
 
+  // What visitors see now: anything different on screen is still to be saved.
+  const [savedDraft, setSavedDraft] = useState(() => JSON.stringify(initialConfig));
+  const unsaved = JSON.stringify(config) !== savedDraft;
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
   function save() {
+    const sent = JSON.stringify(config);
     setSaveError(null);
     setSaved(false);
     startSaving(async () => {
       try {
         await updateAgendaConfig(businessId, websiteId, config);
+        setSavedDraft(sent);
         setSaved(true);
         setPreviewKey((k) => k + 1);
         setTimeout(() => setSaved(false), 3000);
@@ -357,7 +370,7 @@ export function AgendaEditor({
 
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
       <div className="space-y-4">
-        <div className="fl-card flex flex-wrap items-center gap-3 p-4">
+        <div className="fl-card ag-guardar" data-pendiente={unsaved || undefined}>
           <button
             type="button"
             onClick={save}
@@ -366,10 +379,11 @@ export function AgendaEditor({
           >
             {isSaving ? "Guardando..." : "Guardar cambios"}
           </button>
-          {saved && (
-            <span className="fl-mono rounded-md border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent">
-              ✓ Guardado — ya está en tu agenda
-            </span>
+          {unsaved && !isSaving && !saveError && <p>Tienes cambios sin guardar. Tus clientes todavía no los ven.</p>}
+          {saved && !unsaved && (
+            <p role="status">
+              <Icon name="check" /> Guardado. Ya está en tu calendario.
+            </p>
           )}
           {saveError && (
             <span className="rounded-md border border-error/40 bg-error/10 px-3 py-1.5 text-xs font-semibold text-error">
@@ -586,14 +600,19 @@ export function AgendaEditor({
           <p className="text-xs text-ink-muted">
             Última actualización: <ClientDate date={generatedAt} options={{ dateStyle: "medium", timeStyle: "short" }} />
           </p>
-          <PublicLink businessId={businessId} websiteId={websiteId} name={pageName} publicUrl={publicUrl} customDomain={customDomain} />
+          <PublicLink businessId={businessId} websiteId={websiteId} name={pageName} nameHint="Solo lo ves tú, en tu lista. El que ven tus clientes se cambia en Apariencia, en «Nombre que se muestra»." publicUrl={publicUrl} customDomain={customDomain} />
           <p className="text-[13px] text-ink-faint">
             Pega este link como &quot;Link del botón&quot; en otra página para que el botón lleve directo a agendar.
           </p>
         </div>
         <div className="fl-card overflow-hidden p-0">
-          <div className="border-b border-border bg-surface-2 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-surface-2 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
             Vista previa
+            {unsaved && (
+              <button type="button" className="pn-btn ag-falta" data-chico="" data-tono="lima" onClick={save} disabled={isSaving}>
+                {isSaving ? "Guardando..." : "Sin guardar: guardar ahora"}
+              </button>
+            )}
           </div>
           <iframe key={`${previewKey}-${professionals.length}`} src={`${publicUrl}?preview=1&draft=${encodeURIComponent(draft)}`} className="h-[70vh] w-full" title="Vista previa de la agenda" />
         </div>

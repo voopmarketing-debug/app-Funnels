@@ -484,3 +484,37 @@
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+/* Calendario: guardar siempre a la vista mientras se edita. */
+.ag-guardar {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.ag-guardar p {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+.ag-guardar[data-pendiente] {
+  border-color: var(--ink);
+  box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.45);
+}
+.ag-falta {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (max-width: 767px) {
+  /* Debajo de la barra de arriba del celular. */
+  .ag-guardar {
+    top: calc(4.6rem + env(safe-area-inset-top, 0px));
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem;
+  }
+}

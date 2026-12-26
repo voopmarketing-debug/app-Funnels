@@ -76,6 +76,7 @@ export function PageAddressDialog({
   businessId,
   websiteId,
   name: firstName,
+  nameHint = "Solo lo ves tú, para reconocerla.",
   publicUrl,
   publish = false,
   customDomain,
@@ -85,6 +86,7 @@ export function PageAddressDialog({
   businessId: string;
   websiteId: string;
   name: string;
+  nameHint?: string;
   publicUrl: string;
   /** Publishes it too: the button of a draft. */
   publish?: boolean;
@@ -160,7 +162,7 @@ export function PageAddressDialog({
                 setError(null);
                 setName(e.target.value);
               }} maxLength={80} required autoComplete="off" />
-            <p>Solo lo ves tú, para reconocerla.</p>
+            <p>{nameHint}</p>
           </div>
           <AddressField businessId={businessId} websiteId={websiteId} base={first.base} current={first.slug} value={address} onChange={(v) => {
               if (cleanAddress(v) !== cleanAddress(address)) setError(null);
@@ -189,7 +191,7 @@ export function PageAddressDialog({
 }
 
 /** The public link of a page in the panel of its editor: open it, copy it or change its address. */
-export function PublicLink({ businessId, websiteId, name, publicUrl, customDomain }: { businessId: string; websiteId: string; name: string; publicUrl: string; customDomain?: string | null }) {
+export function PublicLink({ businessId, websiteId, name, nameHint, publicUrl, customDomain }: { businessId: string; websiteId: string; name: string; nameHint?: string; publicUrl: string; customDomain?: string | null }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   return (
@@ -214,7 +216,7 @@ export function PublicLink({ businessId, websiteId, name, publicUrl, customDomai
           <Icon name="pencil" /> Cambiar link
         </button>
       </div>
-      {open && <PageAddressDialog businessId={businessId} websiteId={websiteId} name={name} publicUrl={publicUrl} customDomain={customDomain} onClose={() => setOpen(false)} />}
+      {open && <PageAddressDialog businessId={businessId} websiteId={websiteId} name={name} nameHint={nameHint} publicUrl={publicUrl} customDomain={customDomain} onClose={() => setOpen(false)} />}
     </div>
   );
 }
