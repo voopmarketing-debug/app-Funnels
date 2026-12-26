@@ -2952,6 +2952,8 @@ export async function updateAgendaConfig(
     availability: Availability;
     primaryColor: string;
     style: string;
+    /** Empty: the business's own name. */
+    displayName: string;
     title: string;
     subtitle: string;
     address: string;
@@ -2983,6 +2985,7 @@ export async function updateAgendaConfig(
   const primaryColor = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3}){0,2}$/.test(input.primaryColor) ? input.primaryColor : "#1f6feb";
 
   const style = agendaStyleOrDefault(input.style);
+  const displayName = String(input.displayName ?? "").replace(/\s+/g, " ").trim().slice(0, 80) || null;
   const title = input.title.trim().slice(0, 80) || null;
   const subtitle = input.subtitle.trim().slice(0, 200) || null;
   const address = input.address.trim().slice(0, 200) || null;
@@ -2994,7 +2997,7 @@ export async function updateAgendaConfig(
   const services = parseServices(input.services);
   const formFields = parseFields(input.fields);
 
-  const fields = { notificationEmail, timezone, slotMinutes, availability, primaryColor, style, title, subtitle, address, mapUrl, logoUrl, askNote, services, fields: formFields };
+  const fields = { notificationEmail, timezone, slotMinutes, availability, primaryColor, style, displayName, title, subtitle, address, mapUrl, logoUrl, askNote, services, fields: formFields };
   await prisma.agendaConfig.upsert({
     where: { websiteId },
     create: { websiteId, ...fields },

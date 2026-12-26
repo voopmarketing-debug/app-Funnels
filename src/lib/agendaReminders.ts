@@ -43,7 +43,7 @@ export async function runAppointmentReminders(): Promise<ReminderRunResult> {
       website: {
         select: {
           business: { select: { name: true } },
-          agendaConfig: { select: { timezone: true } },
+          agendaConfig: { select: { timezone: true, displayName: true } },
         },
       },
     },
@@ -58,7 +58,7 @@ export async function runAppointmentReminders(): Promise<ReminderRunResult> {
     const timezone = appt.website.agendaConfig?.timezone ?? "America/Bogota";
     const timeStr = appt.startsAt.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit", timeZone: timezone });
     const withProfessional = appt.professional ? ` con ${appt.professional.name}` : "";
-    const businessName = appt.website.business.name;
+    const businessName = appt.website.agendaConfig?.displayName?.trim() || appt.website.business.name;
 
     if (appt.email) {
       await sendEmail({

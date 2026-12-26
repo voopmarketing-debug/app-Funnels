@@ -11,6 +11,7 @@ const MAX_DRAFT_CHARS = 9000;
 const DraftSchema = z.object({
   style: z.string().max(20).optional(),
   color: z.string().max(9).optional(),
+  name: z.string().max(80).optional(),
   title: z.string().max(80).optional(),
   subtitle: z.string().max(200).optional(),
   address: z.string().max(200).optional(),
@@ -24,6 +25,8 @@ const DraftSchema = z.object({
 export type AgendaDraft = {
   style?: string;
   color?: string;
+  /** Empty: back to the name of the business. */
+  name?: string;
   title?: string;
   subtitle?: string;
   address?: string;
@@ -44,6 +47,7 @@ export function parseAgendaDraft(raw: string | null): AgendaDraft | null {
     return {
       style: isAgendaStyle(d.style) ? d.style : undefined,
       color: d.color && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(d.color) ? d.color : undefined,
+      name: d.name,
       title: d.title,
       subtitle: d.subtitle,
       address: d.address,
@@ -59,6 +63,6 @@ export function parseAgendaDraft(raw: string | null): AgendaDraft | null {
 }
 
 /** What the editor appends to the preview URL (already stringified; the caller URL-encodes it). */
-export function draftToParam(c: { style: string; primaryColor: string; title: string; subtitle: string; address: string; mapUrl: string; logoUrl: string; askNote: boolean; services: unknown; fields: unknown }): string {
-  return JSON.stringify({ style: c.style, color: c.primaryColor, title: c.title, subtitle: c.subtitle, address: c.address, mapUrl: c.mapUrl, logoUrl: c.logoUrl, askNote: c.askNote, services: c.services, fields: c.fields });
+export function draftToParam(c: { style: string; primaryColor: string; displayName: string; title: string; subtitle: string; address: string; mapUrl: string; logoUrl: string; askNote: boolean; services: unknown; fields: unknown }): string {
+  return JSON.stringify({ style: c.style, color: c.primaryColor, name: c.displayName, title: c.title, subtitle: c.subtitle, address: c.address, mapUrl: c.mapUrl, logoUrl: c.logoUrl, askNote: c.askNote, services: c.services, fields: c.fields });
 }

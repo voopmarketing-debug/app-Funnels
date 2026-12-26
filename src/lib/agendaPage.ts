@@ -23,6 +23,7 @@ export const AGENDA_CONFIG_SELECT = {
   availability: true,
   primaryColor: true,
   style: true,
+  displayName: true,
   title: true,
   subtitle: true,
   address: true,
@@ -39,6 +40,11 @@ export const AGENDA_CONFIG_SELECT = {
 } satisfies Prisma.AgendaConfigSelect;
 
 export type AgendaConfigForPage = Prisma.AgendaConfigGetPayload<{ select: typeof AGENDA_CONFIG_SELECT }>;
+
+/** The name a visitor sees: the one written for this calendar, or the business's. */
+export function agendaName(config: { displayName?: string | null } | null | undefined, businessName: string): string {
+  return config?.displayName?.trim() || businessName;
+}
 
 /** The agenda's public page for the step in `query` (service → professional → day → time → details). */
 export async function renderAgendaPage(params: {
@@ -59,6 +65,7 @@ export async function renderAgendaPage(params: {
         ...params.config,
         style: draft.style ?? params.config.style,
         primaryColor: draft.color ?? params.config.primaryColor,
+        displayName: draft.name ?? params.config.displayName,
         title: draft.title ?? params.config.title,
         subtitle: draft.subtitle ?? params.config.subtitle,
         address: draft.address ?? params.config.address,
@@ -147,7 +154,7 @@ export async function renderAgendaPage(params: {
   }
 
   const html = renderAgendaHtml({
-    businessName: params.businessName,
+    businessName: agendaName(config, params.businessName),
     primaryColor: config.primaryColor,
     trackingBasePath: params.trackingBasePath,
     style: config.style,

@@ -2,7 +2,7 @@
 
 import { fromPanelUrl } from "@/lib/panelBackLink";
 import { TrackingSettings } from "./TrackingSettings";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useId, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateAgendaConfig, createProfessional, updateProfessional, deleteProfessional } from "@/lib/actions";
@@ -89,6 +89,7 @@ const SLOT_MINUTES_OPTIONS = [15, 20, 30, 45, 60, 90];
 export function AgendaEditor({
   businessId,
   websiteId,
+  businessName,
   initialConfig,
   publicUrl,
   generatedAt,
@@ -104,6 +105,7 @@ export function AgendaEditor({
 }: {
   businessId: string;
   websiteId: string;
+  businessName: string;
   initialConfig: {
     notificationEmail: string;
     timezone: string;
@@ -111,6 +113,7 @@ export function AgendaEditor({
     availability: Availability;
     primaryColor: string;
     style: AgendaStyle;
+    displayName: string;
     title: string;
     subtitle: string;
     address: string;
@@ -405,6 +408,10 @@ export function AgendaEditor({
               </button>
             )}
           </div>
+          <div className="space-y-1">
+            <TextField label="Nombre que se muestra" value={config.displayName} max={80} placeholder={businessName} onChange={(v) => setConfig((c) => ({ ...c, displayName: v }))} />
+            <p className="text-xs text-ink-muted">Sale arriba de tu calendario y en los correos de la cita. Vacío = {businessName}.</p>
+          </div>
           <TextField label="Título" value={config.title} max={80} placeholder="Agenda tu cita" onChange={(v) => setConfig((c) => ({ ...c, title: v }))} />
           <TextField label="Frase de apoyo (opcional)" value={config.subtitle} max={200} placeholder="Ej: Atención personalizada, con cita previa" onChange={(v) => setConfig((c) => ({ ...c, subtitle: v }))} />
         </Section>
@@ -631,10 +638,11 @@ export function AgendaEditor({
 }
 
 function TextField({ label, value, max, placeholder, onChange }: { label: string; value: string; max: number; placeholder: string; onChange: (v: string) => void }) {
+  const id = useId();
   return (
     <div className="space-y-1">
-      <label className="fl-mono text-[12px] tracking-wide text-ink-muted uppercase">{label}</label>
-      <input value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent" />
+      <label htmlFor={id} className="fl-mono text-[12px] tracking-wide text-ink-muted uppercase">{label}</label>
+      <input id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-ink outline-none focus:border-accent" />
     </div>
   );
 }

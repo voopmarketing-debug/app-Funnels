@@ -139,7 +139,7 @@ export async function proxy(request: NextRequest) {
           ? blockedBookingOutcome(block, formData)
           : await submitAgendaBooking({
               websiteId: website.id,
-              businessName: website.business.name,
+              businessName: website.agendaConfig.displayName?.trim() || website.business.name,
               notificationEmail: website.agendaConfig.notificationEmail,
               formData,
               slotMinutes: website.agendaConfig.slotMinutes,

@@ -36,7 +36,7 @@ export default async function WebsiteEditorPage({
   });
   if (!membership) notFound();
 
-  const website = await prisma.website.findFirst({ where: { id: websiteId, businessId: id }, include: { agendaConfig: true } });
+  const website = await prisma.website.findFirst({ where: { id: websiteId, businessId: id }, include: { agendaConfig: true, business: { select: { name: true } } } });
   if (!website) notFound();
 
   const appHost = process.env.APP_HOST ?? "agente.funnelslabs.app";
@@ -83,6 +83,7 @@ export default async function WebsiteEditorPage({
         </div>
 
         <AgendaEditor
+          businessName={website.business.name}
           businessId={id}
           websiteId={websiteId}
           initialConfig={{
@@ -92,6 +93,7 @@ export default async function WebsiteEditorPage({
             availability,
             primaryColor: website.agendaConfig?.primaryColor ?? "#1f6feb",
             style: agendaStyleOrDefault(website.agendaConfig?.style),
+            displayName: website.agendaConfig?.displayName ?? "",
             title: website.agendaConfig?.title ?? "",
             subtitle: website.agendaConfig?.subtitle ?? "",
             address: website.agendaConfig?.address ?? "",
