@@ -641,10 +641,36 @@ export function WebsiteBuilder({
   });
 
   // A text of the owner's own HTML was changed by clicking it on the page (the editing frame sends it here).
-  const htmlTextRef = useRef<(section: number, textIndex: number, text: string) => void>(() => undefined);
+  const frameOpRef = useRef<(op: BlockOp) => void>(() => undefined);
+  const frameOps = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
-    htmlTextRef.current = (section, textIndex, text) => runBlock({ kind: "htmlText", index: section, textIndex, text }, "Guardando…");
+    // The frame already shows the change: it is saved behind, one after another (each starts from the one before), and
+    // the page is not loaded again, so nobody loses their place in it.
+    frameOpRef.current = (op) => {
+      setSaveState("saving");
+      frameOps.current = frameOps.current.then(async () => {
+        const res = await editWebsiteBlocksV2(businessId, websiteId, op).catch(() => null);
+        if (res?.ok) {
+          adopt(res.content);
+          setSaveState("saved");
+          setTimeout(() => setSaveState((s) => (s === "saved" ? "idle" : s)), 2500);
+          return;
+        }
+        setSaveState("error");
+        showToast(res?.error ?? "No se pudo guardar el cambio. Intenta de nuevo.");
+        refreshPreview();
+      });
+    };
   });
+  // How much the page is shrunk on screen: the text bar inside it is drawn at its real size.
+  const frameRef = useRef<Window | null>(null);
+  useEffect(() => {
+    frameRef.current?.postMessage({ flZoom: zoom / 100 }, "*");
+  }, [zoom]);
+  const zoomRef = useRef(zoom);
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
   const showAllStepsRef = useRef(false);
   useEffect(() => {
     function fromFrame(w: unknown): boolean {
@@ -657,10 +683,12 @@ export function WebsiteBuilder({
       }
     }
     function onMessage(e: MessageEvent) {
-      const d = e.data as { flHtmlText?: boolean; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown; flMedia?: unknown; flMediaList?: unknown } | null;
+      const d = e.data as { flHtmlText?: boolean; flHtmlStyle?: boolean; style?: unknown; from?: unknown; to?: unknown; changed?: unknown; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown; flMedia?: unknown; flMediaList?: unknown } | null;
       if (!d || typeof d !== "object" || !fromFrame(e.source)) return;
       if (d.flHtmlText === true && typeof d.section === "number" && typeof d.index === "number" && typeof d.text === "string") {
-        htmlTextRef.current(d.section, d.index, d.text.slice(0, 2000));
+        frameOpRef.current({ kind: "htmlText", index: d.section, textIndex: d.index, text: d.text.slice(0, 2000) });
+      } else if (d.flHtmlStyle === true && typeof d.section === "number" && typeof d.index === "number" && typeof d.text === "string" && typeof d.style === "string") {
+        frameOpRef.current({ kind: "htmlStyle", index: d.section, textIndex: d.index, text: d.changed === true ? d.text.slice(0, 2000) : null, from: Number(d.from), to: Number(d.to), style: d.style });
       } else if (d.flMedia) {
         const section = Number((d.flMedia as { section?: unknown }).section);
         const picked = readPic(d.flMedia, section);
@@ -673,8 +701,10 @@ export function WebsiteBuilder({
         setPics(d.flMediaList.slice(0, 120).map((x) => readPic(x, section)).filter((x): x is HtmlPic => !!x));
       } else if (typeof d.flHtmlAll === "boolean") {
         showAllStepsRef.current = d.flHtmlAll;
-      } else if (d.flHtmlReady === true && showAllStepsRef.current) {
-        (e.source as Window).postMessage({ flShowAll: true }, "*");
+      } else if (d.flHtmlReady === true) {
+        frameRef.current = e.source as Window;
+        frameRef.current.postMessage({ flZoom: zoomRef.current / 100 }, "*");
+        if (showAllStepsRef.current) (e.source as Window).postMessage({ flShowAll: true }, "*");
       }
     }
     window.addEventListener("message", onMessage);
