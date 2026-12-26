@@ -102,6 +102,7 @@ export function CrmBoard({
                 if (conversationId) moveToStage(conversationId, stage.id);
               }}
               data-soltar={isDropTarget || undefined}
+              data-vacia={(items.length === 0 && addingTo !== stage.id) || undefined}
               className="crm-col"
             >
               <div className={`crm-col-c ${isWonStage(stage.name) ? "pn-lima" : "pn-gris"}`}>
@@ -151,32 +152,29 @@ export function CrmBoard({
                       title={tags.length > 0 ? `Etiquetas: ${tags.join(", ")}` : undefined}
                       className="crm-carta"
                     >
-                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
-                      <div className="min-w-0 flex-1">
-                        <div className="crm-carta-f">
-                          <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} draggable={false} className="crm-carta-n">
-                            {contactLabel(c.customerName, c.customerPhone)}
-                          </Link>
-                          <span className="crm-carta-t">{shortStamp(formatTime(c.lastMessageAt))}</span>
-                        </div>
-                        <div className="crm-carta-f">
-                          {/* One line: the last message, or the tags when there is none yet. */}
-                          <p className="crm-carta-m">
-                            {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
-                            {preview || tags.join(", ") || (c.appointmentAt ? "Con cita" : "Sin mensajes")}
-                          </p>
-                          {c.appointmentAt && (
-                            <span role="img" aria-label="Con cita" title="Con cita" className="flex-none">
-                              <Icon name="calendar" size={14} />
-                            </span>
-                          )}
-                          {isUnread && (
-                            <span className="crm-carta-s" aria-label={`${c.unreadCount} sin leer`}>
-                              {c.unreadCount > 9 ? "9+" : c.unreadCount}
-                            </span>
-                          )}
-                        </div>
+                      <div className="crm-carta-f">
+                        <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" className="crm-carta-a" />
+                        <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} draggable={false} className="crm-carta-n">
+                          {contactLabel(c.customerName, c.customerPhone)}
+                        </Link>
+                        <span className="crm-carta-t">{shortStamp(formatTime(c.lastMessageAt))}</span>
                       </div>
+                      {/* The last message across the whole card, or the tags when there is none yet. */}
+                      <div className="crm-carta-f" data-abajo="">
+                        <p className="crm-carta-m">
+                          {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
+                          {preview || tags.join(", ") || (c.appointmentAt ? "Con cita" : "Sin mensajes")}
+                        </p>
+                        {c.appointmentAt && (
+                          <span role="img" aria-label="Con cita" title="Con cita" className="crm-carta-c">
+                            <Icon name="calendar" size={15} />
+                          </span>
+                        )}
+                        {isUnread && (
+                          <span className="crm-carta-s" aria-label={`${c.unreadCount} sin leer`}>
+                            {c.unreadCount > 9 ? "9+" : c.unreadCount}
+                          </span>
+                        )}
                       {/* Moving without drag & drop (phones, keyboards) and to another embudo. */}
                       <StagePicker
                         pipelines={pipelines}
@@ -190,6 +188,7 @@ export function CrmBoard({
                           <path d="M7 7h11l-3-3M17 17H6l3 3" />
                         </svg>
                       </StagePicker>
+                      </div>
                     </article>
                   );
                 })}
