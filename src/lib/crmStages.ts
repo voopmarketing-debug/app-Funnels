@@ -24,6 +24,31 @@ export function stageStyle(position: number): { dot: string; border: string } {
   return STAGE_COLOR_PALETTE[position % STAGE_COLOR_PALETTE.length];
 }
 
+export type StageTone = {
+  tone: "ganada" | "perdida" | "a" | "b" | "c";
+  icon: "check" | "eyeOff" | "chat" | "star" | "heart" | "calendar" | "clock" | "person";
+};
+
+/**
+ * Colour and icon of each stage's bar on the board: the sale is lime, the lost one coral and the rest take turns, so
+ * two neighbours never look the same. The icon follows the name the business gave the stage.
+ */
+export function stageTones(names: string[]): StageTone[] {
+  let turn = 0;
+  return names.map((name) => {
+    const n = name.toLowerCase();
+    if (isWonStage(name)) return { tone: "ganada", icon: "check" };
+    if (/perdid|descart|\bno\b/.test(n)) return { tone: "perdida", icon: "eyeOff" };
+    const tone = (["a", "b", "c"] as const)[turn++ % 3];
+    if (/cita|agend|demo|reuni/.test(n)) return { tone, icon: "calendar" };
+    if (/contest|espera|seguim|pendient/.test(n)) return { tone, icon: "clock" };
+    if (/conversa|chat|contact/.test(n)) return { tone, icon: "chat" };
+    if (/nuev|entrante/.test(n)) return { tone, icon: "star" };
+    if (/interes|calific/.test(n)) return { tone, icon: "heart" };
+    return { tone, icon: "person" };
+  });
+}
+
 /** The stage where the sale is closed: the board paints it lime. Businesses name it their own way. */
 export function isWonStage(name: string): boolean {
   const n = name.toLowerCase();

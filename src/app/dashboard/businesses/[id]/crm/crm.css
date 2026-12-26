@@ -122,10 +122,10 @@ select.crm-embudo:focus-visible {
 .crm-tablero {
   display: flex;
   min-height: 0;
-  gap: 0.65rem;
+  gap: 1rem;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  scroll-padding: 0 0.75rem;
+  scroll-padding: 0 1.25rem;
 }
 .crm-col {
   display: flex;
@@ -133,51 +133,94 @@ select.crm-embudo:focus-visible {
   max-width: 20rem;
   flex: none;
   flex-direction: column;
+  gap: 0.6rem;
   scroll-snap-align: start;
 }
 @media (min-width: 768px) {
   .crm-col {
     width: auto;
-    min-width: 14rem;
-    max-width: 22rem;
+    min-width: 16rem;
+    max-width: 24rem;
     flex: 1 1 0;
   }
   /* A stage with nobody in it lends its room to the others. */
   .crm-col[data-vacia] {
-    min-width: 11rem;
+    min-width: 14.5rem;
     flex-grow: 0.6;
   }
 }
-/* As tall as what it holds; past the screen, its list scrolls. */
-.crm-col-c {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  overflow: hidden;
-  border-radius: 1.2rem;
-}
-.crm-col[data-soltar] .crm-col-c {
-  box-shadow: inset 0 0 0 2.5px #0b0d0b;
-}
+
+/* The bar: its solid part is the stage's share of all the contacts, never shorter than the name. */
 .crm-col-h {
+  --riel: 24%;
+  --e: #0b0d0b;
+  --t: #fff;
   display: flex;
+  height: 2.85rem;
   flex: none;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.45rem 0.45rem 0.85rem;
+  gap: 0.15rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  padding-right: 0.5rem;
+  background: color-mix(in srgb, var(--e) var(--riel, 24%), var(--background));
+}
+.crm-col-h[data-tono="a"] {
+  --riel: 13%;
+}
+.crm-col-h[data-tono="b"] {
+  --e: #4d6b1f;
+}
+.crm-col-h[data-tono="c"] {
+  --e: #98a194;
+  --t: #0b0d0b;
+}
+.crm-col-h[data-tono="ganada"] {
+  --e: #b5ff2b;
+  --t: #0b0d0b;
+}
+.crm-col-h[data-tono="perdida"] {
+  --e: #ff6b4a;
+  --t: #0b0d0b;
+}
+:root:not([data-theme="light"]) .crm-col-h {
+  background: color-mix(in srgb, var(--e) 26%, var(--background));
+}
+:root:not([data-theme="light"]) .crm-col-h[data-tono="a"] {
+  --e: #f4f4f0;
+  --t: #0b0d0b;
 }
 .crm-col-h h3 {
+  display: flex;
+  height: 100%;
+  min-width: min(var(--parte), calc(100% - 4.6rem));
+  max-width: calc(100% - 4.6rem);
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.8rem;
+  padding: 0 0.75rem;
+  background: var(--e);
+  color: var(--t);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  transition: min-width 0.3s ease;
+}
+.crm-col-h h3 > :first-child {
+  flex: none;
+}
+.crm-col-h h3 > span {
   min-width: 0;
   overflow: hidden;
-  font-size: 1rem;
-  letter-spacing: -0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .crm-col-h b {
+  margin-left: auto;
   color: var(--ink-muted);
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: 0.82rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .crm-col-h :is(a, button) {
@@ -187,109 +230,129 @@ select.crm-embudo:focus-visible {
   flex: none;
   place-items: center;
   border-radius: 99px;
-}
-.crm-col-h a {
-  margin-left: auto;
-}
-.crm-col-h button {
-  margin-left: -0.3rem;
-}
-/* In a narrow column the name goes first: the bolt waits for the mouse. */
-@media (hover: hover) {
-  .crm-col {
-    container-type: inline-size;
-  }
-  @container (max-width: 15.5rem) {
-    .crm-col-h {
-      gap: 0.3rem;
-      padding-left: 0.7rem;
-    }
-    .crm-col-h h3 {
-      font-size: 0.93rem;
-    }
-    .crm-col-h a {
-      display: none;
-    }
-    .crm-col-h button {
-      margin-left: auto;
-    }
-    .crm-col-c:is(:hover, :focus-within) .crm-col-h a {
-      display: grid;
-    }
-    .crm-col-c:is(:hover, :focus-within) .crm-col-h button {
-      margin-left: -0.3rem;
-    }
-  }
+  color: var(--ink);
 }
 .crm-col-h :is(a:hover, button:hover, button[aria-expanded="true"]) {
-  background: #0b0d0b;
-  color: #b5ff2b;
+  background: var(--ink);
+  color: var(--background);
 }
+/* With a mouse, the bolt takes the place of the count while the pointer is on the bar. */
+@media (hover: hover) {
+  .crm-col-h a {
+    display: none;
+    margin-left: auto;
+  }
+  .crm-col-h:is(:hover, :focus-within) a {
+    display: grid;
+  }
+  .crm-col-h:is(:hover, :focus-within) b {
+    display: none;
+  }
+}
+@media (hover: none) {
+  .crm-col-h h3 {
+    min-width: min(var(--parte), calc(100% - 7rem));
+    max-width: calc(100% - 7rem);
+  }
+}
+
 .crm-col-l {
   display: flex;
   min-height: 0;
+  flex: 1;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.55rem;
   overflow-y: auto;
-  padding: 0.1rem 0.4rem 0.4rem;
+  border-radius: 0.8rem;
+  padding: 0.65rem;
+  background: var(--surface-2);
   scrollbar-width: thin;
-  scrollbar-color: rgba(11, 13, 11, 0.3) transparent;
+  scrollbar-color: var(--border-strong) transparent;
+}
+:root:not([data-theme="light"]) .crm-col-l {
+  background: var(--surface);
+}
+.crm-col[data-soltar] .crm-col-l {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .crm-hueco {
-  display: grid;
-  min-height: 3.4rem;
-  flex: none;
-  place-items: center;
-  border: 1.5px dashed rgba(11, 13, 11, 0.3);
-  border-radius: 0.9rem;
-  padding: 0.5rem;
-  color: var(--ink-muted);
+  padding: 1.6rem 0.5rem;
+  color: var(--ink-faint);
   font-size: 0.85rem;
   text-align: center;
 }
+
 .crm-carta {
-  --ink-muted: #52584f;
   position: relative;
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 0.35rem;
-  border-radius: 0.95rem;
-  padding: 0.6rem 0.7rem;
+  gap: 0.6rem;
+  border-radius: 0.75rem;
+  padding: 0.85rem;
   background: #fff;
-  color: #0b0d0b;
+  color: var(--ink);
   cursor: grab;
+  transition: box-shadow 0.15s ease;
+}
+:root:not([data-theme="light"]) .crm-carta {
+  background: var(--surface-2);
 }
 .crm-carta:hover {
-  box-shadow: 0 0 0 1.5px #0b0d0b;
+  box-shadow: 0 6px 20px -8px rgba(11, 13, 11, 0.28);
 }
+:root:not([data-theme="light"]) .crm-carta:hover {
+  background: var(--surface-3);
+}
+/* The place a card leaves while it is dragged. */
 .crm-carta[data-moviendo] {
-  opacity: 0.45;
+  background: repeating-linear-gradient(-45deg, var(--border) 0 7px, transparent 7px 16px);
+  box-shadow: none;
+}
+.crm-carta[data-moviendo] > * {
+  visibility: hidden;
 }
 .crm-carta-f {
   display: flex;
   min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
+  align-items: flex-start;
+  gap: 0.7rem;
 }
-.crm-carta-f[data-abajo] {
-  align-items: flex-end;
+.crm-carta-a {
+  position: relative;
+  flex: none;
 }
-.crm-carta .crm-carta-a {
-  width: 1.6rem;
-  height: 1.6rem;
-  font-size: 0.7rem;
+.crm-carta-a > :first-child {
+  border-radius: 99px;
+}
+.crm-carta-s {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.45rem;
+  display: grid;
+  height: 1.05rem;
+  min-width: 1.05rem;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 99px;
+  padding: 0;
+  background: #ff6b4a;
+  box-sizing: content-box;
+  color: #0b0d0b;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+:root:not([data-theme="light"]) .crm-carta-s {
+  border-color: var(--surface-2);
 }
 /* Long names take a second line instead of being cut. */
 .crm-carta-n {
   display: -webkit-box;
-  min-width: 0;
-  flex: 1;
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -298,78 +361,103 @@ select.crm-embudo:focus-visible {
 .crm-carta-n::after {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: 0.75rem;
   content: "";
-}
-.crm-carta-t {
-  flex: none;
-  color: var(--ink-muted);
-  font-size: 0.76rem;
 }
 .crm-carta-m {
   display: -webkit-box;
-  min-width: 0;
-  flex: 1;
   overflow: hidden;
-  color: var(--ink-muted);
+  margin-top: 0.1rem;
+  color: var(--ink-faint);
   font-size: 0.85rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-.crm-carta-c {
-  display: grid;
-  height: 1.2rem;
-  flex: none;
-  place-items: center;
+.crm-carta-e {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
-.crm-carta-s {
-  display: grid;
-  height: 1.2rem;
-  min-width: 1.2rem;
-  flex: none;
-  place-items: center;
+.crm-etqs {
+  display: flex;
+  min-width: 0;
+  gap: 0.3rem;
+}
+.crm-etq {
+  display: inline-flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border-strong);
   border-radius: 99px;
-  padding: 0 0.3rem;
+  padding: 0.1rem 0.5rem;
+  color: var(--ink-muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.crm-etq > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crm-etq:is([data-cita], [data-fija]) {
+  flex: none;
+}
+.crm-etq[data-cita] {
+  width: 1.3rem;
+  height: 1.3rem;
+  justify-content: center;
+  border-color: transparent;
+  padding: 0;
   background: #b5ff2b;
   color: #0b0d0b;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 600;
+}
+.crm-carta-t {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: 0.76rem;
 }
 .crm-mover {
-  position: relative;
+  position: absolute;
   z-index: 1;
   display: grid;
   width: 1.9rem;
   height: 1.9rem;
-  flex: none;
   place-items: center;
   border-radius: 99px;
-  background: #e4e7e0;
-  color: #0b0d0b;
 }
-@media (hover: none) {
-  .crm-carta-f[data-abajo] {
-    align-items: center;
-  }
-  .crm-mover {
-    margin-block: -0.3rem;
-  }
-}
-/* With a mouse it only shows on the card under it, over the end of the message. */
+/* With a mouse it only shows on the card under it, over the date. */
 @media (hover: hover) {
   .crm-mover {
-    position: absolute;
-    right: 0.45rem;
-    bottom: 0.45rem;
-    background: #0b0d0b;
-    color: #fff;
+    right: 0.55rem;
+    bottom: 0.5rem;
+    background: var(--ink);
+    color: var(--background);
     opacity: 0;
+  }
+  .crm-carta:hover .crm-carta-t {
+    visibility: hidden;
   }
   .crm-carta:hover .crm-mover,
   .crm-mover:focus-visible {
     opacity: 1;
+  }
+}
+@media (hover: none) {
+  .crm-mover {
+    top: 0.7rem;
+    right: 0.6rem;
+    background: var(--surface-3);
+    color: var(--ink);
+  }
+  .crm-carta-f {
+    padding-right: 2.2rem;
   }
 }
 
