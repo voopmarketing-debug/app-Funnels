@@ -688,6 +688,16 @@
     min-height: 8rem;
   }
 }
+@media (max-width: 374px) {
+  .pn-dato-t {
+    gap: 0.25rem;
+    font-size: 0.85rem;
+  }
+  .pn-dato-t svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
 
 /* ── Agent picker beside the title ── */
 .pn-agente {
