@@ -262,7 +262,7 @@ export function renderWebsiteHtmlV2(content: WebsiteContentV2, ctx: RenderV2Cont
   if (content.fullHtml) {
     const at = content.sections.findIndex((s, i) => s.type === "html" && s.code.trim() !== "" && !(content.hidden ?? []).includes(i));
     if (at >= 0) {
-      const src = `${ctx.trackingBasePath}/bloque/${at}${ctx.preview ? "?preview=1" : ""}${ctx.preview && ctx.edit && !ctx.live ? "&edit=1" : ""}`;
+      const src = `${ctx.trackingBasePath}/bloque/${at}${ctx.preview ? "?preview=1" : ""}${ctx.preview && ctx.edit ? (ctx.live ? "&anim=1" : "&edit=1") : ""}`;
       const first = content.sections[0];
       const title = esc(first && first.type === "hero" && first.heading ? first.heading : ctx.businessName);
       // Tells the builder which block the code is in.

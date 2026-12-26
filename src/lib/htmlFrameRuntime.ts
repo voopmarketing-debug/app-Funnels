@@ -161,3 +161,16 @@ export function screenUnits(code: string): string {
     .replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, a: string, css: string, z: string) => a + swap(css) + z)
     .replace(/(\sstyle=")([^"]*)(")/gi, (_, a: string, css: string, z: string) => a + swap(css) + z);
 }
+
+/**
+ * A page that asks whether the device wants less motion gets a "no": its own animations always run. Only when the owner
+ * chose it for the page, and in the editor (where they have to see what they made, whatever their computer is set to).
+ */
+export const MOTION_SCRIPT = String.raw`<script data-fl-runtime>(function(){var m=window.matchMedia;if(!m)return;window.matchMedia=function(q){return m.call(window,String(q).replace(/\(\s*prefers-reduced-motion\s*(?::\s*(reduce|no-preference)\s*)?\)/gi,function(_,v){return v&&v.toLowerCase()==="no-preference"?"(min-width:0px)":"(max-width:0px)";}));};})();</script>`;
+
+/** The same for the styles of the page. */
+export function alwaysMoving(code: string): string {
+  return code.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (_, a: string, css: string, z: string) =>
+    a + css.replace(/\(\s*prefers-reduced-motion\s*(?::\s*(reduce|no-preference)\s*)?\)/gi, (_m, v?: string) => (v?.toLowerCase() === "no-preference" ? "(min-width:0px)" : "(max-width:0px)")) + z,
+  );
+}

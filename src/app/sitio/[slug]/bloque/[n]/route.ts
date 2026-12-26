@@ -28,7 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     if (!website.published && !isMember) return NOT_FOUND();
   }
 
-  const doc = htmlBlockFromContent(website.content, index, wantsEdit && isMember);
+  const doc = htmlBlockFromContent(website.content, index, wantsEdit && isMember, req.nextUrl.searchParams.get("anim") === "1");
   if (!doc) return NOT_FOUND();
   return new NextResponse(doc, { headers: HTML_BLOCK_HEADERS });
 }

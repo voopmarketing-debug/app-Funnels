@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { htmlBlockEditDocument, htmlBlockFromContent } from "./htmlBlock";
-import { FRAME_RUNTIME, screenUnits, swapsScript } from "./htmlFrameRuntime";
+import { FRAME_RUNTIME, MOTION_SCRIPT, alwaysMoving, screenUnits, swapsScript } from "./htmlFrameRuntime";
 import { buildHtmlPageContent } from "./websiteNicheTemplates";
 import { applyBlockOp } from "./websiteBlocks";
 import { renderWebsiteHtmlV2 } from "./websiteTemplateV2";
@@ -15,7 +15,7 @@ const scripts = (html: string) => [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/s
 
 describe("the owner's HTML in its frame", () => {
   it("every script we add is valid code", () => {
-    for (const code of [...scripts(FRAME_RUNTIME), ...scripts(htmlBlockEditDocument("<p>Hola</p>", 1)), SITE_SCRIPT]) expect(() => new Function(code)).not.toThrow();
+    for (const code of [...scripts(FRAME_RUNTIME), ...scripts(MOTION_SCRIPT), ...scripts(htmlBlockEditDocument("<p>Hola</p>", 1)), SITE_SCRIPT]) expect(() => new Function(code)).not.toThrow();
   });
 
   it("the runtime goes before the owner's scripts", () => {
@@ -31,6 +31,17 @@ describe("the owner's HTML in its frame", () => {
     const full = buildHtmlPageContent({ businessName: "X", html: code });
     expect(htmlBlockFromContent(full, 1)).toContain(".a{height:100vh");
     expect(htmlBlockFromContent({ ...full, fullHtml: undefined }, 1)).toContain("--fl-vh,8px)*100");
+  });
+
+  it("moves for everybody only when its owner chose it", () => {
+    const code = "<style>@media(prefers-reduced-motion:reduce){*{animation:none}}@media (prefers-reduced-motion: no-preference){.a{animation:x}}</style><p>(prefers-reduced-motion:reduce)</p>";
+    expect(alwaysMoving(code)).toBe("<style>@media(max-width:0px){*{animation:none}}@media (min-width:0px){.a{animation:x}}</style><p>(prefers-reduced-motion:reduce)</p>");
+    const content = buildHtmlPageContent({ businessName: "X", html: code });
+    expect(htmlBlockFromContent(content, 1)).toContain("@media(prefers-reduced-motion:reduce)");
+    for (const doc of [htmlBlockFromContent({ ...content, motion: true }, 1), htmlBlockFromContent(content, 1, true), htmlBlockFromContent(content, 1, false, true)]) {
+      expect(doc).toContain("@media(max-width:0px)");
+      expect(doc).toContain("window.matchMedia=function");
+    }
   });
 
   it("the editor can show the page as a visitor sees it", () => {

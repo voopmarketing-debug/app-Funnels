@@ -12,8 +12,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!session?.user?.id) return new NextResponse("No autorizado", { status: 401 });
   const membership = await prisma.membership.findUnique({ where: { userId_businessId: { userId: session.user.id, businessId: id } }, select: { userId: true } });
   if (!membership) return new NextResponse("No autorizado", { status: 403 });
-  const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: tid }, select: { businessId: true, content: true } });
-  if (!tpl || (tpl.businessId !== id && !(await isAgencyAdmin(session.user.id)))) return new NextResponse("No encontrada", { status: 404 });
+  const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: tid }, select: { businessId: true, content: true, shared: true } });
+  if (!tpl || (tpl.businessId !== id && !tpl.shared && !(await isAgencyAdmin(session.user.id)))) return new NextResponse("No encontrada", { status: 404 });
   const html = htmlBlockFromContent(tpl.content, Number(index));
   if (!html) return new NextResponse("No encontrada", { status: 404 });
   return new NextResponse(html, { headers: HTML_BLOCK_HEADERS });

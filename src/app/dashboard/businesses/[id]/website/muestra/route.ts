@@ -38,7 +38,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const savedId = req.nextUrl.searchParams.get("saved");
   if (savedId) {
     const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: savedId } });
-    if (!tpl || (tpl.businessId !== id && !(await isAgencyAdmin(session.user.id)))) return new NextResponse("No encontrada", { status: 404 });
+    if (!tpl || (tpl.businessId !== id && !tpl.shared && !(await isAgencyAdmin(session.user.id)))) return new NextResponse("No encontrada", { status: 404 });
     const parsed = WebsiteContentV2Schema.safeParse(tpl.content);
     if (!parsed.success) return new NextResponse("No encontrada", { status: 404 });
     const html = renderWebsiteHtmlV2(parsed.data, { businessName: membership.business.name, trackingBasePath: `/dashboard/businesses/${id}/website/muestra/saved/${tpl.id}`, preview: true, edit: false, heroImageUrl: null, photos: [], products: [] });

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition, type ComponentProps, type ReactNode } from "react";
-import { createBlankWebsite, createWebsiteFromSavedTemplate, createWebsiteFromTemplate, deleteSavedPageTemplate } from "@/lib/actions";
+import { createBlankWebsite, createWebsiteFromSavedTemplate, createWebsiteFromTemplate, deleteSavedPageTemplate, updateSavedPageTemplate } from "@/lib/actions";
 import type { TemplateCard } from "@/lib/websiteNicheTemplates";
 import { DevicePreviewFrame } from "@/components/DevicePreviewFrame";
 import { Icon, type IconName } from "@/components/Icon";
@@ -36,8 +36,11 @@ const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g
 
 type Tone = "all" | "light" | "dark";
 
-/** A page saved as a template ("Mis plantillas"; for the agency admin also "De clientes"). */
-export type SavedTemplateCard = { id: string; name: string; createdAt: string; own: boolean; owner: string };
+/**
+ * A page saved as a template ("Mis plantillas"; for the agency admin also "De clientes"). `auto`: it follows one of the
+ * agency's pages by itself. `shared`: every account sees it.
+ */
+export type SavedTemplateCard = { id: string; name: string; createdAt: string; own: boolean; owner: string; niche: string | null; shared: boolean; auto: boolean; canShare: boolean };
 
 /**
  * "Sitio web": a wall of pictures. A search box, the kinds of business as chips, and then the account's pages followed by
@@ -94,7 +97,7 @@ export function TemplateLibrary({
   const agendaRef = useRef<HTMLDialogElement>(null);
   const [savedBusy, setSavedBusy] = useState<string | null>(null);
   const mine = savedTemplates.filter((t) => t.own);
-  const others = savedTemplates.filter((t) => !t.own);
+  const others = savedTemplates.filter((t) => !t.own && !t.shared);
 
   // The kinds of business take turns, each starting at a different template, so neighbours never look alike. The ones with
   // a picture of their own go first.
@@ -201,6 +204,15 @@ export function TemplateLibrary({
     });
   }
 
+  function fileSaved(t: SavedTemplateCard, patch: { niche?: string | null; shared?: boolean }) {
+    setError(null);
+    startTransition(async () => {
+      const result = await updateSavedPageTemplate(businessId, t.id, patch);
+      if (!result.ok) setError(result.error);
+      else router.refresh();
+    });
+  }
+
   function createBlank() {
     if (busy || blankBusy) return;
     if (whatsappMissing) {
@@ -240,7 +252,10 @@ export function TemplateLibrary({
   };
   const bigIndex = big ? shown.findIndex((c) => c.id === big.id) : -1;
   const q = plain(query.trim());
-  const saved = (niche === "others" ? others : mine).filter((t) => !q || plain(`${t.name} ${t.owner}`).includes(q));
+  const nicheName = new Map(niches.map((n) => [n.id, n.short]));
+  // In a niche, the account's own and the ones the agency shows. In "Todo" a page is already there as a page.
+  const inNiche = tone !== "all" ? [] : savedTemplates.filter((t) => (t.own || t.shared) && (niche === "all" ? !(t.own && t.auto) : t.niche === niche));
+  const saved = (niche === "others" ? others : niche === "mine" ? mine : inNiche).filter((t) => !q || plain(`${t.name} ${t.owner} ${nicheName.get(t.niche ?? "") ?? ""}`).includes(q));
   const isLibrary = niche !== "pages" && niche !== "mine" && niche !== "others";
 
   const pins: Pin[] = [];
@@ -251,6 +266,65 @@ export function TemplateLibrary({
       pins.push({ key: p.id, height: (cover?.ratio ?? 1) + 0.38, node: <PageCard businessId={businessId} page={p} publicUrl={`${pagesList.publicUrlBase}/${p.slug}`} cover={cover} /> });
     }
   }
+  // The ones made by hand go before the ready-made ones.
+  if (niche !== "pages")
+    for (const t of saved) {
+      const cover = covers[`saved:${t.id}`];
+      pins.push({
+        key: t.id,
+        height: (cover?.ratio ?? 1.3) + 0.28,
+        node: (
+          <div className="sw-pin" data-zona-archivos="Suelta para ponerla de portada">
+            <div className="sw-foto" style={{ aspectRatio: 1 / (cover?.ratio ?? 1.3) }}>
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
+                <img src={cover.url} alt="" loading="lazy" />
+              ) : (
+                <ScaledPagePreview src={`/dashboard/businesses/${businessId}/website/muestra?saved=${t.id}`} aspect={1.3} title={`Plantilla guardada: ${t.name}`} />
+              )}
+              <button type="button" className="sw-abrir" disabled={!!savedBusy} onClick={() => openSaved(t)} aria-label={`Usar ${t.name}`} />
+              <button type="button" className="sw-usar" disabled={!!savedBusy} onClick={() => openSaved(t)}>
+                {savedBusy === t.id ? "Abriendo…" : "Usar"}
+              </button>
+            </div>
+            <PinFoot title={t.name} sub={niche === "others" ? t.owner : !t.own ? (nicheName.get(t.niche ?? "") ?? "Plantilla") : t.shared ? "La ven tus clientes" : niche === "mine" ? (nicheName.get(t.niche ?? "") ?? "Sin nicho") : "Solo la ves tú"}>
+              <button type="button" className="pn-op" data-cierra="" onClick={() => openSaved(t)}>
+                <Icon name="plus" /> Usar esta plantilla
+              </button>
+              {t.own && (
+                <label className="pn-op">
+                  <Icon name="briefcase" /> Nicho
+                  <select value={t.niche ?? ""} onChange={(e) => fileSaved(t, { niche: e.target.value || null })} className="ml-auto max-w-36 rounded-lg bg-surface-2 px-2 py-1 text-sm text-ink">
+                    <option value="">Sin nicho</option>
+                    {niches
+                      .filter((n) => n.id !== "embudos")
+                      .map((n) => (
+                        <option key={n.id} value={n.id}>
+                          {n.short}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              {t.canShare && (
+                <button type="button" className="pn-op" data-cierra="" onClick={() => fileSaved(t, { shared: !t.shared })}>
+                  <Icon name={t.shared ? "eyeOff" : "eye"} /> {t.shared ? "Dejar de mostrarla a mis clientes" : "Mostrarla a mis clientes"}
+                </button>
+              )}
+              {(t.own || isAdmin) && (
+                <>
+                  <CoverOptions businessId={businessId} coverKey={`saved:${t.id}`} custom={!!cover} onError={setError} />
+                  <button type="button" className="pn-op" data-tono="coral" data-cierra="" onClick={() => removeSaved(t)}>
+                    <Icon name="trash" /> Quitar
+                  </button>
+                </>
+              )}
+            </PinFoot>
+          </div>
+        ),
+      });
+    }
+
   if (isLibrary)
     shown.forEach((card, i) => {
       const cover = covers[`template:${card.id}`];
@@ -281,44 +355,6 @@ export function TemplateLibrary({
         ),
       });
     });
-  if (niche === "mine" || niche === "others")
-    for (const t of saved) {
-      const cover = covers[`saved:${t.id}`];
-      pins.push({
-        key: t.id,
-        height: (cover?.ratio ?? 1.3) + 0.28,
-        node: (
-          <div className="sw-pin" data-zona-archivos="Suelta para ponerla de portada">
-            <div className="sw-foto" style={{ aspectRatio: 1 / (cover?.ratio ?? 1.3) }}>
-              {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
-                <img src={cover.url} alt="" loading="lazy" />
-              ) : (
-                <ScaledPagePreview src={`/dashboard/businesses/${businessId}/website/muestra?saved=${t.id}`} aspect={1.3} title={`Plantilla guardada: ${t.name}`} />
-              )}
-              <button type="button" className="sw-abrir" disabled={!!savedBusy} onClick={() => openSaved(t)} aria-label={`Usar ${t.name}`} />
-              <button type="button" className="sw-usar" disabled={!!savedBusy} onClick={() => openSaved(t)}>
-                {savedBusy === t.id ? "Abriendo…" : "Usar"}
-              </button>
-            </div>
-            <PinFoot title={t.name} sub={niche === "others" ? t.owner : "Mi plantilla"}>
-              <button type="button" className="pn-op" data-cierra="" onClick={() => openSaved(t)}>
-                <Icon name="plus" /> Usar esta plantilla
-              </button>
-              {(t.own || isAdmin) && (
-                <>
-                  <CoverOptions businessId={businessId} coverKey={`saved:${t.id}`} custom={!!cover} onError={setError} />
-                  <button type="button" className="pn-op" data-tono="coral" data-cierra="" onClick={() => removeSaved(t)}>
-                    <Icon name="trash" /> Quitar
-                  </button>
-                </>
-              )}
-            </PinFoot>
-          </div>
-        ),
-      });
-    }
-
   const chips: { id: string; label: string; color: string; picture?: string; icon?: IconName }[] = [
     { id: "all", label: "Todo", color: "#e4e7e0" },
     ...(pagesList.pages.length ? [{ id: "pages", label: `Tus páginas ${pagesList.pages.length}`, color: "#b5ff2b", icon: "briefcase" as const }] : []),

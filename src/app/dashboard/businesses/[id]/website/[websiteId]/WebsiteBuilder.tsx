@@ -889,6 +889,8 @@ export function WebsiteBuilder({
               pics={pics}
               live={live}
               busy={!!busy}
+              motion={!!content.motion}
+              onMotion={(motion) => runDesign("Guardando…", { motion })}
               onLive={setLive}
               onCode={() => {
                 const at = content.sections.findIndex((s) => s.type === "html");

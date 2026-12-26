@@ -16,6 +16,8 @@ import { emailVerificationAvailable, sendVerificationEmail } from "@/lib/emailVe
 import { cleanGoogleTagId, cleanMetaPixelId } from "@/lib/siteTracking";
 import { addressProblem, cleanAddress } from "@/lib/pageAddress";
 import { isAddressFree } from "@/lib/pageAddressStore";
+import { withOwnContact } from "@/lib/pageNiche";
+import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { prisma } from "@/lib/prisma";
 import { encryptSecret, decryptSecret } from "@/lib/crypto";
 import { checkCustomDomain } from "@/lib/customDomain";
@@ -44,7 +46,7 @@ import { generateHeroImage } from "@/lib/websiteHeroImage";
 import { withAiUsage } from "@/lib/aiUsage";
 import { assertWebsiteGenerationAllowed, recordWebsiteGeneration } from "@/lib/websiteGenerationLimit";
 import { checkUploadedHtml } from "@/lib/htmlBlock";
-import { buildBlankContent, buildFunnelContent, buildHtmlPageContent, buildNicheContent, getFunnelTemplate, getNicheTemplate } from "@/lib/websiteNicheTemplates";
+import { buildBlankContent, buildFunnelContent, buildHtmlPageContent, buildNicheContent, getFunnelTemplate, getNicheTemplate, NICHES } from "@/lib/websiteNicheTemplates";
 import { WebsiteContentSchema, type WebsiteContent } from "@/lib/websiteContent";
 import { WebsiteContentV2Schema, isV2Content, type Chrome, type PageType, type StyleKey, type WebsiteContentV2 } from "@/lib/websiteContentV2";
 import { isTemplateContent, templateForPageType } from "@/lib/templateSite/content";
@@ -3605,11 +3607,13 @@ export async function deleteSavedPageTemplate(businessId: string, templateId: st
     const session = await auth();
     if (!session?.user?.id) throw new Error("Tu sesión expiró, vuelve a iniciar sesión");
     const admin = await isAgencyAdmin(session.user.id);
-    const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: templateId }, select: { businessId: true } });
+    const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: templateId }, select: { businessId: true, websiteId: true } });
     if (!tpl) return { ok: true };
     if (tpl.businessId !== businessId && !admin) return { ok: false, error: "No puedes quitar esa plantilla." };
     if (!admin) await requireBusinessMembership(session.user.id, tpl.businessId);
     await prisma.savedPageTemplate.delete({ where: { id: templateId } });
+    // Its page does not make it again by itself. `updatedAt` stays: the page did not change.
+    if (tpl.websiteId) await prisma.$executeRaw`UPDATE "Website" SET "autoTemplate" = false WHERE "id" = ${tpl.websiteId}`;
     revalidatePath(`/dashboard/businesses/${businessId}/website`);
     return { ok: true };
   } catch (err) {
@@ -3617,7 +3621,32 @@ export async function deleteSavedPageTemplate(businessId: string, templateId: st
   }
 }
 
-/** A new page (draft) from a saved template: the account's own, or any of them when the agency admin asks. */
+/** Files a saved template under a kind of business, or shows it to every account (only the agency, and only its own). */
+export async function updateSavedPageTemplate(businessId: string, templateId: string, patch: { niche?: string | null; shared?: boolean }): Promise<BuilderResult<object>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Tu sesión expiró, vuelve a iniciar sesión");
+    await requireBusinessMembership(session.user.id, businessId);
+    const tpl = await prisma.savedPageTemplate.findFirst({ where: { id: templateId, businessId }, select: { id: true } });
+    if (!tpl) return { ok: false, error: "Esa plantilla no es de tu cuenta." };
+    const data: { niche?: string | null; shared?: boolean } = {};
+    if (patch.niche !== undefined) {
+      if (patch.niche !== null && !NICHES.some((n) => n.id === patch.niche)) return { ok: false, error: "Ese nicho no existe." };
+      data.niche = patch.niche;
+    }
+    if (patch.shared !== undefined) {
+      if (!(await isAgencyAdmin(session.user.id)) || (await agencyBusinessId()) !== businessId) return { ok: false, error: "Solo la agencia puede mostrar una plantilla a todos." };
+      data.shared = !!patch.shared;
+    }
+    await prisma.savedPageTemplate.update({ where: { id: templateId }, data });
+    revalidatePath(`/dashboard/businesses/${businessId}/website`);
+    return { ok: true };
+  } catch (err) {
+    return builderError(`updateSavedPageTemplate(${businessId})`, err);
+  }
+}
+
+/** A new page (draft) from a saved template: the account's own, one the agency shows to everybody, or any when the agency admin asks. */
 export async function createWebsiteFromSavedTemplate(businessId: string, templateId: string, input: { whatsappNumber?: string } = {}): Promise<BuilderResult<{ id: string }>> {
   try {
     const session = await auth();
@@ -3626,7 +3655,7 @@ export async function createWebsiteFromSavedTemplate(businessId: string, templat
     await requireActiveAccount(session.user.id, businessId);
     const tpl = await prisma.savedPageTemplate.findUnique({ where: { id: templateId } });
     if (!tpl) return { ok: false, error: "Esa plantilla ya no está disponible." };
-    if (tpl.businessId !== businessId && !(await isAgencyAdmin(session.user.id))) return { ok: false, error: "Esa plantilla no es de tu cuenta." };
+    if (tpl.businessId !== businessId && !tpl.shared && !(await isAgencyAdmin(session.user.id))) return { ok: false, error: "Esa plantilla no es de tu cuenta." };
 
     const phoneError = await rememberWhatsappNumber(businessId, input.whatsappNumber);
     if (phoneError) return { ok: false, error: phoneError };
@@ -3637,6 +3666,12 @@ export async function createWebsiteFromSavedTemplate(businessId: string, templat
     const parsed = WebsiteContentV2Schema.safeParse(tpl.content);
     if (!parsed.success) return { ok: false, error: "Esa plantilla ya no se puede abrir." };
     const content = tpl.businessId === businessId ? parsed.data : withoutPrivateImages(parsed.data);
+    if (tpl.businessId !== businessId) {
+      // Its customers must reach this account, not the one the template comes from.
+      const [agendaUrl, theirs] = await Promise.all([agendaUrlForBusiness(businessId), prisma.website.findMany({ where: { businessId: tpl.businessId }, select: { slug: true, oldAddresses: { select: { slug: true } } } })]);
+      const slugs = theirs.flatMap((w) => [w.slug, ...w.oldAddresses.map((o) => o.slug)]);
+      for (const sec of content.sections) if (sec.type === "html") sec.code = withOwnContact(sec.code, { whatsapp: ctx.displayNumber, agendaUrl, slugs });
+    }
     const name = tpl.name.slice(0, 80);
     const slug = await generateUniqueWebsiteSlug(ctx.businessName, name, false);
     const created = await prisma.website.create({
@@ -3893,6 +3928,7 @@ export async function updateWebsiteDesignV2(
     thankYouUrl?: string | null;
     sticky?: boolean;
     fullHtml?: boolean;
+    motion?: boolean;
     plain?: boolean;
     /** Logo, name, colors and footer texts of the page (only what is sent changes; null/"" clears it). */
     chrome?: Partial<Record<keyof Chrome, string | null>>;
@@ -3919,6 +3955,7 @@ export async function updateWebsiteDesignV2(
   if (patch.thankYouUrl !== undefined) next.thankYouUrl = patch.thankYouUrl && /^https?:\/\/\S+$/i.test(patch.thankYouUrl.trim()) ? patch.thankYouUrl.trim().slice(0, 500) : null;
   if (patch.sticky !== undefined) next.sticky = patch.sticky ? true : undefined;
   if (patch.fullHtml !== undefined) next.fullHtml = patch.fullHtml ? true : undefined;
+  if (patch.motion !== undefined) next.motion = patch.motion ? true : undefined;
   if (patch.plain !== undefined) next.plain = patch.plain ? true : undefined;
   if (patch.btnShape !== undefined) next.btnShape = patch.btnShape && ["square", "soft", "round"].includes(patch.btnShape) ? patch.btnShape : undefined;
   if (patch.chrome) {

@@ -27,6 +27,33 @@
 .hm-guia .pn-btn {
   margin-top: 0.3rem;
 }
+.hm-mov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  border-radius: 1.1rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface-2);
+}
+.hm-mov.pn-coral {
+  background: #ff6b4a;
+  color: #0b0d0b;
+}
+.hm-mov h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.hm-mov p {
+  margin-top: 0.2rem;
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+}
+.hm-mov.pn-coral p {
+  color: inherit;
+}
 .hm-codigo {
   display: flex;
   align-items: center;

@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { isAgencyAdmin } from "@/lib/authz";
+import { agencyBusinessId } from "@/lib/agencyAgendaServer";
+import { syncAgencyTemplates } from "@/lib/pageTemplates";
 import { TemplateLibrary } from "./TemplateLibrary";
 import { listFunnelCards, listTemplateCards } from "@/lib/websiteNicheTemplates";
 
@@ -52,15 +54,20 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
     prisma.membership.findFirst({ where: { businessId: id, role: "OWNER" }, select: { user: { select: { phone: true } } } }),
     prisma.websiteEvent.groupBy({ by: ["websiteId"], where: { type: "cta_click", destination: "whatsapp", website: { businessId: id } }, _count: true }),
   ]);
-  // Pages saved as templates: this account's own, and (agency admin only) every other account's.
-  const admin = await isAgencyAdmin(session.user.id);
+  // Pages saved as templates: this account's own, those the agency shows to everybody, and (agency admin only) every
+  // other account's.
+  const [admin, agencyId] = await Promise.all([
+    isAgencyAdmin(session.user.id),
+    agencyBusinessId(),
+    syncAgencyTemplates().catch((err) => console.error("syncAgencyTemplates failed:", err)),
+  ]);
   const savedRows = await prisma.savedPageTemplate.findMany({
-    where: admin ? {} : { businessId: id },
+    where: admin ? {} : { OR: [{ businessId: id }, { shared: true }] },
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { id: true, name: true, createdAt: true, businessId: true, business: { select: { name: true } } },
+    select: { id: true, name: true, createdAt: true, businessId: true, niche: true, shared: true, websiteId: true, business: { select: { name: true } } },
   });
-  const savedTemplates = savedRows.map((t) => ({ id: t.id, name: t.name, createdAt: t.createdAt.toISOString(), own: t.businessId === id, owner: t.business.name }));
+  const savedTemplates = savedRows.map((t) => ({ id: t.id, name: t.name, createdAt: t.createdAt.toISOString(), own: t.businessId === id, owner: t.business.name, niche: t.niche, shared: t.shared, auto: !!t.websiteId, canShare: admin && t.businessId === id && id === agencyId }));
   // Funnels first, then the pages by kind of business.
   const cards = [...listFunnelCards(), ...listTemplateCards()];
   const cardById = new Map(cards.map((c) => [c.id, c]));

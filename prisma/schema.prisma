@@ -593,6 +593,10 @@ model Website {
   appointments Appointment[]
   oldAddresses WebsiteOldAddress[]
 
+  // The agency's own HTML pages keep themselves as templates (lib/pageTemplates.ts); false once that template was taken out.
+  autoTemplate  Boolean            @default(true)
+  savedTemplate SavedPageTemplate?
+
   @@index([businessId])
 }
 
@@ -1391,6 +1395,15 @@ model SavedPageTemplate {
   // The page's content (WebsiteContentV2) as it was when saved.
   content    Json
   createdAt  DateTime @default(now())
+
+  // The kind of business it is for (an id of NICHES in lib/nicheTemplates), null when it has none.
+  niche     String?
+  // The agency's: every account sees it in the library.
+  shared    Boolean   @default(false)
+  // The page it keeps itself up to date with, and that page's date the last time.
+  websiteId String?   @unique
+  website   Website?  @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+  syncedAt  DateTime?
 
   @@index([businessId])
 }

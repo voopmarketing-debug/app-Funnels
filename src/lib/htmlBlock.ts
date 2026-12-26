@@ -2,7 +2,7 @@ import { WebsiteContentV2Schema, type MediaSwap } from "@/lib/websiteContentV2";
 import { SECURITY_HEADERS } from "@/lib/securityHeaders";
 import { HTML_MAX_CHARS, incompleteHtmlReason } from "@/lib/websiteContentV2";
 import { markEditableText } from "@/lib/htmlText";
-import { FRAME_RUNTIME, screenUnits, swapsScript } from "@/lib/htmlFrameRuntime";
+import { FRAME_RUNTIME, MOTION_SCRIPT, alwaysMoving, screenUnits, swapsScript } from "@/lib/htmlFrameRuntime";
 
 // The "Código HTML" block: the owner pastes their own HTML (a widget, an embed, a form from another
 // service, a script). It is never put inside the page itself: it is served from its own address and
@@ -29,7 +29,7 @@ function editScript(section: number): string {
 
 /** The editing version of a block's frame (builder only): its texts can be clicked and changed. */
 export function htmlBlockEditDocument(code: string, section: number, grows = false, swaps?: MediaSwap[]): string {
-  return htmlBlockDocument(markEditableText(code), grows, swaps) + editScript(section);
+  return htmlBlockDocument(markEditableText(code), grows, swaps, true) + editScript(section);
 }
 
 /**
@@ -37,10 +37,11 @@ export function htmlBlockEditDocument(code: string, section: number, grows = fal
  * lib/htmlFrameRuntime.ts), links to other sites in a new tab, and the height reporter. `grows`: the frame takes the
  * height of its content instead of scrolling by itself.
  */
-export function htmlBlockDocument(source: string, grows = false, swaps?: MediaSwap[]): string {
-  const code = grows ? screenUnits(source) : source;
+export function htmlBlockDocument(source: string, grows = false, swaps?: MediaSwap[], motion = false): string {
+  const moving = motion ? alwaysMoving(source) : source;
+  const code = grows ? screenUnits(moving) : moving;
   const hasDoc = /<html[\s>]/i.test(code) || /<body[\s>]/i.test(code);
-  const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">${swapsScript(swaps)}${FRAME_RUNTIME}`;
+  const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank">${motion ? MOTION_SCRIPT : ""}${swapsScript(swaps)}${FRAME_RUNTIME}`;
   if (hasDoc) {
     const withHead = /<head[\s>]/i.test(code) ? code.replace(/<head([^>]*)>/i, (_, a: string) => `<head${a}>${head}`) : code.replace(/<html([^>]*)>/i, (_, a: string) => `<html${a}><head>${head}</head>`);
     return /<\/body>/i.test(withHead) ? withHead.replace(/<\/body>/i, () => `${AUTO_HEIGHT}${LEAD_BRIDGE}</body>`) : `${withHead}${AUTO_HEIGHT}${LEAD_BRIDGE}`;
@@ -49,13 +50,13 @@ export function htmlBlockDocument(source: string, grows = false, swaps?: MediaSw
 }
 
 /** The document of block number `index` of a stored page, or null when that block is not a visible, filled-in HTML block. */
-export function htmlBlockFromContent(content: unknown, index: number, edit = false): string | null {
+export function htmlBlockFromContent(content: unknown, index: number, edit = false, motion = false): string | null {
   const parsed = WebsiteContentV2Schema.safeParse(content);
   if (!parsed.success) return null;
   const section = parsed.data.sections[index];
   if (!section || section.type !== "html" || !section.code.trim() || parsed.data.hidden.includes(index)) return null;
   const grows = !parsed.data.fullHtml && section.height === 0;
-  return edit ? htmlBlockEditDocument(section.code, index, grows, section.swaps) : htmlBlockDocument(section.code, grows, section.swaps);
+  return edit ? htmlBlockEditDocument(section.code, index, grows, section.swaps) : htmlBlockDocument(section.code, grows, section.swaps, motion || !!parsed.data.motion);
 }
 
 /** Headers of a block's frame response. */

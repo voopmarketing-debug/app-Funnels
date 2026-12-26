@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/Icon";
 import { listWebsiteImagesV2 } from "@/lib/actions";
 import { SITE_IMAGE_TYPES, SITE_MEDIA_TYPES, isClip } from "@/lib/siteMedia";
@@ -121,8 +121,16 @@ export function MediaPicker({ businessId, pic, onPick, onClose }: { businessId: 
   );
 }
 
+const LESS = "(prefers-reduced-motion: reduce)";
+const watchMotion = (tell: () => void) => {
+  const q = window.matchMedia(LESS);
+  q.addEventListener("change", tell);
+  return () => q.removeEventListener("change", tell);
+};
+
 /** The left panel of a page that is only the owner's HTML: what can really be done with it, instead of blocks that do not apply. */
-export function HtmlPagePanel({ businessId, pics, live, busy, onLive, onCode, onChange }: { businessId: string; pics: HtmlPic[] | null; live: boolean; busy: boolean; onLive: (live: boolean) => void; onCode: () => void; onChange: (pic: HtmlPic) => void }) {
+export function HtmlPagePanel({ businessId, pics, live, busy, motion, onMotion, onLive, onCode, onChange }: { businessId: string; motion: boolean; onMotion: (on: boolean) => void; pics: HtmlPic[] | null; live: boolean; busy: boolean; onLive: (live: boolean) => void; onCode: () => void; onChange: (pic: HtmlPic) => void }) {
+  const still = useSyncExternalStore(watchMotion, () => window.matchMedia(LESS).matches, () => false);
   const [clip, setClip] = useState<{ url?: string; percent?: number; error?: string; copied?: boolean } | null>(null);
   const code = clip?.url ? `<video src="${clip.url}" autoplay muted loop playsinline style="width:100%;border-radius:16px"></video>` : "";
   // One tile per picture: the same one can be in several places.
@@ -143,6 +151,20 @@ export function HtmlPagePanel({ businessId, pics, live, busy, onLive, onCode, on
         <p>{live ? "Los botones, pestañas y menús funcionan como los verá tu cliente." : "Toca un texto para escribir, o una foto, un video o un fondo para poner otro."}</p>
         <button type="button" className="pn-btn pn-btn-lima" onClick={() => onLive(!live)}>
           {live ? "Volver a editar" : "Probar la página"}
+        </button>
+      </section>
+
+      <section className={`hm-mov ${still && !motion ? "pn-coral" : ""}`}>
+        <div>
+          <h3>{still && !motion ? "Tu equipo tiene apagadas las animaciones" : "Animaciones para todos"}</h3>
+          <p>
+            {still && !motion
+              ? "Aquí las ves, pero en la página publicada tú y quien tenga «Reducir movimiento» la verán quieta. Enciéndelas para todos."
+              : "Se mueven también para quien tiene «Reducir movimiento» en su equipo."}
+          </p>
+        </div>
+        <button type="button" role="switch" aria-checked={motion} aria-label="Animaciones para todos" disabled={busy} onClick={() => onMotion(!motion)} className="pn-switch">
+          <i />
         </button>
       </section>
 
