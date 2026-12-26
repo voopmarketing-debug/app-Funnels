@@ -170,7 +170,7 @@ export function CrmWorkspace({
         <div className="crm-barra">
           {leading}
           <div className="crm-barra-d">
-            <label className="pn-busca crm-busca">
+            <label className="pn-busca crm-busca" title="Buscar">
               <Icon name="search" />
               <input
                 type="search"
@@ -180,11 +180,11 @@ export function CrmWorkspace({
                 aria-label="Buscar contactos por nombre, teléfono, correo o etiqueta"
               />
             </label>
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="pn-btn" data-tono={isFiltered ? "blanco" : undefined}>
+            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} title="Filtros" aria-label={isFiltered ? `Filtros, ${chips.length} puestos` : "Filtros"} className="pn-btn crm-filtro" data-solo="">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M4 6h16M7 12h10M10 18h4" />
               </svg>
-              Filtros{isFiltered ? ` (${chips.length})` : ""}
+              {isFiltered && <b aria-hidden="true">{chips.length}</b>}
             </button>
             {trailing}
           </div>

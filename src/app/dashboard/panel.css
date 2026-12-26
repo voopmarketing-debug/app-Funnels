@@ -590,6 +590,14 @@
   background: none;
   color: var(--ink);
 }
+/* The pill carries the focus ring. */
+.pn-busca input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.pn-busca input::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
 .pn-busca input::placeholder {
   color: var(--ink-faint);
 }

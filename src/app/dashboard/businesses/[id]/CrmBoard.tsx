@@ -57,6 +57,8 @@ export function CrmBoard({
   // Optimistic stage per card, so a dropped card lands instantly instead of
   // jumping back until the server refresh arrives.
   const [movedTo, setMovedTo] = useState<Record<string, string>>({});
+  // The stage whose "+" is open.
+  const [addingTo, setAddingTo] = useState<string | null>(null);
   const formatTime = useListTimeFormatter();
   const onOptimistic = useCallback((id: string, stageId: string | null) => {
     setMovedTo((prev) => {
@@ -75,10 +77,11 @@ export function CrmBoard({
   const stageOf = (c: CrmConversation) => movedTo[c.id] ?? c.stageId;
 
   return (
-    // Each stage is a light card with its count; the one where the sale is closed is lime.
+    // Each stage is a light card as tall as its contacts; the one where the sale is closed is lime. The whole height
+    // of the column takes a dropped card, even below the last one.
     <>
       <div className={`crm-tablero ${fill ? "h-full px-3 pb-3 md:px-5 md:pb-4" : "h-[calc(100dvh-20rem)] min-h-[26rem] pb-2"}`}>
-        {stages.map((stage, stageIndex) => {
+        {stages.map((stage) => {
           const items = conversations.filter((c) => stageOf(c) === stage.id);
           const isDropTarget = dragOverStageId === stage.id;
 
@@ -99,23 +102,34 @@ export function CrmBoard({
                 if (conversationId) moveToStage(conversationId, stage.id);
               }}
               data-soltar={isDropTarget || undefined}
-              className={`crm-col ${isWonStage(stage.name) ? "pn-lima" : "pn-gris"}`}
+              className="crm-col"
             >
+              <div className={`crm-col-c ${isWonStage(stage.name) ? "pn-lima" : "pn-gris"}`}>
               <header className="crm-col-h">
-                <h3>{stage.name}</h3>
+                <h3 title={stage.name}>{stage.name}</h3>
+                <b aria-label={`${items.length} ${items.length === 1 ? "contacto" : "contactos"}`}>{items.length}</b>
                 <Link
                   href={`/dashboard/businesses/${businessId}/automatizaciones?receta=seguimiento&etapa=${stage.id}`}
                   title="Automatizar esta etapa: seguimientos, promociones y recordatorios"
                   aria-label={`Automatizar la etapa ${stage.name}`}
                 >
-                  <Icon name="bolt" size={17} />
+                  <Icon name="bolt" size={15} />
                 </Link>
-                <b>{items.length}</b>
+                <button
+                  type="button"
+                  onClick={() => setAddingTo((prev) => (prev === stage.id ? null : stage.id))}
+                  aria-expanded={addingTo === stage.id}
+                  title="Agregar un contacto a esta etapa"
+                  aria-label={`Agregar un contacto a ${stage.name}`}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="h-4 w-4" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
               </header>
 
               <div className="crm-col-l">
-                {/* A new contact straight into the first column. */}
-                {stageIndex === 0 && <QuickLead businessId={businessId} stageId={stage.id} />}
+                {addingTo === stage.id && <QuickLead businessId={businessId} stageId={stage.id} onClose={() => setAddingTo(null)} />}
                 {items.map((c) => {
                   const preview = previewText(c);
                   const tags = c.tags ?? [];
@@ -134,38 +148,34 @@ export function CrmBoard({
                         setDragOverStageId(null);
                       }}
                       data-moviendo={draggingId === c.id || undefined}
-                      className="crm-carta group"
+                      title={tags.length > 0 ? `Etiquetas: ${tags.join(", ")}` : undefined}
+                      className="crm-carta"
                     >
-                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="lg" />
+                      <ContactAvatar name={c.customerName} phone={c.customerPhone} size="sm" />
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-2">
+                        <div className="crm-carta-f">
                           <Link href={`/dashboard/businesses/${businessId}/conversaciones?conv=${c.id}`} draggable={false} className="crm-carta-n">
                             {contactLabel(c.customerName, c.customerPhone)}
                           </Link>
-                          <span className="crm-carta-t">{formatTime(c.lastMessageAt)}</span>
+                          <span className="crm-carta-t">{shortStamp(formatTime(c.lastMessageAt))}</span>
                         </div>
-                        <div className="mt-0.5 flex items-start justify-between gap-2">
+                        <div className="crm-carta-f">
+                          {/* One line: the last message, or the tags when there is none yet. */}
                           <p className="crm-carta-m">
                             {previewIcon(c) && <Icon name={previewIcon(c)!} className="mr-1" />}
-                            {preview}
+                            {preview || tags.join(", ") || (c.appointmentAt ? "Con cita" : "Sin mensajes")}
                           </p>
-                          {isUnread && <span className="crm-carta-s">{c.unreadCount > 9 ? "9+" : c.unreadCount}</span>}
+                          {c.appointmentAt && (
+                            <span role="img" aria-label="Con cita" title="Con cita" className="flex-none">
+                              <Icon name="calendar" size={14} />
+                            </span>
+                          )}
+                          {isUnread && (
+                            <span className="crm-carta-s" aria-label={`${c.unreadCount} sin leer`}>
+                              {c.unreadCount > 9 ? "9+" : c.unreadCount}
+                            </span>
+                          )}
                         </div>
-                        {(tags.length > 0 || c.appointmentAt) && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {c.appointmentAt && (
-                              <span className="pn-chip" data-tono="negro">
-                                <Icon name="calendar" /> Con cita
-                              </span>
-                            )}
-                            {tags.slice(0, 2).map((t) => (
-                              <span key={t} className="pn-chip crm-etq">
-                                <span className="truncate">{t}</span>
-                              </span>
-                            ))}
-                            {tags.length > 2 && <span className="pn-chip">+{tags.length - 2}</span>}
-                          </div>
-                        )}
                       </div>
                       {/* Moving without drag & drop (phones, keyboards) and to another embudo. */}
                       <StagePicker
@@ -184,11 +194,12 @@ export function CrmBoard({
                   );
                 })}
 
-                {items.length === 0 && (
+                {items.length === 0 && addingTo !== stage.id && (
                   <p className="crm-hueco">
                     {isDropTarget ? "Suelta aquí" : "Arrastra contactos aquí"}
                   </p>
                 )}
+              </div>
               </div>
             </section>
           );
@@ -199,10 +210,12 @@ export function CrmBoard({
   );
 }
 
-/** The dashed "Agregar rápido" card: name and WhatsApp number, Enter to add. */
-function QuickLead({ businessId, stageId }: { businessId: string; stageId: string }) {
+/** "12:27 p. m." and "12 de dic" in fewer letters, so a narrow card leaves the room to the name. */
+const shortStamp = (t: string) => t.replace(/\s*([ap])\.\s*m\.$/, " $1m").replace(" de ", " ");
+
+/** The "+" of a stage: name and WhatsApp number, Enter to add. */
+function QuickLead({ businessId, stageId, onClose }: { businessId: string; stageId: string; onClose: () => void }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -217,31 +230,18 @@ function QuickLead({ businessId, stageId }: { businessId: string; stageId: strin
         setError(res.error);
         return;
       }
-      setName("");
-      setPhone("");
-      setOpen(false);
+      onClose();
       router.refresh();
     });
   }
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="crm-rapido"
-      >
-        + Agregar rápido
-      </button>
-    );
-  }
   return (
-    <form onSubmit={submit} className="flex-none space-y-2 rounded-[1.1rem] bg-surface p-3">
+    <form onSubmit={submit} onKeyDown={(e) => e.key === "Escape" && onClose()} className="flex-none space-y-2 rounded-[0.9rem] bg-white p-2.5">
       <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre" aria-label="Nombre del contacto" maxLength={120} className="w-full rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
       <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="WhatsApp (con indicativo)" aria-label="WhatsApp del contacto" inputMode="tel" className="w-full rounded-xl border border-border bg-surface-2 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent" />
       {error && <p className="text-xs text-error">{error}</p>}
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="rounded-md px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink">
+        <button type="button" onClick={onClose} className="rounded-md px-2.5 py-1 text-xs font-semibold text-ink-muted hover:text-ink">
           Cancelar
         </button>
         <button type="submit" disabled={pending || !phone.trim()} className="rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-ink transition hover:bg-accent-hover disabled:opacity-60">
