@@ -168,7 +168,7 @@ export function HtmlUploadDialog({ businessId, publicUrlBase, needsWhatsapp, ini
         </div>
 
         <p className="rounded-2xl bg-surface-2 p-3.5 text-sm text-ink-muted">
-          Si tu HTML trae un formulario sin dirección propia (sin action), guardamos cada contacto en tu CRM: usa un campo de nombre y uno de correo o teléfono. Las imágenes deben estar en internet (un enlace https).
+          Si tu HTML trae un formulario sin dirección propia (sin action), guardamos cada contacto en tu CRM: usa un campo de nombre y uno de correo o teléfono. Después podrás cambiar los textos, las fotos y los fondos tocándolos en la página.
         </p>
 
         {error && <p role="alert" className="rounded-lg border border-error/40 bg-error/5 p-2.5 text-sm text-error">{error}</p>}

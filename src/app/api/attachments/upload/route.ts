@@ -3,6 +3,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { auth } from "@/auth";
 import { requireBusinessMembership } from "@/lib/authz";
 import { ALLOWED_UPLOAD_TYPES, MAX_ATTACHMENT_BYTES } from "@/lib/attachmentLimits";
+import { SITE_MEDIA_TYPES, SITE_VIDEO_MAX } from "@/lib/siteMedia";
 
 class UploadDenied extends Error {}
 
@@ -38,14 +39,15 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (typeof businessId !== "string" || !businessId) throw new UploadDenied("Falta el negocio");
         await requireBusinessMembership(session.user.id, businessId);
         // chat/: chat attachments; products/: product photos (see ProductManager);
-        // agent-media/: photos and PDFs the AI sends by itself (see AgentMediaManager).
-        if (!pathname.startsWith(`chat/${businessId}/`) && !pathname.startsWith(`products/${businessId}/`) && !pathname.startsWith(`agent-media/${businessId}/`)) {
+        // agent-media/: photos and PDFs the AI sends by itself (see AgentMediaManager);
+        // sites/: photos and short videos of the business's web pages (see siteUpload).
+        if (!pathname.startsWith(`chat/${businessId}/`) && !pathname.startsWith(`products/${businessId}/`) && !pathname.startsWith(`agent-media/${businessId}/`) && !pathname.startsWith(`sites/${businessId}/`)) {
           throw new UploadDenied("Ruta de archivo no permitida");
         }
 
         return {
-          allowedContentTypes: ALLOWED_UPLOAD_TYPES,
-          maximumSizeInBytes: Math.max(...Object.values(MAX_ATTACHMENT_BYTES)),
+          allowedContentTypes: pathname.startsWith("sites/") ? SITE_MEDIA_TYPES : ALLOWED_UPLOAD_TYPES,
+          maximumSizeInBytes: pathname.startsWith("sites/") ? SITE_VIDEO_MAX : Math.max(...Object.values(MAX_ATTACHMENT_BYTES)),
           addRandomSuffix: true,
           validUntil: Date.now() + 10 * 60 * 1000,
         };

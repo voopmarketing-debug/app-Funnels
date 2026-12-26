@@ -7,7 +7,8 @@ import { ButtonShapePicker } from "./ButtonShapePicker";
 import { ColorRow } from "./StylePanel";
 import { CloseIcon } from "./builderIcons";
 import { toEmbedUrl } from "@/lib/websiteTemplate";
-import { VIDEO_CAPS, VIDEO_PROVIDERS, providerOf, type VideoOpts, type VideoProvider } from "@/lib/videoEmbed";
+import { VideoUpload } from "./BlocksPanel";
+import { VIDEO_CAPS, VIDEO_PROVIDERS, providerOf, videoFileUrl, type VideoOpts, type VideoProvider } from "@/lib/videoEmbed";
 
 export type Inspect = { path: string; kind: "button" | "text" | "video" };
 
@@ -18,6 +19,7 @@ type Style = { bg?: string | null; color?: string | null; shape?: string | null;
  * panel: General (content, link) and Estilo (background, text color, shape), each in its own fold.
  */
 export function ElementPanel({
+  businessId,
   content,
   inspect,
   busy,
@@ -29,6 +31,7 @@ export function ElementPanel({
   onVideoOpts,
   onClose,
 }: {
+  businessId: string;
   content: WebsiteContentV2;
   inspect: Inspect;
   busy: boolean;
@@ -59,14 +62,14 @@ export function ElementPanel({
         <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-sm font-bold text-ink">Editar video</p>
-            <p className="truncate text-[12px] text-ink-muted">YouTube, Vimeo, Wistia o Loom</p>
+            <p className="truncate text-[12px] text-ink-muted">Súbelo o pega un enlace</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Cerrar" title="Cerrar" className="flex h-8 w-8 flex-none items-center justify-center rounded-lg text-ink-muted transition hover:bg-surface-2 hover:text-ink">
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
-          <VideoFields key={`${index}:${section.url}`} url={section.url} opts={section.opts ?? {}} disabled={busy} onUrl={(u) => onVideoUrl(index, u)} onOpts={(o) => onVideoOpts(index, o)} />
+          <VideoFields key={`${index}:${section.url}`} businessId={businessId} url={section.url} opts={section.opts ?? {}} disabled={busy} onUrl={(u) => onVideoUrl(index, u)} onOpts={(o) => onVideoOpts(index, o)} />
         </div>
       </div>
     );
@@ -199,20 +202,22 @@ function parseTime(v: string): number | null | undefined {
 }
 
 /** "Editar video": the platform (a dropdown that tells each kind of link apart), the link and the player's options. */
-function VideoFields({ url, opts, disabled, onUrl, onOpts }: { url: string; opts: VideoOpts; disabled: boolean; onUrl: (u: string) => void; onOpts: (o: Record<string, number | boolean | null>) => void }) {
+function VideoFields({ businessId, url, opts, disabled, onUrl, onOpts }: { businessId: string; url: string; opts: VideoOpts; disabled: boolean; onUrl: (u: string) => void; onOpts: (o: Record<string, number | boolean | null>) => void }) {
   const detected = providerOf(toEmbedUrl(url));
   const [provider, setProvider] = useState<VideoProvider>(detected ?? "youtube");
-  const [link, setLink] = useState(url);
+  const [link, setLink] = useState(videoFileUrl(url) ? "" : url);
   const [start, setStart] = useState(fmtTime(opts.start));
   const [end, setEnd] = useState(fmtTime(opts.end));
   const [error, setError] = useState<string | null>(null);
   const info = VIDEO_PROVIDERS.find((p) => p.key === provider)!;
-  const caps = VIDEO_CAPS[provider];
+  // A clip uploaded here: the browser's own player.
+  const isFile = !!videoFileUrl(url);
+  const caps = isFile ? { ...VIDEO_CAPS.youtube, start: false, end: false, related: false } : VIDEO_CAPS[provider];
   const input = "w-full rounded-md border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-accent";
   const saveLink = () => {
     const t = link.trim();
-    if (t === url) return;
-    if (t) {
+    if (t === url || (!t && videoFileUrl(url))) return;
+    if (t && !videoFileUrl(t)) {
       const found = providerOf(toEmbedUrl(t));
       if (!found) return setError(`Pega un enlace de ${info.label}.`);
       if (found !== provider) return setError(`Ese enlace es de ${VIDEO_PROVIDERS.find((p) => p.key === found)?.label}. Elige esa plataforma arriba o pega uno de ${info.label}.`);
@@ -235,6 +240,8 @@ function VideoFields({ url, opts, disabled, onUrl, onOpts }: { url: string; opts
   return (
     <>
       <Fold title="Contenido">
+        <VideoUpload businessId={businessId} disabled={disabled} onUploaded={onUrl} />
+        {isFile && <p className="text-[12px] text-ink-muted">Ya tienes un video subido. Para usar uno de otra plataforma, pega su enlace.</p>}
         <label className="block space-y-1.5">
           <span className="text-[13px] font-semibold text-ink">Plataforma</span>
           <select

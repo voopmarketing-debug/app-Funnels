@@ -1,5 +1,6 @@
 import { WebsiteContentV2Schema, type WebsiteContentV2 } from "@/lib/websiteContentV2";
 import { toEmbedUrl } from "@/lib/websiteTemplate";
+import { videoFileUrl } from "@/lib/videoEmbed";
 import { stripMarks } from "@/lib/textMarks";
 import { ICON_KEYS } from "@/lib/websiteContentV2";
 
@@ -63,10 +64,10 @@ export function setTextAtPath(current: WebsiteContentV2, path: string, rawValue:
   if (!section) return bad();
 
   // sections.<i>.<key>
-  // The video block's link: only YouTube, Vimeo, Wistia or Loom addresses (or empty to clear it).
+  // The video block's link: YouTube, Vimeo, Wistia or Loom, or a video file (empty clears it).
   if (parts.length === 3 && parts[2] === "url" && section.type === "video") {
     const link = rawValue.trim();
-    if (link && !toEmbedUrl(link)) return bad("Pega un enlace de YouTube, Vimeo, Wistia o Loom.");
+    if (link && !toEmbedUrl(link) && !videoFileUrl(link)) return bad("Pega un enlace de YouTube, Vimeo, Wistia o Loom, o sube tu video.");
     section.url = link.slice(0, 300);
     return finish(next);
   }

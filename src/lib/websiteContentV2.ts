@@ -307,11 +307,22 @@ export function incompleteHtmlReason(code: string): string | null {
   return null;
 }
 
+/** Where in an owner's HTML a picture, clip or background was changed: `u` is the one the code has, `p` its place ("" = everywhere it appears) and `t` the new one. */
+export const MediaSwapSchema = z.object({
+  k: z.enum(["img", "video", "bg", "before", "after"]),
+  u: z.string().min(1).max(1500),
+  p: z.string().max(600),
+  t: z.string().max(1000).regex(/^https:\/\/[^\s"'<>()\\]+$/),
+});
+export type MediaSwap = z.infer<typeof MediaSwapSchema>;
+export const MAX_SWAPS = 150;
+
 const HtmlSection = z.object({
   ...media,
   type: z.literal("html"),
   code: z.string().max(HTML_MAX_CHARS).catch("").describe("Código HTML/CSS/JS que pegó el dueño. NUNCA lo escribas ni lo cambies tú."),
   height: z.number().int().min(0).max(3000).catch(0).describe("Alto en píxeles; 0 = se ajusta solo al contenido."),
+  swaps: z.array(MediaSwapSchema).max(MAX_SWAPS).optional().catch(undefined).describe("Fotos que el dueño cambió desde el editor. No las toques."),
 });
 
 const EventSection = z.object({

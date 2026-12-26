@@ -1,4 +1,4 @@
-import { BUTTON_LINK, ExtraSchema, FIELD_COLOR_KEY, FIELD_COLOR_VALUE, HTML_MAX_CHARS, MAX_EXTRAS, incompleteHtmlReason, SECTION_LABELS, WebsiteContentV2Schema, type Section, type SectionType, type WebsiteContentV2 } from "@/lib/websiteContentV2";
+import { BUTTON_LINK, ExtraSchema, FIELD_COLOR_KEY, FIELD_COLOR_VALUE, HTML_MAX_CHARS, MAX_EXTRAS, incompleteHtmlReason, SECTION_LABELS, WebsiteContentV2Schema, type Section, type SectionType, type WebsiteContentV2, MediaSwapSchema, MAX_SWAPS, type MediaSwap } from "@/lib/websiteContentV2";
 import { mergeLook, type LookPatch } from "@/lib/websiteLook";
 import { cellsFor } from "@/lib/websiteStructures";
 import { replaceEditableText } from "@/lib/htmlText";
@@ -146,6 +146,8 @@ export type BlockOp =
   | { kind: "buttonLink"; index: number; key: string; url: string | null }
   | { kind: "fieldColor"; index: number; key: string; color: string | null }
   | { kind: "html"; index: number; code: string; height: number }
+  /** Changes one picture, clip or background of the owner's HTML; `t` null goes back to the one in the code. */
+  | { kind: "htmlMedia"; index: number; k: MediaSwap["k"]; u: string; p: string; t: string | null }
   /** One text of a "Código HTML" block, changed by clicking it on the page (textIndex = its number among the code's texts). */
   | { kind: "htmlText"; index: number; textIndex: number; text: string }
   | { kind: "eventDate"; index: number; date: string }
@@ -319,6 +321,22 @@ export function applyBlockOp(current: WebsiteContentV2, op: BlockOp, ctx: { firs
       if (code === null) return bad("Ese texto no se puede dejar vacío. Si quieres quitarlo, edita el código.");
       if (code.length > HTML_MAX_CHARS) return bad("El código es demasiado largo (máximo 100.000 caracteres).");
       section.code = code;
+      focus = op.index;
+      break;
+    }
+    case "htmlMedia": {
+      const section = isInt(op.index) ? next.sections[op.index] : undefined;
+      if (!section || section.type !== "html") return bad("No se pudo cambiar la imagen.");
+      // Changing it everywhere replaces what each place had.
+      const rest = (section.swaps ?? []).filter((s) => !(s.k === op.k && s.u === op.u && (op.p === "" || s.p === op.p)));
+      if (op.t !== null) {
+        const made = MediaSwapSchema.safeParse({ k: op.k, u: op.u, p: op.p, t: op.t });
+        if (!made.success) return bad("No se pudo cambiar la imagen.");
+        if (rest.length >= MAX_SWAPS) return bad(`Ya cambiaste ${MAX_SWAPS} imágenes en esta página.`);
+        rest.push(made.data);
+      }
+      if (rest.length) section.swaps = rest;
+      else delete section.swaps;
       focus = op.index;
       break;
     }

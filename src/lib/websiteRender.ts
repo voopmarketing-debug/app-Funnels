@@ -80,6 +80,8 @@ export async function renderStoredWebsite(
     preview?: boolean;
     // Click-to-edit markers for the builder's preview (v2 pages only).
     edit?: boolean;
+    // With `edit`: a page of the owner's own HTML shown as its visitors see it.
+    live?: boolean;
     // Unsaved colors/fonts from the builder's Diseño tab, shown live in the
     // preview iframe before the owner applies them (v2 pages only).
     themeOverride?: Partial<WebsiteContentV2["theme"]>;
@@ -119,6 +121,7 @@ export async function renderStoredWebsite(
       trackingBasePath: opts.trackingBasePath,
       preview: opts.preview,
       edit: opts.edit,
+      live: opts.live,
       leadSubmitted: opts.leadSubmitted,
       // The owner's own photos first; the generated one only when there is nothing real.
       heroImageUrl,

@@ -33,7 +33,7 @@ describe("Subir mi HTML", () => {
     expect(html).toContain('sandbox="allow-scripts');
     expect(html).toContain("data-htmlframe");
     // Fills the screen and scrolls by itself: no height to measure, so a long page is never cut.
-    expect(html).toMatch(/iframe\{position:fixed;[^}]*height:100%/);
+    expect(html).toMatch(/iframe\[data-htmlframe\]\{position:fixed;[^}]*height:100%/);
     // Nothing of ours around it: no header, nav, footer or sections.
     expect(html).not.toMatch(/<header|<footer|class="hero|class="sec/);
     // The code itself is never inside the public page: it is served by the frame's own address.

@@ -4,7 +4,8 @@ import { SERIF_FONTS } from "@/lib/websiteContent";
 import type { ExtraElement } from "@/lib/websiteContentV2";
 import { renderMarks, stripMarks } from "@/lib/textMarks";
 import { STRUCTURES } from "@/lib/websiteStructures";
-import { withVideoOptions } from "@/lib/videoEmbed";
+import { withVideoOptions, videoFileUrl } from "@/lib/videoEmbed";
+import { FRAME_ALLOW } from "@/lib/htmlFrameRuntime";
 import { ICONS, icon } from "@/lib/websiteIcons";
 import { readableTextColor, sanitizeHexColor, toEmbedUrl } from "@/lib/websiteTemplate";
 import { eventDateOk, toIsoWithZone } from "@/lib/websiteBlocks";
@@ -245,6 +246,9 @@ export type RenderV2Context = {
   // section with data-* attributes (the builder's own script reads them from
   // the same-origin iframe). Never set on the public page.
   edit?: boolean;
+  // With `edit`, a page that is only the owner's HTML as a visitor sees it: its buttons and animations work and its
+  // texts cannot be changed (the builder's "Ver" against "Cambiar textos").
+  live?: boolean;
   leadSubmitted?: boolean;
   heroImageUrl?: string | null;
   photos?: string[];
@@ -254,20 +258,19 @@ export type RenderV2Context = {
 export function renderWebsiteHtmlV2(content: WebsiteContentV2, ctx: RenderV2Context): string {
   // "Subir mi HTML": the page is only the owner's own page inside its isolated frame, which fills the
   // whole screen and scrolls by itself (so a long page is never cut and nothing depends on measuring
-  // its height). The builder's preview shows the same thing, plus a button to edit the code.
+  // its height). The builder's preview shows the same thing; its code is edited from the panel.
   if (content.fullHtml) {
     const at = content.sections.findIndex((s, i) => s.type === "html" && s.code.trim() !== "" && !(content.hidden ?? []).includes(i));
     if (at >= 0) {
-      const src = `${ctx.trackingBasePath}/bloque/${at}${ctx.preview ? "?preview=1" : ""}${ctx.preview && ctx.edit ? "&edit=1" : ""}`;
+      const src = `${ctx.trackingBasePath}/bloque/${at}${ctx.preview ? "?preview=1" : ""}${ctx.preview && ctx.edit && !ctx.live ? "&edit=1" : ""}`;
       const first = content.sections[0];
       const title = esc(first && first.type === "hero" && first.heading ? first.heading : ctx.businessName);
-      const editBtn = ctx.edit
-        ? `<button type="button" data-code-edit="${at}" style="all:unset;box-sizing:border-box;cursor:pointer;position:fixed;top:0;left:0;right:0;height:46px;z-index:5;background:#b5ff2b;color:#0a0a0a;font:800 15px/46px system-ui,sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)">&lt;/&gt; Editar el código de mi página &rsaquo;</button>`
-        : "";
+      // Tells the builder which block the code is in.
+      const editMark = ctx.edit ? `<i data-code-edit="${at}" hidden></i>` : "";
       return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${title}</title>
-<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#fff}iframe{position:fixed;top:${ctx.edit ? 46 : 0}px;left:0;width:100%;height:${ctx.edit ? "calc(100% - 46px)" : "100%"};border:0;display:block}</style></head>
-<body><iframe title="${title}" src="${esc(src)}" data-htmlframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" referrerpolicy="no-referrer"></iframe>${editBtn}
+<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#fff}iframe[data-htmlframe]{position:fixed;top:0;left:0;width:100%;height:100%;border:0;display:block}</style></head>
+<body><iframe title="${title}" src="${esc(src)}" data-htmlframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" allow="${FRAME_ALLOW}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${editMark}
 <script>${SITE_SCRIPT}</script></body></html>`;
     }
   }
@@ -446,7 +449,7 @@ export function renderWebsiteHtmlV2(content: WebsiteContentV2, ctx: RenderV2Cont
         const src = `${ctx.trackingBasePath}/bloque/${index}${ctx.preview ? "?preview=1" : ""}${ctx.preview && edit ? "&edit=1" : ""}`;
         const h = s.height > 0 ? `${s.height}px` : "320px";
         const editBtn = edit ? `<button type="button" data-code-edit="${index}" style="all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:8px 12px;background:#111827;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:center">&lt;/&gt; Editar código de este bloque</button>` : "";
-        return `<section class="htmlw">${editBtn}<iframe class="htmlw-frame" src="${esc(src)}" title="Contenido" loading="lazy" data-htmlframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" referrerpolicy="no-referrer"${s.height > 0 ? "" : " data-autoheight"} style="height:${h}"></iframe></section>`;
+        return `<section class="htmlw">${editBtn}<iframe class="htmlw-frame" src="${esc(src)}" title="Contenido" loading="lazy" data-htmlframe sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals" allow="${FRAME_ALLOW}" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"${s.height > 0 ? "" : " data-autoheight"} style="height:${h}"></iframe></section>`;
       }
 
       case "hero": {
@@ -801,13 +804,17 @@ export function renderWebsiteHtmlV2(content: WebsiteContentV2, ctx: RenderV2Cont
       }
 
       case "video": {
-        const embed = toEmbedUrl(s.url);
-        if (!embed && !ctx.preview) return "";
+        const file = videoFileUrl(s.url);
+        const embed = file ? null : toEmbedUrl(s.url);
+        if (!embed && !file && !ctx.preview) return "";
         const intro = s.intro ? `<p class="intro"${ed(fp("intro"))}>${esc(s.intro)}</p>` : "";
-        const frame = embed
+        const o = s.opts ?? {};
+        const frame = file
+          ? `<div class="vid-frame"${edit ? " style=\"position:relative\"" : ""}><video src="${esc(file)}" title="${esc(s.heading)}" playsinline preload="metadata"${o.autoplay ? " autoplay" : ""}${o.autoplay || o.mute ? " muted" : ""}${o.loop ? " loop" : ""}${o.controls === false ? "" : " controls"}></video>${edit ? `<button type="button" class="vid-ov" data-video="${index}">Ajustes del video</button>` : ""}</div>`
+          : embed
           ? `<div class="vid-frame"${edit ? " style=\"position:relative\"" : ""}><iframe src="${esc(withVideoOptions(embed, s.opts, { preview: ctx.preview }))}" title="${esc(s.heading)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>${edit ? `<button type="button" class="vid-ov" data-video="${index}">Ajustes del video</button>` : ""}</div>`
           : edit
-            ? `<div class="vid-frame vid-empty"><span class="vid-ph" data-ph="Toca aquí y pega el enlace de tu video (YouTube, Vimeo, Wistia o Loom)"${ed(fp("url"))}></span></div>`
+            ? `<div class="vid-frame vid-empty"><span class="vid-ph" data-ph="Toca aquí y pega el enlace de tu video (YouTube, Vimeo, Wistia o Loom), o sube uno desde el panel"${ed(fp("url"))}></span></div>`
             : `<div class="vid-frame vid-empty"><p>Aquí irá tu video.</p></div>`;
         const linkEditor = edit && embed ? `<p class="vid-link">Enlace del video: <span${ed(fp("url"))}>${esc(s.url)}</span></p>` : "";
         return `<section class="sec" id="video"><div class="wrap narrow-lg center">${kickerHtml(s.kicker, fp("kicker"))}<h2${ed(fp("heading"))}>${esc(s.heading)}</h2>${intro}${frame}${linkEditor}</div></section>`;
@@ -1266,7 +1273,7 @@ section{position:relative}
 .htmlw{padding:0}
 .htmlw-frame{display:block;width:100%;border:0;background:transparent}
 .vid-frame{position:relative;aspect-ratio:16/9;width:100%;margin-top:28px;border-radius:var(--radius);overflow:hidden;background:#0b0b0f;box-shadow:0 24px 60px -24px rgba(0,0,0,.45)}
-.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-frame :is(iframe,video){position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
 .vid-empty{display:flex;align-items:center;justify-content:center;color:#fff;opacity:.85}
 .vid-ov{all:unset;position:absolute;inset:0;cursor:pointer;display:flex;align-items:flex-start;justify-content:flex-end;padding:10px;font:600 12px/1 system-ui,sans-serif;color:#fff;z-index:2}
 .vid-ov::after{content:"Ajustes del video";padding:7px 10px;border-radius:8px;background:#111827cc}

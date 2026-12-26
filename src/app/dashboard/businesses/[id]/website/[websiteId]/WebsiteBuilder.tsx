@@ -39,6 +39,7 @@ import { PublishControl } from "./PublishControl";
 import { PageAddressDialog } from "../PageAddress";
 import { Icon } from "@/components/Icon";
 import { HtmlCodeDialog } from "./HtmlCodeDialog";
+import { HtmlPagePanel, MediaPicker, readPic, type HtmlPic } from "./HtmlMedia";
 
 type Tab = "bloques" | "estilo" | "elemento" | "diseno" | "ajustes";
 type Device = "desktop" | "tablet" | "mobile";
@@ -93,9 +94,26 @@ export function WebsiteBuilder({
   const [phoneMenu, setPhoneMenu] = useState(false);
   // The window where an HTML block's code is pasted (the block's number), or null.
   const [htmlDialog, setHtmlDialog] = useState<number | null>(null);
+  const previewRef = useRef<HTMLElement>(null);
   const [device, setDevice] = useState<Device>("desktop");
+  // A page that is only the owner's HTML: changing it ("Editar") or using it as a visitor does ("Probar").
+  const [live, setLive] = useState(false);
+  const [pics, setPics] = useState<HtmlPic[] | null>(null);
+  const [pic, setPic] = useState<HtmlPic | null>(null);
+  // The frame the pictures are in: a change shows there at once, without loading the page again.
+  const picFrame = useRef<Window | null>(null);
   // Canvas zoom (desktop toolbar): 50–150 %.
   const [zoom, setZoom] = useState(100);
+  // The owner's own page is shown at the width of a computer: narrower, it would change to its tablet version.
+  const fitted = useRef(false);
+  useEffect(() => {
+    const el = previewRef.current;
+    if (fitted.current || !content.fullHtml || !el || !el.clientWidth) return;
+    fitted.current = true;
+    const room = el.clientWidth - 32;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, when the room for the page is known
+    if (room < 1240) setZoom(Math.max(50, Math.floor((room / 1240) * 20) * 5));
+  }, [content.fullHtml]);
   // Desktop: the left panel folds away to give the page the whole width.
   const [panelOpen, setPanelOpen] = useState(true);
   const [logoPicker, setLogoPicker] = useState(false);
@@ -177,8 +195,9 @@ export function WebsiteBuilder({
 
   // A new version of the page loads behind the one on screen and takes its place when it is ready:
   // no white flash, no jump (it opens at the same scroll).
-  const targetKey = `${previewVersion}-${previewTheme ? themeQuery(previewTheme) : ""}`;
-  const targetSrc = `/sitio/${slug}?preview=1&edit=1&v=${previewVersion}${previewTheme ? `&${themeQuery(previewTheme)}` : ""}`;
+  const liveView = live && !!content.fullHtml;
+  const targetKey = `${previewVersion}-${liveView ? "ver-" : ""}${previewTheme ? themeQuery(previewTheme) : ""}`;
+  const targetSrc = `/sitio/${slug}?preview=1&edit=1&v=${previewVersion}${liveView ? "&ver=1" : ""}${previewTheme ? `&${themeQuery(previewTheme)}` : ""}`;
   const [shown, setShown] = useState({ key: targetKey, src: targetSrc });
   const nextRef = useRef<HTMLIFrameElement>(null);
   function onNextLoad() {
@@ -223,7 +242,6 @@ export function WebsiteBuilder({
   }
 
   // A photo dragged from the computer onto a picture of the page takes its place.
-  const previewRef = useRef<HTMLElement>(null);
   function photoAt(x: number, y: number): HTMLElement | null {
     const frame = iframeRef.current;
     const doc = frame?.contentDocument;
@@ -237,6 +255,10 @@ export function WebsiteBuilder({
     const doc = iframeRef.current?.contentDocument;
     doc?.querySelectorAll("[data-fl-suelta]").forEach((el) => el.removeAttribute("data-fl-suelta"));
     if (phase === "leave") return;
+    if (content.fullHtml) {
+      if (phase === "drop") showToast("Toca la foto que quieres cambiar y suelta ahí la nueva.");
+      return;
+    }
     const photo = photoAt(x, y);
     if (phase === "over") {
       photo?.setAttribute("data-fl-suelta", "");
@@ -635,10 +657,20 @@ export function WebsiteBuilder({
       }
     }
     function onMessage(e: MessageEvent) {
-      const d = e.data as { flHtmlText?: boolean; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown } | null;
+      const d = e.data as { flHtmlText?: boolean; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown; flMedia?: unknown; flMediaList?: unknown } | null;
       if (!d || typeof d !== "object" || !fromFrame(e.source)) return;
       if (d.flHtmlText === true && typeof d.section === "number" && typeof d.index === "number" && typeof d.text === "string") {
         htmlTextRef.current(d.section, d.index, d.text.slice(0, 2000));
+      } else if (d.flMedia) {
+        const section = Number((d.flMedia as { section?: unknown }).section);
+        const picked = readPic(d.flMedia, section);
+        if (!picked) return;
+        picFrame.current = e.source as Window;
+        setPic(picked);
+      } else if (Array.isArray(d.flMediaList) && typeof d.section === "number") {
+        const section = d.section;
+        picFrame.current = e.source as Window;
+        setPics(d.flMediaList.slice(0, 120).map((x) => readPic(x, section)).filter((x): x is HtmlPic => !!x));
       } else if (typeof d.flHtmlAll === "boolean") {
         showAllStepsRef.current = d.flHtmlAll;
       } else if (d.flHtmlReady === true && showAllStepsRef.current) {
@@ -653,13 +685,16 @@ export function WebsiteBuilder({
   // Editing comes first (like a page builder); the AI chat is the second way to change the page.
   // "Estilo" only exists while a block is chosen (it is that block's style): with nothing chosen it was an empty twin of Elementos.
   const TABS: { key: Tab; label: string; Icon: (p: { className?: string }) => React.JSX.Element; hint: string }[] = [
-    { key: "bloques", label: "Elementos", Icon: PlusSquareIcon, hint: "Agrega bloques y elementos a tu página" },
+    content.fullHtml
+      ? { key: "bloques", label: "Mi página", Icon: PlusSquareIcon, hint: "Textos, fotos, videos y código de tu página" }
+      : { key: "bloques", label: "Elementos", Icon: PlusSquareIcon, hint: "Agrega bloques y elementos a tu página" },
     ...(inspect !== null ? [{ key: "elemento" as const, label: inspect.kind === "button" ? "Botón" : inspect.kind === "video" ? "Video" : "Texto", Icon: CursorIcon, hint: "Ajustes del elemento que elegiste en la página" }] : []),
-    ...(sel !== null ? [{ key: "estilo" as const, label: "Estilo", Icon: EditIcon, hint: "Fondo, colores, espacios y tamaños del bloque elegido" }] : []),
-    { key: "diseno", label: "Diseño", Icon: PaletteIcon, hint: "Colores y estilo de toda la página" },
+    ...(sel !== null && !content.fullHtml ? [{ key: "estilo" as const, label: "Estilo", Icon: EditIcon, hint: "Fondo, colores, espacios y tamaños del bloque elegido" }] : []),
+    // The colours of our blocks: they do nothing on the owner's own code.
+    ...(content.fullHtml ? [] : [{ key: "diseno" as const, label: "Diseño", Icon: PaletteIcon, hint: "Colores y estilo de toda la página" }]),
     { key: "ajustes", label: "Ajustes", Icon: GearIcon, hint: "Link, formulario, pixel y estadísticas" },
   ];
-  const activeTab: Tab = (tab === "estilo" && sel === null) || (tab === "elemento" && inspect === null) ? "bloques" : tab;
+  const activeTab: Tab = (content.fullHtml && (tab === "estilo" || tab === "diseno")) || (tab === "estilo" && sel === null) || (tab === "elemento" && inspect === null) ? "bloques" : tab;
 
   return (
     <>
@@ -848,8 +883,23 @@ export function WebsiteBuilder({
             </div>
           )}
 
-          {activeTab === "bloques" && (
+          {activeTab === "bloques" && content.fullHtml && (
+            <HtmlPagePanel
+              businessId={businessId}
+              pics={pics}
+              live={live}
+              busy={!!busy}
+              onLive={setLive}
+              onCode={() => {
+                const at = content.sections.findIndex((s) => s.type === "html");
+                if (at >= 0) setHtmlDialog(at);
+              }}
+              onChange={setPic}
+            />
+          )}
+          {activeTab === "bloques" && !content.fullHtml && (
             <BlocksPanel
+              businessId={businessId}
               content={content}
               selected={sel}
               busy={!!busy}
@@ -898,6 +948,7 @@ export function WebsiteBuilder({
 
           {activeTab === "elemento" && inspect && (
             <ElementPanel
+              businessId={businessId}
               key={inspect.path}
               content={content}
               inspect={inspect}
@@ -1110,6 +1161,19 @@ export function WebsiteBuilder({
               <PlusIcon />
             </button>
             <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+            {content.fullHtml && (
+              <>
+                <div role="radiogroup" aria-label="Qué hacer con la página" className="hm-modo">
+                  <button type="button" role="radio" aria-checked={!live} title="Toca un texto o una foto para cambiarla" onClick={() => setLive(false)}>
+                    Editar
+                  </button>
+                  <button type="button" role="radio" aria-checked={live} title="Usa la página como la verá tu cliente" onClick={() => setLive(true)}>
+                    Probar
+                  </button>
+                </div>
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+              </>
+            )}
             <div role="radiogroup" aria-label="Vista" className="flex items-center gap-0.5">
               {([
                 ["desktop", "Computador", DesktopIcon],
@@ -1196,10 +1260,44 @@ export function WebsiteBuilder({
             adopt(res.content);
             refreshPreview();
             setMobilePanel("preview");
+            // A whole page pasted into an empty one: it is the page, not a piece of ours.
+            const others = res.content.sections.filter((s, i) => i !== htmlDialog && !(s.type === "hero" && s.variant === "blank"));
+            if (!res.content.fullHtml && others.length === 0 && /<(html|body)[\s>]/i.test(code)) runDesign("Preparando tu página…", { fullHtml: true });
             showToast("Código guardado.", true);
             return true;
           }}
           onClose={() => setHtmlDialog(null)}
+        />
+      )}
+
+      {pic && (
+        <MediaPicker
+          key={`${pic.k}${pic.p}${pic.u}`}
+          businessId={businessId}
+          pic={pic}
+          onClose={() => setPic(null)}
+          onPick={(url, everywhere) => {
+            const { section, k, u, p } = pic;
+            setPic(null);
+            setBusy("Cambiando…");
+            startTransition(async () => {
+              try {
+                const res = await editWebsiteBlocksV2(businessId, websiteId, { kind: "htmlMedia", index: section, k, u, p: everywhere ? "" : p, t: url });
+                if (!res.ok) {
+                  showToast(res.error);
+                  return;
+                }
+                adopt(res.content);
+                const now = res.content.sections[section];
+                picFrame.current?.postMessage({ flSwaps: now?.type === "html" ? (now.swaps ?? []) : [] }, "*");
+                showToast(url ? "Listo, cambiada." : "Volvió la original.", true);
+              } catch {
+                showToast("No se pudo guardar el cambio. Intenta de nuevo.");
+              } finally {
+                setBusy(null);
+              }
+            });
+          }}
         />
       )}
 

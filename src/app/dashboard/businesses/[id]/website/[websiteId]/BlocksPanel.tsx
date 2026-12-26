@@ -4,6 +4,9 @@ import { useState } from "react";
 import { SECTION_LABELS, type WebsiteContentV2 } from "@/lib/websiteContentV2";
 import type { BlockOp } from "@/lib/websiteBlocks";
 import { stripMarks } from "@/lib/textMarks";
+import { Icon } from "@/components/Icon";
+import { uploadSiteFile } from "./siteUpload";
+import "./html.css";
 import { BlockGrid, ExtraGrid, NEW_BLOCK_MIME, TileLibrary } from "./BlockLibrary";
 import { EyeIcon, EyeOffIcon, ImageIcon, PaletteIcon, TrashIcon } from "./builderIcons";
 
@@ -40,6 +43,7 @@ function IconButton({ label, onClick, disabled, danger, children }: { label: str
  * buttons (they work on a phone too, where dragging does not).
  */
 export function BlocksPanel({
+  businessId,
   content,
   selected,
   busy,
@@ -55,6 +59,7 @@ export function BlocksPanel({
   onSaveVideoUrl,
   onHover,
 }: {
+  businessId: string;
   content: WebsiteContentV2;
   selected: number | null;
   busy: boolean;
@@ -156,7 +161,7 @@ export function BlocksPanel({
       )}
 
       {selected !== null && content.sections[selected]?.type === "video" && (
-        <VideoLinkEditor key={`vd${selected}:${(content.sections[selected] as { url: string }).url}`} url={(content.sections[selected] as { url: string }).url} busy={busy} onSave={(url) => onSaveVideoUrl(selected, url)} />
+        <VideoLinkEditor key={`vd${selected}:${(content.sections[selected] as { url: string }).url}`} businessId={businessId} url={(content.sections[selected] as { url: string }).url} busy={busy} onSave={(url) => onSaveVideoUrl(selected, url)} />
       )}
 
       <div className={`contents ${deskHide}`}>
@@ -317,15 +322,46 @@ export function BlocksPanel({
   );
 }
 
+/** A short video from the owner's computer or phone, for a video block. */
+export function VideoUpload({ businessId, disabled, onUploaded }: { businessId: string; disabled: boolean; onUploaded: (url: string) => unknown }) {
+  const [state, setState] = useState<{ percent?: number; error?: string }>({});
+  const working = state.percent !== undefined;
+  return (
+    <div data-zona-archivos="Suelta aquí tu video">
+      <label className="hm-subir" data-ocupado={working || undefined}>
+        <input
+          type="file"
+          accept="video/mp4,video/webm,video/quicktime"
+          className="sr-only"
+          disabled={disabled || working}
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setState({ percent: 0 });
+            const res = await uploadSiteFile(businessId, file, { onProgress: (percent) => setState({ percent }) });
+            setState(res.ok ? {} : { error: res.error });
+            if (res.ok) await onUploaded(res.url);
+          }}
+        />
+        <Icon name="video" size={20} />
+        <b>{working ? `Subiendo… ${state.percent}%` : "Sube un video corto"}</b>
+        <small role={state.error ? "alert" : undefined}>{state.error ?? "MP4 de hasta 25 MB"}</small>
+      </label>
+    </div>
+  );
+}
+
 /** The link of a video block: paste it here (or on the page itself). */
-function VideoLinkEditor({ url, busy, onSave }: { url: string; busy: boolean; onSave: (url: string) => Promise<boolean> }) {
+function VideoLinkEditor({ businessId, url, busy, onSave }: { businessId: string; url: string; busy: boolean; onSave: (url: string) => Promise<boolean> }) {
   const [value, setValue] = useState(url);
   const [saving, setSaving] = useState(false);
   const dirty = value.trim() !== url;
   return (
     <div className="space-y-2 rounded-xl border border-accent/60 bg-accent/5 p-3">
-      <p className="text-sm font-bold">Enlace del video</p>
-      <p className="text-[12px] text-ink-muted">YouTube, Vimeo, Wistia o Loom.</p>
+      <p className="text-sm font-bold">Tu video</p>
+      <VideoUpload businessId={businessId} disabled={busy || saving} onUploaded={onSave} />
+      <p className="text-[12px] text-ink-muted">O pega un enlace de YouTube, Vimeo, Wistia o Loom.</p>
       <div className="flex gap-2">
         <label htmlFor="video-url" className="sr-only">Enlace del video</label>
         <input id="video-url" type="url" inputMode="url" value={value} placeholder="https://youtube.com/watch?v=…" onChange={(e) => setValue(e.target.value)} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-2 text-sm outline-none focus:border-accent" />

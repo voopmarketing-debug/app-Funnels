@@ -78,3 +78,14 @@ export function withVideoOptions(embedUrl: string, o: VideoOpts | undefined, opt
   const hash = p === "vimeo" && o.start ? `#t=${o.start}s` : "";
   return `${embedUrl}${query ? `?${query}` : ""}${hash}`;
 }
+
+/** A video file (uploaded here, or on another site): shown with the browser's own player. Null for anything else. */
+export function videoFileUrl(url: string | null | undefined): string | null {
+  const t = (url ?? "").trim();
+  if (!/^https:\/\//i.test(t)) return null;
+  try {
+    return /\.(mp4|webm|mov|m4v)$/i.test(new URL(t).pathname) ? t : null;
+  } catch {
+    return null;
+  }
+}
