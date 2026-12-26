@@ -21,6 +21,7 @@
 }
 .pl-vista {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   min-height: 13.5rem;
   flex: 1;

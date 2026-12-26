@@ -127,10 +127,12 @@ button.cl-filtro[aria-pressed="true"] b {
 }
 .cl-tareas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
 }
 .cl-tarea {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   align-content: start;
   gap: 0.65rem;

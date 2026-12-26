@@ -53,6 +53,7 @@
 }
 .rd-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
   align-content: start;
 }
@@ -277,6 +278,17 @@
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 374px) {
+  .rd-campana {
+    padding-left: 1.8rem;
+  }
+  .rd-campana > dl {
+    gap: 0.5rem;
+  }
+  .rd-campana > dl dd {
+    font-size: 0.95rem;
+  }
+}
 .rd-campana > dl dt {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -288,6 +300,7 @@
 }
 .rd-campana-d {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
   border-top: 1px solid var(--border);
   padding-top: 1rem;
@@ -376,6 +389,7 @@
 
 .rd-pasos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .rd-pasos :is(b, span) {

@@ -497,7 +497,7 @@ export default async function BusinessPage({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">Rendimiento</h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <RangePills value={custom ? null : rangeKey} />
             <DateRangePicker value={custom} today={todayInColombia()} align="right" emptyLabel="Fechas" showClear={false} maxDays={MAX_CUSTOM_DAYS} resetParams={["range"]} hint="Elige el primer y el último día (hasta 3 meses)." />
           </div>

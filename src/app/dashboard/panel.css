@@ -89,6 +89,8 @@
   --radius-2xl: 1.4rem;
   --radius-3xl: 1.6rem;
   color: var(--ink);
+  /* an email, a link or a word with no spaces breaks instead of widening the page */
+  overflow-wrap: break-word;
 }
 
 .fl-app .fl-ambient-bg {
@@ -140,6 +142,11 @@
 }
 
 @layer components {
+  /* A one-column grid is as wide as its box, never as wide as its longest text (it pushed the phone screen sideways). */
+  .fl-app .grid:not([class*="place-items"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* ── Cards ── */
   .fl-app .fl-card,
   .fl-app .fl-card-hero {
@@ -289,6 +296,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
+  overflow-wrap: anywhere;
   font-size: 1.75rem;
   letter-spacing: -0.05em;
   line-height: 1.12;
@@ -480,6 +488,7 @@
 /* ── Nothing here yet (EmptyState.tsx): a drawing, one idea and one button ── */
 .pn-vacio {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: min(24rem, 60dvh);
   align-content: center;
   justify-items: center;
@@ -759,6 +768,7 @@
 }
 .pn-dialogo form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
 }
 .pn-dialogo h2 {

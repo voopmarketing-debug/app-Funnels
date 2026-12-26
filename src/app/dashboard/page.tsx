@@ -144,6 +144,7 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
 /** What the customer last sent, in one line. */
 function lastText(m: { content: string; mediaType: string | null }): string {
   const text = m.content.replace(/\s+/g, " ").trim();
+  if (text.startsWith("[No se puede leer")) return "Mensaje que la IA no puede leer";
   // An attachment without a caption is stored with a "[…]" placeholder: name the kind of file instead.
   if (m.mediaType && (!text || /^\[.*\]$/.test(text))) return { image: "Foto", audio: "Nota de voz", video: "Video", document: "Documento" }[m.mediaType] ?? "Archivo";
   return text;

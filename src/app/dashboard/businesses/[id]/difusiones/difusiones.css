@@ -90,6 +90,7 @@
 }
 .df-barras {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.45rem;
 }
 .df-barras button {
@@ -176,6 +177,7 @@
 }
 .df-mensaje dl {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
   font-size: 0.92rem;
 }

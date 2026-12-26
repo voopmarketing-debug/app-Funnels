@@ -2,6 +2,7 @@
 .ft-marco {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   border-radius: 22px;
   letter-spacing: -0.01em;
@@ -38,6 +39,7 @@
 .ft-lista ul {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.2rem;
   align-content: start;
 }
@@ -204,6 +206,7 @@
 }
 .ft-abierto form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
 }
 .ft-grande {

@@ -37,6 +37,7 @@
 }
 .rs-agente-pie p {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
   color: var(--ink-muted);
   font-size: 0.95rem;
@@ -86,6 +87,7 @@
 }
 .rs-espera ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 .rs-espera li a {
@@ -181,6 +183,7 @@
 }
 .rs-pasos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
 }
 .rs-pasos p,

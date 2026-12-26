@@ -52,6 +52,7 @@
 }
 .au-ideas {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin-top: 0.9rem;
 }
@@ -62,6 +63,7 @@
 }
 .au-ideas ul {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
 }
 .au-ideas li button {
