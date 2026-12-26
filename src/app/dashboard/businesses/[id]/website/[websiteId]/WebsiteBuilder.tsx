@@ -39,6 +39,7 @@ import { PublishControl } from "./PublishControl";
 import { PageAddressDialog } from "../PageAddress";
 import { Icon } from "@/components/Icon";
 import { HtmlCodeDialog } from "./HtmlCodeDialog";
+import { HtmlLinksList, LinkPicker, readLink, readPlaces, useLinkTargets, type HtmlLink, type PagePlace } from "./HtmlLinks";
 import { HtmlPagePanel, MediaPicker, readPic, type HtmlPic } from "./HtmlMedia";
 
 type Tab = "bloques" | "estilo" | "elemento" | "diseno" | "ajustes";
@@ -100,6 +101,10 @@ export function WebsiteBuilder({
   const [live, setLive] = useState(false);
   const [pics, setPics] = useState<HtmlPic[] | null>(null);
   const [pic, setPic] = useState<HtmlPic | null>(null);
+  const [links, setLinks] = useState<HtmlLink[] | null>(null);
+  const [places, setPlaces] = useState<PagePlace[]>([]);
+  const [link, setLink] = useState<(HtmlLink & { all?: boolean }) | null>(null);
+  const targets = useLinkTargets(businessId, websiteId, content.sections.some((s) => s.type === "html"));
   // The frame the pictures are in: a change shows there at once, without loading the page again.
   const picFrame = useRef<Window | null>(null);
   // Canvas zoom (desktop toolbar): 50–150 %.
@@ -643,9 +648,11 @@ export function WebsiteBuilder({
   // A text of the owner's own HTML was changed by clicking it on the page (the editing frame sends it here).
   const frameOpRef = useRef<(op: BlockOp) => void>(() => undefined);
   const frameOps = useRef<Promise<void>>(Promise.resolve());
+  const toastRef = useRef<(text: string) => void>(() => undefined);
   useEffect(() => {
     // The frame already shows the change: it is saved behind, one after another (each starts from the one before), and
     // the page is not loaded again, so nobody loses their place in it.
+    toastRef.current = (text) => showToast(text);
     frameOpRef.current = (op) => {
       setSaveState("saving");
       frameOps.current = frameOps.current.then(async () => {
@@ -683,7 +690,7 @@ export function WebsiteBuilder({
       }
     }
     function onMessage(e: MessageEvent) {
-      const d = e.data as { flHtmlText?: boolean; flHtmlStyle?: boolean; style?: unknown; from?: unknown; to?: unknown; changed?: unknown; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown; flMedia?: unknown; flMediaList?: unknown } | null;
+      const d = e.data as { flHtmlText?: boolean; flHtmlStyle?: boolean; style?: unknown; from?: unknown; to?: unknown; changed?: unknown; section?: unknown; index?: unknown; text?: unknown; flHtmlAll?: unknown; flHtmlReady?: unknown; flMedia?: unknown; flMediaList?: unknown; flLink?: unknown; flLinkList?: unknown; places?: unknown } | null;
       if (!d || typeof d !== "object" || !fromFrame(e.source)) return;
       if (d.flHtmlText === true && typeof d.section === "number" && typeof d.index === "number" && typeof d.text === "string") {
         frameOpRef.current({ kind: "htmlText", index: d.section, textIndex: d.index, text: d.text.slice(0, 2000) });
@@ -695,6 +702,16 @@ export function WebsiteBuilder({
         if (!picked) return;
         picFrame.current = e.source as Window;
         setPic(picked);
+      } else if (d.flLink) {
+        const picked = readLink(d.flLink, Number((d.flLink as { section?: unknown }).section));
+        if (!picked) return;
+        picFrame.current = e.source as Window;
+        if (picked.sends) toastRef.current("Este botón envía el formulario de tu página: no lleva a un link.");
+        else setLink(picked);
+      } else if (Array.isArray(d.flLinkList) && typeof d.section === "number") {
+        const section = d.section;
+        setLinks(d.flLinkList.slice(0, 300).map((x) => readLink(x, section)).filter((x): x is HtmlLink => !!x));
+        setPlaces(readPlaces(d.places));
       } else if (Array.isArray(d.flMediaList) && typeof d.section === "number") {
         const section = d.section;
         picFrame.current = e.source as Window;
@@ -927,7 +944,9 @@ export function WebsiteBuilder({
                 if (at >= 0) setHtmlDialog(at);
               }}
               onChange={setPic}
-            />
+            >
+              <HtmlLinksList links={links} places={places} targets={targets} busy={!!busy} onChange={(l) => setLink({ ...l, all: true })} />
+            </HtmlPagePanel>
           )}
           {activeTab === "bloques" && !content.fullHtml && (
             <BlocksPanel
@@ -1308,6 +1327,10 @@ export function WebsiteBuilder({
           businessId={businessId}
           pic={pic}
           onClose={() => setPic(null)}
+          onLink={(l) => {
+            setPic(null);
+            setLink(l);
+          }}
           onPick={(url, everywhere) => {
             const { section, k, u, p } = pic;
             setPic(null);
@@ -1325,6 +1348,41 @@ export function WebsiteBuilder({
                 showToast(url ? "Listo, cambiada." : "Volvió la original.", true);
               } catch {
                 showToast("No se pudo guardar el cambio. Intenta de nuevo.");
+              } finally {
+                setBusy(null);
+              }
+            });
+          }}
+        />
+      )}
+
+      {link && targets && (
+        <LinkPicker
+          key={`${link.p}${link.u}`}
+          link={link}
+          targets={targets}
+          places={places}
+          all={link.all}
+          onClose={() => setLink(null)}
+          onPick={(url, everywhere) => {
+            const { section, u, p } = link;
+            setLink(null);
+            setBusy("Cambiando el link…");
+            startTransition(async () => {
+              try {
+                // After the text being written, if there was one.
+                await frameOps.current;
+                const res = await editWebsiteBlocksV2(businessId, websiteId, { kind: "htmlLink", index: section, u, p: everywhere ? "" : p, t: url });
+                if (!res.ok) {
+                  showToast(res.error);
+                  return;
+                }
+                adopt(res.content);
+                const now = res.content.sections[section];
+                picFrame.current?.postMessage({ flHrefs: now?.type === "html" ? (now.hrefs ?? []) : [] }, "*");
+                showToast(url ? "Listo, link guardado." : "Volvió el link original.", true);
+              } catch {
+                showToast("No se pudo guardar el link. Intenta de nuevo.");
               } finally {
                 setBusy(null);
               }

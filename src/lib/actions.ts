@@ -4058,6 +4058,35 @@ export async function listWebsiteImagesV2(businessId: string): Promise<{ url: st
   return [...media.map((m) => ({ ...m, source: "subida" as const })), ...catalog.slice(0, 80)];
 }
 
+/** Where a button of a page can go: the business's WhatsApp (the connected one, when there is) and its other pages. */
+export async function listLinkTargets(businessId: string, websiteId: string): Promise<{ whatsapp: { number: string; connected: boolean }; pages: { name: string; url: string; agenda: boolean }[] }> {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Not authenticated");
+  await requireBusinessMembership(session.user.id, businessId);
+  const [business, websites] = await Promise.all([
+    prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { wabaPhoneNumberId: true, wabaAccessToken: true } }),
+    prisma.website.findMany({ where: { businessId, published: true }, orderBy: { generatedAt: "desc" }, take: 60, select: { id: true, name: true, slug: true, pageType: true } }),
+  ]);
+  let number = "";
+  if (business.wabaPhoneNumberId && business.wabaAccessToken) {
+    try {
+      number = (await fetchWhatsAppDisplayNumber({ phoneNumberId: business.wabaPhoneNumberId, accessToken: decryptSecret(business.wabaAccessToken) }))?.replace(/\D/g, "") ?? "";
+    } catch (err) {
+      console.error(`listLinkTargets: could not read the WhatsApp number of ${businessId}:`, err);
+    }
+  }
+  const connected = !!number;
+  if (!number) {
+    const own = await prisma.website.findFirst({ where: { id: websiteId, businessId }, select: { whatsappNumber: true } });
+    number = own?.whatsappNumber.replace(/\D/g, "") ?? "";
+  }
+  const host = process.env.APP_HOST ?? "agente.funnelslabs.app";
+  return {
+    whatsapp: { number, connected },
+    pages: websites.filter((w) => w.id !== websiteId).map((w) => ({ name: w.name, url: `https://${host}/sitio/${w.slug}`, agenda: w.pageType === "agenda" })),
+  };
+}
+
 /** Uploads a photo from the builder straight into the business's library (the same one the AI agent and the gallery use). */
 export async function uploadWebsiteImageV2(businessId: string, formData: FormData): Promise<BuilderResult<{ url: string; label: string }>> {
   try {
@@ -4096,6 +4125,7 @@ const BlockOpSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("html"), index: z.number().int(), code: z.string().max(100_000), height: z.number().int().min(0).max(3000) }),
   z.object({ kind: z.literal("htmlStyle"), index: z.number().int(), textIndex: z.number().int().min(0).max(5000), text: z.string().max(2000).nullable(), from: z.number().int().min(0).max(2000), to: z.number().int().min(0).max(2000), style: z.string().max(400) }),
   z.object({ kind: z.literal("htmlMedia"), index: z.number().int(), k: z.enum(["img", "video", "bg", "before", "after"]), u: z.string().min(1).max(1500), p: z.string().max(600), t: z.string().max(1000).nullable() }),
+  z.object({ kind: z.literal("htmlLink"), index: z.number().int(), u: z.string().min(1).max(1500), p: z.string().max(600), t: z.string().max(1200).nullable() }),
   z.object({ kind: z.literal("htmlText"), index: z.number().int(), textIndex: z.number().int().min(0).max(5000), text: z.string().max(2000) }),
   z.object({ kind: z.literal("videoOpts"), index: z.number().int(), opts: z.record(z.string().max(12), z.union([z.number(), z.boolean(), z.null()])) }),
   z.object({ kind: z.literal("layoutStructure"), index: z.number().int(), structure: z.string().max(8).nullable() }),

@@ -317,12 +317,25 @@ export const MediaSwapSchema = z.object({
 export type MediaSwap = z.infer<typeof MediaSwapSchema>;
 export const MAX_SWAPS = 150;
 
+/**
+ * Where a button of the owner's HTML goes, chosen from the editor: `u` is what the page itself gives it ("button" for a
+ * button with no address), `p` its place ("" = every one that goes there) and `t` the new address. It wins over the
+ * page's scripts, which often set the addresses as it opens.
+ */
+export const LinkSwapSchema = z.object({
+  u: z.string().min(1).max(1500),
+  p: z.string().max(600),
+  t: z.string().max(1200).regex(BUTTON_LINK),
+});
+export type LinkSwap = z.infer<typeof LinkSwapSchema>;
+
 const HtmlSection = z.object({
   ...media,
   type: z.literal("html"),
   code: z.string().max(HTML_MAX_CHARS).catch("").describe("Código HTML/CSS/JS que pegó el dueño. NUNCA lo escribas ni lo cambies tú."),
   height: z.number().int().min(0).max(3000).catch(0).describe("Alto en píxeles; 0 = se ajusta solo al contenido."),
   swaps: z.array(MediaSwapSchema).max(MAX_SWAPS).optional().catch(undefined).describe("Fotos que el dueño cambió desde el editor. No las toques."),
+  hrefs: z.array(LinkSwapSchema).max(MAX_SWAPS).optional().catch(undefined).describe("Links de botones que el dueño cambió desde el editor. No los toques."),
 });
 
 const EventSection = z.object({

@@ -5,11 +5,12 @@ import { Icon } from "@/components/Icon";
 import { listWebsiteImagesV2 } from "@/lib/actions";
 import { SITE_IMAGE_TYPES, SITE_MEDIA_TYPES, isClip } from "@/lib/siteMedia";
 import type { MediaSwap } from "@/lib/websiteContentV2";
+import { readLink, type HtmlLink } from "./HtmlLinks";
 import { uploadSiteFile } from "./siteUpload";
 import "./html.css";
 
 /** A picture, clip or background of the owner's HTML, as the frame tells it. */
-export type HtmlPic = { section: number; k: MediaSwap["k"]; u: string; p: string; now: string; changed: boolean; same: number };
+export type HtmlPic = { section: number; k: MediaSwap["k"]; u: string; p: string; now: string; changed: boolean; same: number; /** The link the picture is in. */ link?: HtmlLink | null };
 
 const WORD: Record<MediaSwap["k"], string> = { img: "imagen", video: "video", bg: "fondo", before: "fondo", after: "fondo" };
 
@@ -17,7 +18,7 @@ const WORD: Record<MediaSwap["k"], string> = { img: "imagen", video: "video", bg
 export function readPic(raw: unknown, section: number): HtmlPic | null {
   const m = raw as Partial<HtmlPic> | null;
   if (!m || typeof m !== "object" || typeof m.u !== "string" || typeof m.p !== "string" || typeof m.now !== "string" || !m.k || !(m.k in WORD) || !m.u || m.u.length > 1500 || m.p.length > 600) return null;
-  return { section, k: m.k, u: m.u, p: m.p, now: /^(https?:|data:image\/)/i.test(m.now) ? m.now : "", changed: !!m.changed, same: typeof m.same === "number" ? m.same : 1 };
+  return { section, k: m.k, u: m.u, p: m.p, now: /^(https?:|data:image\/)/i.test(m.now) ? m.now : "", changed: !!m.changed, same: typeof m.same === "number" ? m.same : 1, link: m.link ? readLink(m.link, section) : null };
 }
 
 export function Thumb({ url, alt = "" }: { url: string; alt?: string }) {
@@ -31,7 +32,7 @@ export function Thumb({ url, alt = "" }: { url: string; alt?: string }) {
 }
 
 /** "Cambiar imagen": upload one (or drag it here), pick one of the business's, or go back to the one in the code. */
-export function MediaPicker({ businessId, pic, onPick, onClose }: { businessId: string; pic: HtmlPic; onPick: (url: string | null, everywhere: boolean) => void; onClose: () => void }) {
+export function MediaPicker({ businessId, pic, onLink, onPick, onClose }: { businessId: string; pic: HtmlPic; onLink: (link: HtmlLink) => void; onPick: (url: string | null, everywhere: boolean) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [photos, setPhotos] = useState<{ url: string; label: string }[] | null>(null);
   const [everywhere, setEverywhere] = useState(false);
@@ -107,6 +108,11 @@ export function MediaPicker({ businessId, pic, onPick, onClose }: { businessId: 
           </ul>
         </>
       )}
+      {pic.link && !pic.link.sends && (
+        <button type="button" className="pn-btn justify-self-start" disabled={percent !== null} onClick={() => pic.link && onLink(pic.link)}>
+          <Icon name="link" /> Cambiar a dónde lleva
+        </button>
+      )}
       <div className="flex justify-end gap-2">
         {pic.changed && (
           <button type="button" className="pn-btn mr-auto" disabled={percent !== null} onClick={() => onPick(null, everywhere)}>
@@ -129,7 +135,7 @@ const watchMotion = (tell: () => void) => {
 };
 
 /** The left panel of a page that is only the owner's HTML: what can really be done with it, instead of blocks that do not apply. */
-export function HtmlPagePanel({ businessId, pics, live, busy, motion, onMotion, onLive, onCode, onChange }: { businessId: string; motion: boolean; onMotion: (on: boolean) => void; pics: HtmlPic[] | null; live: boolean; busy: boolean; onLive: (live: boolean) => void; onCode: () => void; onChange: (pic: HtmlPic) => void }) {
+export function HtmlPagePanel({ businessId, pics, live, busy, motion, onMotion, onLive, onCode, onChange, children }: { /** The list of buttons. */ children: React.ReactNode; businessId: string; motion: boolean; onMotion: (on: boolean) => void; pics: HtmlPic[] | null; live: boolean; busy: boolean; onLive: (live: boolean) => void; onCode: () => void; onChange: (pic: HtmlPic) => void }) {
   const still = useSyncExternalStore(watchMotion, () => window.matchMedia(LESS).matches, () => false);
   const [clip, setClip] = useState<{ url?: string; percent?: number; error?: string; copied?: boolean } | null>(null);
   const code = clip?.url ? `<video src="${clip.url}" autoplay muted loop playsinline style="width:100%;border-radius:16px"></video>` : "";
@@ -148,7 +154,7 @@ export function HtmlPagePanel({ businessId, pics, live, busy, motion, onMotion, 
     <div className="hm-panel">
       <section className="pn-card pn-lima hm-guia">
         <h3>{live ? "Estás probando tu página" : "Toca lo que quieras cambiar"}</h3>
-        <p>{live ? "Los botones, pestañas y menús funcionan como los verá tu cliente." : "Toca un texto para escribir, o una foto, un video o un fondo para poner otro."}</p>
+        <p>{live ? "Los botones, pestañas y menús funcionan como los verá tu cliente." : "Toca un texto para escribir, un botón para poner su link, o una foto, un video o un fondo para cambiarlo."}</p>
         <button type="button" className="pn-btn pn-btn-lima" onClick={() => onLive(!live)}>
           {live ? "Volver a editar" : "Probar la página"}
         </button>
@@ -175,6 +181,11 @@ export function HtmlPagePanel({ businessId, pics, live, busy, motion, onMotion, 
           <small>Edítalo o cambia el archivo .html</small>
         </span>
       </button>
+
+      <section>
+        <h3 className="hm-h">A dónde llevan tus botones</h3>
+        {live ? <p className="hm-nota">Vuelve a editar para cambiarlos.</p> : children}
+      </section>
 
       <section>
         <h3 className="hm-h">Fotos, videos y fondos {tiles.length > 0 && <span>{tiles.length}</span>}</h3>

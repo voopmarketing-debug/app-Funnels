@@ -17,13 +17,15 @@ w.addEventListener("click",function(e){
   if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;
   var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;
   var h=a.getAttribute("href")||"";if(h.charAt(0)!=="#")return;
-  e.preventDefault();
+  e.preventDefault();jump(h);
+});
+function jump(h){
   var id=h.slice(1);try{id=decodeURIComponent(id);}catch(x){}
   var el=id?d.getElementById(id)||d.getElementsByName(id)[0]:null;
   if(!el){if(!id||id==="top"){w.scrollTo(0,0);go(0);}return;}
   try{if(w.location.hash!==h)w.location.hash=h;}catch(x){}
   el.scrollIntoView();go(el.getBoundingClientRect().top+w.scrollY);
-});
+}
 function go(y){try{if(w.parent!==w)w.parent.postMessage({flGo:y},"*");}catch(x){}}
 w.addEventListener("message",function(e){var m=e.data;if(m&&typeof m.flVh==="number"&&m.flVh>0)d.documentElement.style.setProperty("--fl-vh",(m.flVh/100)+"px");});
 
@@ -58,7 +60,7 @@ function player(f){
   var s=f.getAttribute("src")||"";if(f.__fl||!PLAYER.test(s)||!f.parentNode)return;f.__fl=1;
   if(s.indexOf("//")===0)s="https:"+s;
   var b=d.createElement("button"),y=/youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})/i.exec(s),W=f.getAttribute("width"),H=f.getAttribute("height");
-  b.type="button";b.className=f.className;b.setAttribute("aria-label","Reproducir video"+(f.title?": "+f.title:""));
+  b.type="button";b.__flPlayer=1;b.className=f.className;b.setAttribute("aria-label","Reproducir video"+(f.title?": "+f.title:""));
   b.style.cssText="display:inline-block;border:0;padding:0;"+(W?"width:"+size(W)+";":"width:300px;")+(W&&H&&/^\d+$/.test(W+H)?"aspect-ratio:"+W+"/"+H+";":"height:"+(H?size(H):"150px")+";")+"max-width:100%;"+rules(f)+f.style.cssText+";cursor:pointer;background:#0b0b0f"+(y?" url(https://i.ytimg.com/vi/"+y[1]+"/hqdefault.jpg) center/cover":"")+";";
   b.innerHTML='<svg viewBox="0 0 68 68" width="68" height="68" aria-hidden="true" style="display:block;margin:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45))"><circle cx="34" cy="34" r="32" fill="#fff"/><path d="M28 22v24l19-12Z" fill="#0b0b0f"/></svg>';
   b.addEventListener("click",function(){try{w.parent.postMessage({flVideo:s},"*");}catch(x){}});
@@ -136,19 +138,49 @@ function media(el){
   for(var k in BG){var v=getComputedStyle(el,BG[k]).backgroundImage,b=el.__flB&&el.__flB[k],x=v&&urls(v)[0];if(b||x)return{el:el,box:el,k:k,u:b?b.u:key(x[1]),now:b?b.t:key(x[1]),changed:!!b};}
   return null;
 }
-w.__flMedia={media:media,seen:seen,path:path,apply:apply};
+
+/* Where the buttons go, when the owner chose it from the editor. The page's scripts often set the addresses as it opens
+   (or draw the button later): whatever they put, the chosen one stays. */
+var hrefs=w.__flLinks||[];try{delete w.__flLinks;}catch(x){}
+function linkable(el){return !!el&&(el.tagName==="A"||el.tagName==="BUTTON")&&!el.__flPlayer&&!mine(el)&&el.id!=="fl-steps-btn";}
+function href(el){return el.tagName==="BUTTON"?"button":(el.getAttribute("href")||"").trim()||"#";}
+function aim(el){
+  if(!linkable(el))return;var u=href(el),t=null,p;
+  if(u!=="button"&&el.__flLT&&u===el.__flLT)return;
+  p=path(el);for(var i=0;i<hrefs.length;i++){var s=hrefs[i];if(s.u===u){if(s.p===p){t=s.t;break;}if(!s.p)t=s.t;}}
+  el.__flLU=t?u:null;el.__flLT=t;if(!t||u==="button")return;
+  if(el.__flTg===undefined)el.__flTg=el.getAttribute("target");
+  if(/^https?:/i.test(t)){el.setAttribute("target","_blank");el.setAttribute("rel","noopener");}else el.removeAttribute("target");
+  el.setAttribute("href",t);
+}
+function aimAll(list){
+  var l=d.querySelectorAll("a,button");
+  Array.prototype.forEach.call(l,function(el){if(!el.__flLT)return;if(el.tagName==="A"){el.setAttribute("href",el.__flLU);if(el.__flTg)el.setAttribute("target",el.__flTg);else el.removeAttribute("target");}el.__flLT=el.__flLU=null;});
+  hrefs=list;Array.prototype.forEach.call(l,aim);
+}
+/* A button that did something in the page (or a "#" its script listens to) only goes to its link now. */
+w.addEventListener("click",function(e){
+  if(w.__flEditing||e.button||!e.target||!e.target.closest)return;
+  var a=e.target.closest("a,button"),t=a&&a.__flLT;if(!t)return;
+  var was=a.__flLU,here=t.charAt(0)==="#";
+  if(was!=="button"&&!/^(#|javascript:)/i.test(was)||here&&/^#./.test(was))return;
+  e.stopImmediatePropagation();
+  if(here){e.preventDefault();jump(t);}
+  else if(a.tagName==="BUTTON"){e.preventDefault();var x=d.createElement("a");x.setAttribute("data-fl-own","");x.href=t;if(/^https?:/i.test(t))x.target="_blank";x.rel="noopener";d.body.appendChild(x);x.click();x.remove();}
+},true);
+w.__flMedia={media:media,seen:seen,path:path,apply:apply,linkable:linkable,aim:aimAll,was:function(a){return a.__flLU||href(a);},goes:function(a){return a.__flLT||href(a);},aimed:function(a){return !!a.__flLT;}};
 
 function each(n,q,fn){if(n.matches&&n.matches(q))fn(n);if(n.querySelectorAll)Array.prototype.forEach.call(n.querySelectorAll(q),fn);}
-function scan(n){each(n,"img",function(x){if(!x.__fl)put(x,"img");clip(x);});each(n,"video",function(x){if(!x.closest("[data-fl-own]")&&!x.__flOf)put(x,"video");});each(n,"iframe",player);each(n,"video[autoplay]",play);if(swaps.length)backs();}
-if(w.MutationObserver)new MutationObserver(function(l){l.forEach(function(m){if(m.type==="attributes")scan(m.target);else Array.prototype.forEach.call(m.addedNodes,function(n){if(n.nodeType===1)scan(n);});});}).observe(d,{childList:true,subtree:true,attributes:true,attributeFilter:["src"]});
+function scan(n){each(n,"img",function(x){if(!x.__fl)put(x,"img");clip(x);});each(n,"video",function(x){if(!x.closest("[data-fl-own]")&&!x.__flOf)put(x,"video");});each(n,"iframe",player);each(n,"video[autoplay]",play);if(hrefs.length)each(n,"a,button",aim);if(swaps.length)backs();}
+if(w.MutationObserver)new MutationObserver(function(l){l.forEach(function(m){if(m.type==="attributes")scan(m.target);else Array.prototype.forEach.call(m.addedNodes,function(n){if(n.nodeType===1)scan(n);});});}).observe(d,{childList:true,subtree:true,attributes:true,attributeFilter:["src","href"]});
 d.addEventListener("DOMContentLoaded",function(){scan(d);});w.addEventListener("load",backs);
 })();</script>`;
 
-/** The changes of pictures of a block, before the runtime (which reads them as it starts). */
-export function swapsScript(swaps: { k: string; u: string; p: string; t: string }[] | undefined): string {
-  if (!swaps?.length) return "";
-  const json = JSON.stringify(swaps.map(({ k, u, p, t }) => ({ k, u, p, t }))).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
-  return `<script data-fl-runtime>window.__flSwaps=${json};</script>`;
+/** The changes of pictures and links of a block, before the runtime (which reads them as it starts). */
+export function swapsScript(swaps: { k: string; u: string; p: string; t: string }[] | undefined, hrefs?: { u: string; p: string; t: string }[]): string {
+  const json = (list: object[]) => JSON.stringify(list).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  const code = (swaps?.length ? `window.__flSwaps=${json(swaps.map(({ k, u, p, t }) => ({ k, u, p, t })))};` : "") + (hrefs?.length ? `window.__flLinks=${json(hrefs.map(({ u, p, t }) => ({ u, p, t })))};` : "");
+  return code && `<script data-fl-runtime>${code}</script>`;
 }
 
 /**

@@ -1,4 +1,4 @@
-import { BUTTON_LINK, ExtraSchema, FIELD_COLOR_KEY, FIELD_COLOR_VALUE, HTML_MAX_CHARS, MAX_EXTRAS, incompleteHtmlReason, SECTION_LABELS, WebsiteContentV2Schema, type Section, type SectionType, type WebsiteContentV2, MediaSwapSchema, MAX_SWAPS, type MediaSwap } from "@/lib/websiteContentV2";
+import { BUTTON_LINK, ExtraSchema, FIELD_COLOR_KEY, FIELD_COLOR_VALUE, HTML_MAX_CHARS, MAX_EXTRAS, incompleteHtmlReason, SECTION_LABELS, WebsiteContentV2Schema, type Section, type SectionType, type WebsiteContentV2, MediaSwapSchema, LinkSwapSchema, MAX_SWAPS, type MediaSwap } from "@/lib/websiteContentV2";
 import { mergeLook, type LookPatch } from "@/lib/websiteLook";
 import { cellsFor } from "@/lib/websiteStructures";
 import { replaceEditableText, styleEditableText } from "@/lib/htmlText";
@@ -147,6 +147,8 @@ export type BlockOp =
   | { kind: "fieldColor"; index: number; key: string; color: string | null }
   | { kind: "html"; index: number; code: string; height: number }
   /** Changes one picture, clip or background of the owner's HTML; `t` null goes back to the one in the code. */
+  /** Where a button of the owner's HTML goes (`p` "" = every one with that address, `t` null = as the page has it). */
+  | { kind: "htmlLink"; index: number; u: string; p: string; t: string | null }
   | { kind: "htmlMedia"; index: number; k: MediaSwap["k"]; u: string; p: string; t: string | null }
   /** One text of a "Código HTML" block, changed by clicking it on the page (textIndex = its number among the code's texts). */
   | { kind: "htmlText"; index: number; textIndex: number; text: string }
@@ -349,6 +351,23 @@ export function applyBlockOp(current: WebsiteContentV2, op: BlockOp, ctx: { firs
       }
       if (rest.length) section.swaps = rest;
       else delete section.swaps;
+      focus = op.index;
+      break;
+    }
+    case "htmlLink": {
+      const section = isInt(op.index) ? next.sections[op.index] : undefined;
+      if (!section || section.type !== "html") return bad("No se pudo cambiar el link.");
+      // "#" and buttons without an address have nothing in common: each one is its own.
+      if (op.p === "" && (op.u === "#" || op.u === "button")) return bad("Ese botón se cambia uno por uno.");
+      const rest = (section.hrefs ?? []).filter((s) => !(s.u === op.u && (op.p === "" || s.p === op.p)));
+      if (op.t !== null) {
+        const made = LinkSwapSchema.safeParse({ u: op.u, p: op.p, t: op.t.trim() });
+        if (!made.success) return bad("Revisa el link: debe empezar con https:// (también sirven tel:, mailto: o #).");
+        if (rest.length >= MAX_SWAPS) return bad(`Ya cambiaste ${MAX_SWAPS} links en esta página.`);
+        rest.push(made.data);
+      }
+      if (rest.length) section.hrefs = rest;
+      else delete section.hrefs;
       focus = op.index;
       break;
     }
