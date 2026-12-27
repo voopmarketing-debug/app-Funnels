@@ -2,6 +2,7 @@
 
 import { PopoverX } from "@/components/PopoverX";
 import { useEffect, useRef, useState } from "react";
+import { useInsideScreen } from "./useInsideScreen";
 
 // The "[···]" button under a text box: a short list of data (name, last name…)
 // that is put where the cursor is and filled in for each person when sent.
@@ -11,6 +12,8 @@ export type VariableItem = { key: string; label: string; help?: string };
 export function VariableMenu({ items, onPick, className = "" }: { items: VariableItem[]; onPick: (key: string) => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useInsideScreen(list, open);
 
   useEffect(() => {
     if (!open) return;
@@ -43,7 +46,7 @@ export function VariableMenu({ items, onPick, className = "" }: { items: Variabl
         Datos
       </button>
       {open && (
-        <ul role="menu" className="absolute bottom-full left-0 z-30 mb-1 max-h-64 w-60 overflow-y-auto rounded-xl border border-border-strong bg-surface-2 p-1 shadow-xl">
+        <ul ref={list} role="menu" className="absolute bottom-full left-0 z-30 mb-1 max-h-64 w-60 overflow-y-auto rounded-xl border border-border-strong bg-surface-2 p-1 shadow-xl">
           <li role="none" className="flex justify-end">
             <PopoverX onClose={() => setOpen(false)} />
           </li>

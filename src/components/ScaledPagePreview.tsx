@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useComputer } from "./useWideScreen";
 
 /**
  * Shows a real web page (an iframe at desktop or phone width) shrunk to fit
  * its container, so a thumbnail is the actual design, not a drawing of it.
  * `interactive` lets the person scroll the big preview; thumbnails stay
- * inert so the whole card remains one click target.
+ * inert so the whole card remains one click target, and only computers draw
+ * them: many whole pages at once make a phone or tablet close the tab.
  */
 export function ScaledPagePreview({
   src,
@@ -23,6 +25,7 @@ export function ScaledPagePreview({
   title: string;
   className?: string;
 }) {
+  const draws = useComputer() || interactive;
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [loaded, setLoaded] = useState(false);
@@ -39,8 +42,8 @@ export function ScaledPagePreview({
 
   return (
     <div ref={boxRef} className={`relative w-full overflow-hidden bg-surface ${className}`} style={{ aspectRatio: `${1 / aspect}` }}>
-      {!loaded && <div className="absolute inset-0 animate-pulse bg-border/40" aria-hidden="true" />}
-      {scale > 0 && (
+      {!loaded && <div className={`absolute inset-0 bg-border/40 ${draws ? "animate-pulse" : ""}`} aria-hidden="true" />}
+      {draws && scale > 0 && (
         <iframe
           src={src}
           title={title}

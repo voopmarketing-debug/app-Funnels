@@ -1,6 +1,7 @@
 "use client";
 
 import { PopoverX } from "@/components/PopoverX";
+import { useInsideScreen } from "@/components/useInsideScreen";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,6 +88,7 @@ export function ThreadMenu({ businessId, thread, flags }: { businessId: string; 
   const [pending, start] = useTransition();
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLUListElement>(null);
+  useInsideScreen(menu, open);
 
   useEffect(() => {
     if (!open) return;
@@ -163,7 +165,7 @@ export function ThreadMenu({ businessId, thread, flags }: { businessId: string; 
           ref={menu}
           role="menu"
           style={{ position: "fixed", top: pos.top, right: pos.right }}
-          className="z-50 w-64 rounded-xl border border-border-strong bg-surface p-1 shadow-2xl"
+          className="z-50 w-64 max-w-[calc(100vw-1.25rem)] rounded-xl border border-border-strong bg-surface p-1 shadow-2xl"
         >
           <li role="none" className="flex justify-end">
             <PopoverX onClose={() => setOpen(false)} />

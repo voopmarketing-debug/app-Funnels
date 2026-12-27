@@ -12,6 +12,7 @@ import { CoverOptions, type Covers } from "./covers";
 import { PageAddressDialog } from "./PageAddress";
 import { StyleCard } from "./[websiteId]/AgendaEditor";
 import { askConfirm } from "@/components/ConfirmHost";
+import { useComputer } from "@/components/useWideScreen";
 
 export type SitePage = {
   id: string;
@@ -27,6 +28,8 @@ export type SitePage = {
   // Which library template it came from, so pages from different templates can be compared.
   templateLabel?: string | null;
   published: boolean;
+  /** A photo of the page, for the screens that do not draw the page itself. */
+  thumb: string | null;
 };
 
 const n0 = (n: number) => n.toLocaleString("es-CO");
@@ -100,6 +103,8 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
   const [addressOpen, setAddressOpen] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const computer = useComputer();
+  const [noPhoto, setNoPhoto] = useState(false);
   const editHref = `/dashboard/businesses/${businessId}/website/${page.id}`;
   const isAgenda = page.pageType === "agenda";
   const address = page.customDomain ? `https://${page.customDomain}` : publicUrl;
@@ -109,7 +114,18 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
       <Link href={editHref} className="sw-foto" aria-label={`Editar ${page.name}`} style={cover && { aspectRatio: 1 / cover.ratio }}>
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- uploaded to Vercel Blob, no next/image remote config
-          <img src={cover.url} alt="" loading="lazy" />
+          <img src={cover.url} alt="" loading="lazy" decoding="async" />
+        ) : !computer ? (
+          // Never the page itself: several at once are more than a phone lets a tab use, and it closes.
+          page.thumb && !noPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element -- any address the page uses
+            <img src={page.thumb} alt="" loading="lazy" decoding="async" referrerPolicy="strict-origin-when-cross-origin" onError={() => setNoPhoto(true)} />
+          ) : (
+            <span className="sw-sinfoto" data-agenda={isAgenda || undefined}>
+              <Icon name={isAgenda ? "calendar" : "file"} size={30} />
+              {page.name}
+            </span>
+          )
         ) : (
           /* Live scaled-down render of the real page: the iframe renders at 4x the box size then is scaled to 25%, so it
              always fills the box whatever the card's width. ?preview=1 keeps this thumbnail from counting as a real visit

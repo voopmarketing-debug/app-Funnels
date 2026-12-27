@@ -518,3 +518,28 @@
     padding: 0.75rem;
   }
 }
+/* A page without a photo, on a phone: its name on the colour of the platform. */
+.sw-sinfoto {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  background: #e4e7e0;
+  color: #0b0d0b;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.sw-sinfoto[data-agenda] {
+  background: #0b0d0b;
+  color: #b5ff2b;
+}
+@media (max-width: 767px) {
+  .sw-paginas .sw-foto {
+    aspect-ratio: 4 / 3;
+  }
+}

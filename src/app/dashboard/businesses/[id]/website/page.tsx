@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { isAgencyAdmin } from "@/lib/authz";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { syncAgencyTemplates } from "@/lib/pageTemplates";
+import { pageThumb } from "@/lib/pageThumb";
 import { TemplateLibrary } from "./TemplateLibrary";
 import { listFunnelCards, listTemplateCards } from "@/lib/websiteNicheTemplates";
 
@@ -34,6 +35,8 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
         customDomain: true,
         metaPixelId: true,
         googleTagId: true,
+        content: true,
+        aiImageUrl: true,
         _count: {
           select: {
             events: { where: { type: "view" } },
@@ -72,8 +75,10 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
   const cards = [...listFunnelCards(), ...listTemplateCards()];
   const cardById = new Map(cards.map((c) => [c.id, c]));
   const whatsappClicks = new Map(clicksByPage.map((c) => [c.websiteId, c._count]));
-  const pages = websites.map(({ model, ...w }) => ({
+  const pages = websites.map(({ model, content, aiImageUrl, ...w }) => ({
     ...w,
+    // The page itself stays here: only the address of a photo goes to the screen.
+    thumb: w.pageType === "agenda" ? null : pageThumb({ content, aiImageUrl }, model?.startsWith("template:") && cardById.has(model.slice(9)) ? `/plantillas/${model.slice(9)}.webp` : null),
     templateLabel: model?.startsWith("template:") ? ((c) => (c ? `${c.nicheShort} · ${c.number} ${c.name}` : null))(cardById.get(model.slice(9))) : null,
     viewCount: w._count.events,
     whatsappClicks: whatsappClicks.get(w.id) ?? 0,

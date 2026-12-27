@@ -15,6 +15,7 @@ import { Muro, type Pin } from "./Muro";
 import "./sitio.css";
 import { ScaledPagePreview } from "@/components/ScaledPagePreview";
 import { FILES_EVENT, type FilesOver } from "@/components/FileDrop";
+import { useWideScreen } from "@/components/useWideScreen";
 import { HtmlUploadDialog } from "./HtmlUploadDialog";
 
 /** How tall the picture of a template shows (height / width), so the wall is uneven. Its image is a page of 1 x 2. */
@@ -68,6 +69,8 @@ export function TemplateLibrary({
   covers: Covers;
 }) {
   const router = useRouter();
+  // The wall is for the computer: on a phone it is not even there, hidden or not.
+  const wide = useWideScreen();
   const [niche, setNiche] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [tone, setTone] = useState<Tone>("all");
@@ -336,7 +339,7 @@ export function TemplateLibrary({
           <div className="sw-pin" title={card.strategy} data-zona-archivos="Suelta para ponerla de portada">
             <div className="sw-foto" style={{ aspectRatio: 1 / ratio, background: card.colors.bg }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- already at the size of a pin */}
-              <img src={cover?.url ?? pictureOf(card.id)} alt="" loading={i < 12 ? "eager" : "lazy"} data-larga={cover ? undefined : ""} />
+              <img src={cover?.url ?? pictureOf(card.id)} alt="" loading="lazy" decoding="async" data-larga={cover ? undefined : ""} />
               <button type="button" className="sw-abrir" onClick={() => setBig(card)} aria-label={`Ver ${card.nicheName}, ${card.name}`} />
               <button type="button" className="sw-usar" onClick={() => publish(card)}>
                 Usar
@@ -433,6 +436,7 @@ export function TemplateLibrary({
         )}
       </div>
 
+      {wide && (
       <div className="grid min-w-0 gap-4 max-md:hidden">
       <h1 className="sr-only">Sitio web</h1>
       <div className="sw-barra">
@@ -505,6 +509,7 @@ export function TemplateLibrary({
         </EmptyState>
       )}
       </div>
+      )}
 
       {htmlOpen && <HtmlUploadDialog businessId={businessId} publicUrlBase={pagesList.publicUrlBase} needsWhatsapp={needsWhatsapp} initialFile={htmlFile} onClose={() => { setHtmlOpen(false); setHtmlFile(null); }} />}
       {big && (

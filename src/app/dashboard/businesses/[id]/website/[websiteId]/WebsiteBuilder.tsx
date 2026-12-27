@@ -39,6 +39,7 @@ import { PublishControl } from "./PublishControl";
 import { PageAddressDialog } from "../PageAddress";
 import { Icon } from "@/components/Icon";
 import { HtmlCodeDialog } from "./HtmlCodeDialog";
+import { useWideScreen } from "@/components/useWideScreen";
 import { HtmlLinksList, LinkPicker, readLink, readPlaces, useLinkTargets, type HtmlLink, type PagePlace } from "./HtmlLinks";
 import { HtmlPagePanel, MediaPicker, readPic, type HtmlPic } from "./HtmlMedia";
 
@@ -99,6 +100,8 @@ export function WebsiteBuilder({
   const [device, setDevice] = useState<Device>("desktop");
   // A page that is only the owner's HTML: changing it ("Editar") or using it as a visitor does ("Probar").
   const [live, setLive] = useState(false);
+  // Phones only get the link of the page: its preview is not loaded behind.
+  const wide = useWideScreen();
   const [pics, setPics] = useState<HtmlPic[] | null>(null);
   const [pic, setPic] = useState<HtmlPic | null>(null);
   const [links, setLinks] = useState<HtmlLink[] | null>(null);
@@ -1252,7 +1255,7 @@ export function WebsiteBuilder({
             className={`relative h-full overflow-hidden bg-white transition-[width] duration-300 md:rounded-xl md:border md:border-border md:shadow-2xl `}
             style={zoom === 100 ? { width: DEVICE_WIDTH[device], maxWidth: "100%" } : { zoom: zoom / 100, width: device === "desktop" ? `${10000 / zoom}%` : DEVICE_WIDTH[device], maxWidth: `${10000 / zoom}%`, height: "auto" }}
           >
-            {(shown.key === targetKey ? [{ key: shown.key, src: shown.src }] : [{ key: shown.key, src: shown.src }, { key: targetKey, src: targetSrc }]).map((fr) => {
+            {(!wide ? [] : shown.key === targetKey ? [{ key: shown.key, src: shown.src }] : [{ key: shown.key, src: shown.src }, { key: targetKey, src: targetSrc }]).map((fr) => {
               const isShown = fr.key === shown.key;
               return (
                 <iframe

@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useInsideScreen } from "@/components/useInsideScreen";
 
 /** The three-dots button: what a screen uses now and then. Its items may open a <dialog> of their own, so the box stays
     mounted and only closes when nothing inside it is open. */
 export function MoreMenu({ label = "Más opciones", small = false, children }: { label?: string; small?: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useInsideScreen(box, open);
 
   useEffect(() => {
     if (!open) return;
@@ -34,7 +37,7 @@ export function MoreMenu({ label = "Más opciones", small = false, children }: {
           <circle cx="19" cy="12" r="2" />
         </svg>
       </button>
-      <div className="pn-mas-caja" hidden={!open} onClick={(e) => (e.target as Element).closest("[data-cierra]") && setOpen(false)}>
+      <div ref={box} className="pn-mas-caja" hidden={!open} onClick={(e) => (e.target as Element).closest("[data-cierra]") && setOpen(false)}>
         {children}
       </div>
     </div>
