@@ -12,8 +12,9 @@ export function notPublishedHtml(): string {
   return SHELL("Página no disponible", `<h1>Esta página todavía no está publicada</h1><p>Vuelve a intentarlo más tarde.</p>`);
 }
 
+// A strip of its own at the top: the page starts under it, so it never covers the logo or the menu.
 const RIBBON =
-  "<style>.fl-draft{position:fixed;z-index:2147483646;top:0;left:50%;transform:translateX(-50%);background:#17181a;color:#fff;font:600 12px/1 system-ui,-apple-system,sans-serif;padding:7px 14px;border-radius:0 0 10px 10px;letter-spacing:.02em;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}</style><div class=\"fl-draft\">BORRADOR · solo tú ves esta página</div>";
+  '<style>:root{--fl-draft:calc(26px + env(safe-area-inset-top,0px))}.fl-draft{position:fixed;z-index:2147483646;top:0;left:0;right:0;box-sizing:border-box;height:var(--fl-draft);padding:env(safe-area-inset-top,0px) 12px 0;background:#17181a;color:#fff;font:600 12px/26px system-ui,-apple-system,sans-serif;letter-spacing:.02em;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}body{padding-top:var(--fl-draft)!important}body>iframe[data-htmlframe]{top:var(--fl-draft)!important;height:calc(100% - var(--fl-draft))!important}</style><div class="fl-draft">Borrador: solo tú ves esta página</div>';
 
 /** The owner's view of a draft. */
 export function withDraftRibbon(html: string): string {

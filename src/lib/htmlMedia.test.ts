@@ -44,6 +44,13 @@ describe("the owner's HTML in its frame", () => {
     }
   });
 
+  it("a whole page does not slide sideways on a phone; a block of ours is left as it is", () => {
+    for (const edit of [false, true]) {
+      expect(htmlBlockFromContent(page(), 1, edit)).toContain("overflow-x:clip!important");
+      expect(htmlBlockFromContent({ ...page(), fullHtml: undefined }, 1, edit)).not.toContain("overflow-x:clip");
+    }
+  });
+
   it("the editor can show the page as a visitor sees it", () => {
     const ctx = { businessName: "X", trackingBasePath: "/sitio/x", preview: true, edit: true };
     expect(renderWebsiteHtmlV2(page(), ctx)).toContain("/bloque/1?preview=1&amp;edit=1");

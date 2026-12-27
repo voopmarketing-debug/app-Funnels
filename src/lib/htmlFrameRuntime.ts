@@ -195,6 +195,14 @@ export function screenUnits(code: string): string {
 }
 
 /**
+ * On a phone a whole page only goes up and down. Pages say so with `overflow-x: hidden` on their body, but an iPhone does
+ * not listen to that inside a frame: anything a little wider than the screen lets the page slide sideways under the
+ * finger. Cut at the body (`clip`, which keeps sticky headers working), there is nothing left to slide to. While the page
+ * holds its own scroll (a menu or a window open), it is left alone.
+ */
+export const PHONE_WIDTH = `<style data-fl-own>@media(max-width:1024px){html:not(:has(>body[style*="overflow"])){overflow-x:hidden!important;overscroll-behavior-x:none}html:not(:has(>body[style*="overflow"]))>body{overflow-x:clip!important}}</style>`;
+
+/**
  * A page that asks whether the device wants less motion gets a "no": its own animations always run. Only when the owner
  * chose it for the page, and in the editor (where they have to see what they made, whatever their computer is set to).
  */
