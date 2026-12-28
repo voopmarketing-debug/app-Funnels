@@ -1,3 +1,4 @@
+import { readOptions, readVariants } from "@/lib/store/product";
 import { reportWhatsAppSendFailure } from "@/lib/whatsappAlerts";
 import { prisma } from "@/lib/prisma";
 import { handleClassLeadMessage } from "@/lib/classLead";
@@ -555,7 +556,7 @@ async function generateAndSendReply(ctx: ReplyContext, modelOverride?: string): 
       content: msg.content,
     }));
 
-  const [availableMedia, products, funnelStages] = await Promise.all([
+  const [availableMedia, products, funnelStages, store] = await Promise.all([
     prisma.agentMedia.findMany({
       where: { businessId: business.id },
       select: { id: true, label: true, mediaType: true },
@@ -565,7 +566,7 @@ async function generateAndSendReply(ctx: ReplyContext, modelOverride?: string): 
       where: { businessId: business.id, active: true },
       orderBy: [{ position: "asc" }, { createdAt: "asc" }],
       take: MAX_CATALOG_PRODUCTS,
-      select: { name: true, price: true, compareAtPrice: true, currency: true, category: true, description: true, trackStock: true, stock: true, kind: true },
+      select: { name: true, price: true, compareAtPrice: true, currency: true, category: true, description: true, trackStock: true, stock: true, kind: true, options: true, variants: true },
     }),
     // The stages of the funnel this lead is in, so the agent can move it.
     prisma.pipelineStage.findMany({
@@ -573,10 +574,19 @@ async function generateAndSendReply(ctx: ReplyContext, modelOverride?: string): 
       orderBy: { position: "asc" },
       select: { id: true, name: true, position: true },
     }),
+    prisma.website.findFirst({ where: { businessId: business.id, pageType: "store", published: true }, orderBy: { generatedAt: "asc" }, select: { slug: true } }),
   ]);
   const currentStage = funnelStages.find((st) => st.id === conversation.stageId);
   const stageNames = Array.from(new Set(funnelStages.map((st) => st.name)));
-  const catalog = products.map(({ trackStock, stock, kind, ...p }) => ({ ...p, soldOut: trackStock && stock <= 0, isService: kind === "SERVICE" }));
+  const catalog = products.map(({ trackStock, stock, kind, options, variants, ...p }) => ({
+    ...p,
+    soldOut: trackStock && stock <= 0,
+    isService: kind === "SERVICE",
+    options: readOptions(options),
+    missing: trackStock ? readVariants(variants).filter((v) => v.stock <= 0).map((v) => v.values.join(", ")) : [],
+  }));
+  // Always this address: it works even while the business's own domain is being set up.
+  const storeUrl = store ? `https://${process.env.APP_HOST ?? "agente.funnelslabs.app"}/sitio/${store.slug}` : null;
 
   let reply: string;
   let usage: AgentReplyUsage;
@@ -602,6 +612,7 @@ async function generateAndSendReply(ctx: ReplyContext, modelOverride?: string): 
       owner: ctx.owner,
       availableMedia,
       catalog,
+      storeUrl,
       funnel: currentStage ? { stages: stageNames, current: currentStage.name } : undefined,
       turn: {
         contactName: conversation.customerName,

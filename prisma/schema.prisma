@@ -99,6 +99,8 @@ model Business {
   commentFlowJobs        CommentFlowJob[]
   aiUsage                AiUsage[]
   notifications          Notification[]
+  storeSettings          StoreSettings?
+  orders                 Order[]
 }
 
 // A photo or document (product shot, PDF catalog, etc.) the client uploads
@@ -153,6 +155,10 @@ model Product {
   stock          Int         @default(0)
   lowStockAt     Int         @default(5)
   position       Int         @default(0)
+  // What the buyer picks ("Talla": S, M, L) and, when inventory is tracked, the units of each combination.
+  // See lib/store/product.ts. `stock` is always the total.
+  options        Json        @default("[]")
+  variants       Json        @default("[]")
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
@@ -596,6 +602,7 @@ model Website {
   // The agency's own HTML pages keep themselves as templates (lib/pageTemplates.ts); false once that template was taken out.
   autoTemplate  Boolean            @default(true)
   savedTemplate SavedPageTemplate?
+  orders        Order[]
 
   @@index([businessId])
 }
@@ -1077,6 +1084,8 @@ model Sale {
   aiAssisted      Boolean  @default(false)
   closedAt        DateTime @default(now())
   createdByUserId String?
+  // Set when it comes from a paid order of the online store: the order moves the inventory, not the sale.
+  orderId         String?
   createdAt       DateTime @default(now())
 
   business     Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
@@ -1084,6 +1093,7 @@ model Sale {
 
   @@index([businessId, closedAt])
   @@index([conversationId])
+  @@index([orderId])
 }
 
 // A conversation flow (like Kommo's Salesbot): what starts it (`triggers`) and
@@ -1419,4 +1429,101 @@ model PageCover {
   // Height / width.
   ratio     Float
   updatedAt DateTime @updatedAt
+}
+
+// How a business sells online: how it gets paid and how it delivers. One per business: all its stores share it.
+model StoreSettings {
+  id         String @id @default(cuid())
+  businessId String @unique
+
+  // The business's own Mercado Pago account: the buyer's money goes straight to it, never through the platform.
+  // AES-256-GCM encrypted (lib/crypto.ts), never sent back to the browser.
+  mpAccessToken String?
+  mpAccountName String?
+  mpCurrency    String?
+
+  cashOnDelivery Boolean @default(false)
+  transfer       Boolean @default(false)
+  transferInfo   String  @default("")
+
+  // lib/store/shipping.ts
+  shipping Json @default("{}")
+
+  // Orders are announced here too, besides the panel.
+  notifyEmail String?
+
+  // The number of the last order: #1001, #1002…
+  lastOrder Int @default(1000)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum OrderPayment {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+// A purchase in an online store. The items are copied as they were sold: editing a product never changes an old order.
+model Order {
+  id         String  @id @default(cuid())
+  businessId String
+  websiteId  String?
+  number     Int
+  // The buyer follows the order with it (/pedido/<token>): long and random, it is the only key to that page.
+  token      String  @unique
+  // The form it came from, so sending it twice makes one order.
+  formKey    String  @unique
+
+  status  OrderStatus  @default(NEW)
+  payment OrderPayment @default(PENDING)
+  // "online" | "delivery" | "transfer"
+  method  String
+
+  name    String
+  phone   String
+  email   String?
+  // Null when the buyer picks it up.
+  address String?
+  city    String?
+  zone    String?
+  notes   String?
+
+  items         Json
+  subtotal      Int
+  shipping      Int
+  // False when the shipping is agreed afterwards: the total does not include it.
+  shippingKnown Boolean @default(true)
+  total         Int
+  currency      String
+
+  mpPaymentId String?   @unique
+  // What Mercado Pago last said (approved, in_process, rejected…).
+  mpStatus    String?
+  paidAt      DateTime?
+  // Its units are out of the inventory.
+  stockTaken  Boolean   @default(false)
+  // Something the owner must look at (paid with no units left, a refund…).
+  alert       String?
+
+  conversationId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  website  Website? @relation(fields: [websiteId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, number])
+  @@index([businessId, createdAt])
 }

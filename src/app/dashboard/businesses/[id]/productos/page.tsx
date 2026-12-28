@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_CATALOG_PRODUCTS } from "@/lib/inventory";
 import { asCurrency } from "@/lib/currency";
+import { readOptions, readVariants } from "@/lib/store/product";
 import { ProductManager, type ManagedProduct } from "./ProductManager";
 
 export default async function ProductsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +36,8 @@ export default async function ProductsPage({ params }: { params: Promise<{ id: s
     trackStock: p.trackStock,
     stock: p.stock,
     lowStockAt: p.lowStockAt,
+    options: readOptions(p.options),
+    variants: readVariants(p.variants),
   }));
 
   return <ProductManager businessId={id} products={items} maxProducts={MAX_CATALOG_PRODUCTS} />;

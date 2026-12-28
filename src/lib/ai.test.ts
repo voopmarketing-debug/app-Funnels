@@ -139,6 +139,21 @@ describe("generateAgentReply — mark_appointment tool", () => {
     expect(previous[0].cache_control).toEqual({ type: "ephemeral", ttl: "1h" });
   });
 
+  it("knows the sizes of a product and the link of the store, and says nothing of them without a store", async () => {
+    const reply = { content: [{ type: "text", text: "Sí hay." }], usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } };
+    const shirt = { name: "Camiseta", price: 50000, compareAtPrice: null, currency: "COP", category: null, description: "", soldOut: false };
+    const base = { systemPrompt: "x", tone: "cercano", replyLength: "breve", industry: "otro", model: "claude-sonnet-5", history: [], userMessage: "¿Tienes en M?" };
+    const said = () => (createMock.mock.calls.at(-1)![0] as { system: { text: string }[] }).system.map((b) => b.text).join("\n");
+    createMock.mockResolvedValueOnce(reply);
+    await generateAgentReply({ ...base, catalog: [{ ...shirt, options: [{ name: "Talla", values: ["S", "M"] }], missing: ["S"] }], storeUrl: "https://agente.funnelslabs.app/sitio/mi-tienda" });
+    expect(said()).toContain("- Camiseta — $50.000 · Talla: S, M · agotado en: S\n");
+    expect(said()).toContain("https://agente.funnelslabs.app/sitio/mi-tienda");
+    createMock.mockResolvedValueOnce(reply);
+    await generateAgentReply({ ...base, catalog: [{ ...shirt, options: [], missing: [] }], storeUrl: null });
+    expect(said()).toContain("- Camiseta — $50.000\n");
+    expect(said()).not.toContain("tienda en línea");
+  });
+
   it("discards a malformed appointment date instead of crashing", async () => {
     createMock.mockResolvedValueOnce({
       content: [

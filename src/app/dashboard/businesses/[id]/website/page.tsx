@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { isAgencyAdmin } from "@/lib/authz";
 import { agencyBusinessId } from "@/lib/agencyAgendaServer";
 import { syncAgencyTemplates } from "@/lib/pageTemplates";
+import { listStoreCards } from "@/lib/store/cards";
 import { pageThumb } from "@/lib/pageThumb";
 import { TemplateLibrary } from "./TemplateLibrary";
 import { listFunnelCards, listTemplateCards } from "@/lib/websiteNicheTemplates";
@@ -45,6 +46,8 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
             // "registro" is a booking, not the lead-capture form) — counted
             // here so its card shows real engagement instead of always 0.
             appointments: { where: { status: "confirmed" } },
+            // What an online store sold or has to deliver (not the ones left without paying).
+            orders: { where: { status: { not: "CANCELLED" }, OR: [{ payment: "PAID" }, { method: { not: "online" } }] } },
           },
         },
       },
@@ -72,7 +75,7 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
   });
   const savedTemplates = savedRows.map((t) => ({ id: t.id, name: t.name, createdAt: t.createdAt.toISOString(), own: t.businessId === id, owner: t.business.name, niche: t.niche, shared: t.shared, auto: !!t.websiteId, canShare: admin && t.businessId === id && id === agencyId }));
   // Funnels first, then the pages by kind of business.
-  const cards = [...listFunnelCards(), ...listTemplateCards()];
+  const cards = [...listStoreCards(), ...listFunnelCards(), ...listTemplateCards()];
   const cardById = new Map(cards.map((c) => [c.id, c]));
   const whatsappClicks = new Map(clicksByPage.map((c) => [c.websiteId, c._count]));
   const pages = websites.map(({ model, content, aiImageUrl, ...w }) => ({
@@ -82,7 +85,7 @@ export default async function WebsitePage({ params }: { params: Promise<{ id: st
     templateLabel: model?.startsWith("template:") ? ((c) => (c ? `${c.nicheShort} · ${c.number} ${c.name}` : null))(cardById.get(model.slice(9))) : null,
     viewCount: w._count.events,
     whatsappClicks: whatsappClicks.get(w.id) ?? 0,
-    leadCount: w._count.leads + w._count.appointments,
+    leadCount: w._count.leads + w._count.appointments + w._count.orders,
     hasTracking: !!(w.metaPixelId || w.googleTagId),
   }));
   // The page that works best leads; drafts wait at the end.

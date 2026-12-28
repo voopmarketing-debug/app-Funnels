@@ -107,6 +107,7 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
   const [noPhoto, setNoPhoto] = useState(false);
   const editHref = `/dashboard/businesses/${businessId}/website/${page.id}`;
   const isAgenda = page.pageType === "agenda";
+  const isStore = page.pageType === "store";
   const address = page.customDomain ? `https://${page.customDomain}` : publicUrl;
 
   return (
@@ -196,16 +197,16 @@ export function PageCard({ businessId, page, publicUrl, cover }: { businessId: s
           <span>
             <b>{n0(page.viewCount)}</b> {page.viewCount === 1 ? "visita" : "visitas"}
           </span>
-          {isAgenda ? (
+          {isAgenda || isStore ? (
             <span>
-              <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "cita" : "citas"}
+              <b>{n0(page.leadCount)}</b> {isStore ? (page.leadCount === 1 ? "pedido" : "pedidos") : page.leadCount === 1 ? "cita" : "citas"}
             </span>
           ) : (
             <span>
               <b>{n0(page.whatsappClicks)}</b> a WhatsApp
             </span>
           )}
-          {!isAgenda && page.leadCount > 0 && (
+          {!isAgenda && !isStore && page.leadCount > 0 && (
             <span>
               <b>{n0(page.leadCount)}</b> {page.leadCount === 1 ? "registro" : "registros"}
             </span>

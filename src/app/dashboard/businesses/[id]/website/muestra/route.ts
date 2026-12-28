@@ -12,6 +12,10 @@ import { renderWebsiteHtmlV2 } from "@/lib/websiteTemplateV2";
 import { getWebsiteHeroContext } from "@/lib/websiteHero";
 import { buildSampleContent, sampleProducts } from "@/lib/websiteSample";
 import { PAGE_TYPES, STYLE_KEYS, type PageType, type StyleKey } from "@/lib/websiteContentV2";
+import { storeOfCard } from "@/lib/store/cards";
+import { renderHome } from "@/lib/store/render";
+import { readShipping } from "@/lib/store/shipping";
+import { buildStoreContent, sampleProducts as storeSamples } from "@/lib/store/templates";
 import { siteSecurityHeaders } from "@/lib/securityHeaders";
 import { buildFunnelContent, buildNicheContent, getFunnelTemplate, getNicheTemplate } from "@/lib/websiteNicheTemplates";
 
@@ -48,6 +52,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   // A ready-made niche page (contadores, estéticas, odontólogos…): the real page, with this
   // business's name, brand color and photos.
   const templateId = req.nextUrl.searchParams.get("template") ?? "";
+  const store = storeOfCard(templateId);
+  if (store) {
+    const html = renderHome({
+      content: buildStoreContent(store, membership.business),
+      businessName: membership.business.name,
+      base: "",
+      products: storeSamples(store.id),
+      currency: "COP",
+      shipping: readShipping({}),
+      pay: { online: true, delivery: true, transfer: true, transferInfo: "" },
+      cartCount: 0,
+      whatsapp: true,
+      assets: "",
+    });
+    // Only to look at: its links would leave the sample.
+    return new NextResponse(html.replace("</style>", "a,button,summary{pointer-events:none}</style>"), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, max-age=300", ...siteSecurityHeaders() } });
+  }
   const funnel = getFunnelTemplate(templateId);
   const niche = funnel ? null : getNicheTemplate(templateId);
   if (funnel || niche) {

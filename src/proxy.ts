@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withSiteTracking } from "@/lib/siteTracking";
 import { renderStoredWebsite, resolveClickTarget } from "@/lib/websiteRender";
+import { serveStore } from "@/lib/store/handler";
 import { AGENDA_CONFIG_SELECT, renderAgendaPage } from "@/lib/agendaPage";
 import { submitAgendaBooking, previewAgendaBookingOutcome } from "@/lib/agendaBooking";
 import { captureWebsiteLead } from "@/lib/websiteLeads";
@@ -86,6 +87,7 @@ export async function proxy(request: NextRequest) {
     where: { customDomain: hostname },
     select: {
       id: true,
+      slug: true,
       published: true,
       pageType: true,
       metaPixelId: true,
@@ -117,6 +119,12 @@ export async function proxy(request: NextRequest) {
   if (blockMatch) {
     const doc = htmlBlockFromContent(website.content, Number(blockMatch[1]));
     return doc ? new NextResponse(doc, { headers: HTML_BLOCK_HEADERS }) : new NextResponse("No encontrado", { status: 404 });
+  }
+
+  // An online store answers all its own addresses (/producto/…, /carrito, /comprar…); /ir is shared with the other pages.
+  if (website.pageType === "store" && request.nextUrl.pathname !== "/ir") {
+    const page = await serveStore(request, website, { base: "", path: request.nextUrl.pathname.slice(1), headers: customDomainSecurityHeaders(), preview: false, owner: false });
+    return page ?? new NextResponse("No encontrado", { status: 404, headers: customDomainSecurityHeaders() });
   }
 
   if (website.pageType === "agenda") {

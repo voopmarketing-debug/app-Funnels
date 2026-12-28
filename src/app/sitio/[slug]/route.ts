@@ -8,6 +8,7 @@ import { siteSecurityHeaders } from "@/lib/securityHeaders";
 import { wantsPanelBack, withPanelBackLink } from "@/lib/panelBackLink";
 import { allowThankYouRedirect, notPublishedHtml, withDraftRibbon } from "@/lib/sitePublish";
 import { auth } from "@/auth";
+import { storeAt } from "@/lib/store/site";
 import { FONT_OPTIONS } from "@/lib/websiteContent";
 import type { WebsiteContentV2 } from "@/lib/websiteContentV2";
 
@@ -71,6 +72,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slug
     if (moved) return moved;
     return new NextResponse("Sitio no encontrado", { status: 404, headers: siteSecurityHeaders() });
   }
+
+  if (website.pageType === "store") return (await storeAt(req, slug, "")) ?? new NextResponse("Sitio no encontrado", { status: 404, headers: siteSecurityHeaders() });
 
   // A page the owner unpublished (a draft): visitors see a neutral message; a member of the
   // business still sees the page, as a preview that counts no visits.

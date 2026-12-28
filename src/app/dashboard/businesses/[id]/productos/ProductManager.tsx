@@ -10,6 +10,8 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
 import { deleteProduct, moveProduct, saveProduct } from "@/lib/productActions";
+import type { ProductOption, ProductVariant } from "@/lib/store/product";
+import { OptionsField } from "./OptionsField";
 import { askConfirm } from "@/components/ConfirmHost";
 import { CURRENCIES, DEFAULT_CURRENCY, currencySymbol, formatMoney, type CurrencyCode } from "@/lib/currency";
 
@@ -29,6 +31,8 @@ export type ManagedProduct = {
   trackStock: boolean;
   stock: number;
   lowStockAt: number;
+  options: ProductOption[];
+  variants: ProductVariant[];
 };
 
 const money = (v: number | null, currency: string) => (v === null ? "" : formatMoney(v, currency));
@@ -330,6 +334,8 @@ function ProductForm({
   const [trackStock, setTrackStock] = useState(product?.trackStock ?? false);
   const [stock, setStock] = useState(product?.trackStock ? String(product.stock) : "");
   const [lowStockAt, setLowStockAt] = useState(String(product?.lowStockAt ?? 5));
+  const [options, setOptions] = useState<ProductOption[]>(product?.options ?? []);
+  const [variants, setVariants] = useState<ProductVariant[]>(product?.variants ?? []);
   const [imageUrl, setImageUrl] = useState<string | null>(product?.imageUrl ?? null);
   const [galleryUrls, setGalleryUrls] = useState<string[]>(product?.galleryUrls ?? []);
   const [uploadingGallery, setUploadingGallery] = useState(false);
@@ -416,6 +422,8 @@ function ProductForm({
           trackStock: !isService && trackStock,
           stock: toNumber(stock),
           lowStockAt: toNumber(lowStockAt),
+          options: isService ? [] : options.filter((o) => o.name.trim() || o.values.length),
+          variants,
         });
         if (!result.ok) throw new Error(result.error);
         onDone();
@@ -619,6 +627,11 @@ function ProductForm({
           </p>
         </section>
 
+        {!isService && <OptionsField options={options} variants={variants} trackStock={trackStock} onChange={(o, v) => {
+          setOptions(o);
+          setVariants(v);
+        }} />}
+
         {!isService && (
           <section className="space-y-3 rounded-xl border border-border p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
@@ -628,7 +641,13 @@ function ProductForm({
             {trackStock ? (
               <>
                 <div className="grid grid-cols-2 gap-3">
-                  <NumberField id="product-stock" label="Unidades disponibles" value={stock} onChange={setStock} placeholder="0" />
+                  {options.some((o) => o.values.length) ? (
+                    <p className="self-center text-sm text-ink-muted">
+                      Unidades: <b className="text-ink">{variants.reduce((n, v) => n + v.stock, 0).toLocaleString("es-CO")}</b> en total, según las opciones de arriba.
+                    </p>
+                  ) : (
+                    <NumberField id="product-stock" label="Unidades disponibles" value={stock} onChange={setStock} placeholder="0" />
+                  )}
                   <NumberField id="product-low" label="Avísame cuando queden" value={lowStockAt} onChange={setLowStockAt} placeholder="5" />
                 </div>
                 <p className="text-xs text-ink-faint">

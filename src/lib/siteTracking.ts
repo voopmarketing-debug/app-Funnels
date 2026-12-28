@@ -22,7 +22,13 @@ export function cleanGoogleTagId(raw: unknown): string | null {
   return /^(G|AW|GT|DC)-[A-Z0-9]{4,20}$/.test(v) ? v : null;
 }
 
-export type SiteEvents = { lead?: boolean; schedule?: boolean };
+export type SiteEvents = {
+  lead?: boolean;
+  schedule?: boolean;
+  /** Online store: the buyer is about to pay, and a paid order (its id keeps a reloaded page from counting twice). */
+  checkout?: boolean;
+  purchase?: { id: string; value: number; currency: string };
+};
 
 function csp(nonce: string, t: SiteTracking): string {
   const scripts = [`'nonce-${nonce}'`, `'sha256-${SITE_SCRIPT_HASH}'`];
@@ -58,6 +64,12 @@ function csp(nonce: string, t: SiteTracking): string {
   ].join("; ");
 }
 
+/** Every value is checked again: they go inside a script. */
+function purchaseEvent(p: SiteEvents["purchase"]): string {
+  if (!p || !/^[a-z0-9]{8,40}$/i.test(p.id) || !/^[A-Z]{3}$/.test(p.currency) || !Number.isFinite(p.value)) return "";
+  return `try{if(window.fbq)fbq('track','Purchase',{value:${p.value},currency:'${p.currency}'},{eventID:'${p.id}'});if(window.gtag)gtag('event','purchase',{transaction_id:'${p.id}',value:${p.value},currency:'${p.currency}'});}catch(e){}`;
+}
+
 function snippet(nonce: string, t: SiteTracking, events: SiteEvents): string {
   const parts: string[] = [];
   if (t.googleTagId) {
@@ -80,6 +92,9 @@ ${
 function track(fb,g){try{if(window.fbq)fbq('track',fb);if(window.gtag)gtag('event',g);}catch(e){}}
 ${events.lead ? "track('Lead','generate_lead');" : ""}
 ${events.schedule ? "track('Schedule','schedule_appointment');" : ""}
+${events.checkout ? "track('InitiateCheckout','begin_checkout');" : ""}
+${purchaseEvent(events.purchase)}
+document.addEventListener('submit',function(e){var o=e.target&&e.target.querySelector?e.target.querySelector('input[name=op][value=add]'):null;if(o)track('AddToCart','add_to_cart');},true);
 document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a'):null;if(!a)return;var h=a.getAttribute('href')||'';if(/(^|\\/)ir\\?/.test(h)||/wa\\.me|whatsapp/i.test(h))track('Contact','contact');},true);
 })();`;
   parts.push(`<script nonce="${nonce}">${js}</script>`);

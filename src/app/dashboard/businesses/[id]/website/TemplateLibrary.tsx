@@ -22,6 +22,7 @@ import { HtmlUploadDialog } from "./HtmlUploadDialog";
 const TALL = [1.5, 0.78, 1.9, 1.12, 0.78, 1.6, 1.25];
 /** The soft color of each chip, in the tone of its kind of business (lib/nicheTemplates/skins.ts). */
 const CHIP: Record<string, string> = {
+  tiendas: "#ffd9a8",
   embudos: "#cdbdf7",
   contadores: "#b9e6dc",
   esteticas: "#f8cfe0",
@@ -117,7 +118,7 @@ export function TemplateLibrary({
   const niches = useMemo(() => {
     const seen = new Map<string, { id: string; name: string; short: string; count: number }>();
     for (const c of cards) {
-      const n = seen.get(c.nicheId) ?? { id: c.nicheId, name: c.nicheName, short: c.nicheShort, count: 0 };
+      const n = seen.get(c.nicheId) ?? { id: c.nicheId, name: c.nicheName, short: c.nicheId === "tiendas" ? "Tiendas" : c.nicheShort, count: 0 };
       n.count++;
       seen.set(c.nicheId, n);
     }
@@ -248,9 +249,9 @@ export function TemplateLibrary({
     );
   }
 
-  const chooseTemplate = () => {
+  const chooseTemplate = (kind = "all") => {
     newRef.current?.close();
-    setNiche("all");
+    setNiche(kind);
     document.getElementById("template-search")?.focus();
   };
   const bigIndex = big ? shown.findIndex((c) => c.id === big.id) : -1;
@@ -300,7 +301,7 @@ export function TemplateLibrary({
                   <select value={t.niche ?? ""} onChange={(e) => fileSaved(t, { niche: e.target.value || null })} className="ml-auto max-w-36 rounded-lg bg-surface-2 px-2 py-1 text-sm text-ink">
                     <option value="">Sin nicho</option>
                     {niches
-                      .filter((n) => n.id !== "embudos")
+                      .filter((n) => n.id !== "embudos" && n.id !== "tiendas")
                       .map((n) => (
                         <option key={n.id} value={n.id}>
                           {n.short}
@@ -379,10 +380,15 @@ export function TemplateLibrary({
     <div ref={pageRef} className="pn-pagina" data-zona-evento=".html,.htm,text/html" data-texto="Suelta tu .html para crear una página">
       <dialog ref={newRef} className="pn-dialogo sw-crear" aria-label="Crear página" onClick={(e) => e.target === e.currentTarget && newRef.current?.close()}>
         <h2>¿Qué quieres crear?</h2>
-        <button type="button" onClick={chooseTemplate} className="pn-card pn-lima">
+        <button type="button" onClick={() => chooseTemplate()} className="pn-card pn-lima">
           <Icon name="sparkles" size={24} />
           <b>Con una plantilla</b>
           <span>Ya viene diseñada para tu tipo de negocio.</span>
+        </button>
+        <button type="button" onClick={() => chooseTemplate("tiendas")} className="pn-card pn-gris">
+          <Icon name="bag" size={24} />
+          <b>Una tienda en línea</b>
+          <span>Con carrito, pago y pedidos.</span>
         </button>
         <button
           type="button"

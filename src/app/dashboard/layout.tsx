@@ -24,7 +24,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   // Everything the frame needs before it can draw, asked at the same time (one round trip, not five).
   const userId = session.user.id;
-  const [storeApp, isAgencyAdmin, me, primaryBusiness] = await Promise.all([
+  const [storeApp, isAgencyAdmin, me, primaryBusiness, stores] = await Promise.all([
     isStoreApp(),
     isAgencyAccount(userId),
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, activationRequired: true, emailVerifiedAt: true } }),
@@ -32,6 +32,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     // link straight to a first business the user has access to (their own, or the first one the
     // agency administers). Hidden entirely if they have no business yet.
     prisma.membership.findFirst({ where: { userId }, orderBy: { createdAt: "asc" }, select: { businessId: true } }),
+    // "Pedidos" is only in the menu of the businesses that sell online.
+    prisma.website.findMany({ where: { pageType: "store", business: { memberships: { some: { userId } } } }, distinct: ["businessId"], select: { businessId: true } }),
   ]);
 
   // A new account first confirms its email (the link sent at sign-up).
@@ -73,6 +75,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         isAgencyAdmin={isAgencyAdmin}
         primaryBusinessId={primaryBusiness?.businessId ?? null}
         unreadChats={unreadChats}
+        storeBusinessIds={stores.map((s) => s.businessId)}
         onSignOut={handleSignOut}
         initials={initials}
         mobileActions={

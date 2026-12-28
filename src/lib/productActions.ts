@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireBusinessMembership } from "@/lib/authz";
 import { verifyChatUpload } from "@/lib/attachments";
 import { asCurrency } from "@/lib/currency";
+import { matchVariants, OptionsSchema, combinations, MAX_COMBINATIONS, readOptions, readVariants, type ProductOption, type ProductVariant } from "@/lib/store/product";
 import { MAX_CATALOG_PRODUCTS, changeStock, notifyStockLevel } from "@/lib/inventory";
 
 export type ProductInput = {
@@ -26,6 +27,9 @@ export type ProductInput = {
   trackStock: boolean;
   stock: number | null;
   lowStockAt: number | null;
+  /** "Talla": S, M, L… and the units of each combination. Left out = unchanged. */
+  options?: ProductOption[];
+  variants?: ProductVariant[];
 };
 
 // Kept small on purpose: the whole catalog goes into the AI agent's context.
@@ -54,6 +58,19 @@ function clean(input: ProductInput) {
     stock: units(input.stock, 0),
     lowStockAt: units(input.lowStockAt, 5),
   };
+}
+
+/** The choices of a product, checked; with inventory, its units are the sum of every combination. */
+function cleanOptions(input: ProductInput, current: { options: unknown; variants: unknown }): { options: ProductOption[]; variants: ProductVariant[]; stock?: number } {
+  if (input.kind === "SERVICE") return { options: [], variants: [] };
+  const parsed = input.options === undefined ? readOptions(current.options) : OptionsSchema.safeParse(input.options).data;
+  if (!parsed) throw new Error("Revisa las opciones: cada una necesita un nombre y al menos un valor");
+  const options = parsed.map((o) => ({ name: o.name, values: [...new Set(o.values)] }));
+  if (new Set(options.map((o) => o.name.toLowerCase())).size < options.length) throw new Error("Hay dos opciones con el mismo nombre");
+  if (combinations(options).length > MAX_COMBINATIONS) throw new Error(`Son demasiadas combinaciones: el máximo es ${MAX_COMBINATIONS}`);
+  if (!input.trackStock || options.length === 0) return { options, variants: [] };
+  const variants = matchVariants(options, (input.variants ?? readVariants(current.variants)).map((v) => ({ values: v.values, stock: units(v.stock, 0) })));
+  return { options, variants, stock: Math.min(1_000_000, variants.reduce((n, v) => n + v.stock, 0)) };
 }
 
 async function requireAccess(businessId: string) {
@@ -115,9 +132,10 @@ async function saveProductOrThrow(businessId: string, productId: string | null, 
     const existing = await prisma.product.findFirstOrThrow({ where: { id: productId, businessId } });
     const imageUrl = await resolveImage(businessId, input.imageUrl, existing.imageUrl);
     const galleryUrls = await resolveGallery(businessId, input.galleryUrls, existing.galleryUrls);
-    await prisma.product.update({ where: { id: productId }, data: { ...data, imageUrl, galleryUrls } });
+    const choices = cleanOptions(input, existing);
+    await prisma.product.update({ where: { id: productId }, data: { ...data, ...choices, imageUrl, galleryUrls } });
     if (data.trackStock) {
-      await notifyStockLevel(businessId, { id: productId, name: data.name, lowStockAt: data.lowStockAt }, existing.trackStock ? existing.stock : Infinity, data.stock);
+      await notifyStockLevel(businessId, { id: productId, name: data.name, lowStockAt: data.lowStockAt }, existing.trackStock ? existing.stock : Infinity, choices.stock ?? data.stock);
     }
   } else {
     const count = await prisma.product.count({ where: { businessId } });
@@ -126,7 +144,7 @@ async function saveProductOrThrow(businessId: string, productId: string | null, 
     }
     const imageUrl = await resolveImage(businessId, input.imageUrl, null);
     const galleryUrls = await resolveGallery(businessId, input.galleryUrls, []);
-    await prisma.product.create({ data: { ...data, imageUrl, galleryUrls, businessId, position: count } });
+    await prisma.product.create({ data: { ...data, ...cleanOptions(input, { options: [], variants: [] }), imageUrl, galleryUrls, businessId, position: count } });
   }
   revalidatePath(`/dashboard/businesses/${businessId}/productos`);
   revalidatePath(`/dashboard/businesses/${businessId}/inventario`);
@@ -172,9 +190,10 @@ export async function adjustStock(
   }
   const n = Math.round(Number(value));
   if (!Number.isFinite(n) || n < 0 || n > 1_000_000) return { ok: false, error: "Escribe un número de unidades válido" };
-  const product = await prisma.product.findFirst({ where: { id: productId, businessId }, select: { trackStock: true, stock: true, kind: true } });
+  const product = await prisma.product.findFirst({ where: { id: productId, businessId }, select: { trackStock: true, stock: true, kind: true, options: true } });
   if (!product) return { ok: false, error: "Ese producto ya no existe" };
   if (product.kind === "SERVICE") return { ok: false, error: "Los servicios no llevan inventario" };
+  if (readOptions(product.options).length) return { ok: false, error: "Tiene tallas, colores u otras opciones: cambia las unidades de cada una en Catálogo." };
   if (!product.trackStock) await prisma.product.update({ where: { id: productId }, data: { trackStock: true, stock: 0 } });
   const current = product.trackStock ? product.stock : 0;
   const stock = await changeStock(businessId, productId, mode === "add" ? n : n - current);

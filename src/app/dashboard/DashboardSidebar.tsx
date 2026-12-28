@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FunnelsLogoBadge } from "@/components/FunnelsLogoMark";
-import { AgentIcon, BoardIcon, BroadcastIcon, ChatIcon, ClientsIcon, ExitIcon, FlowIcon, GaugeIcon, HomeIcon, NewsIcon, PlugIcon, ProfitIcon, SocialIcon, SparkIcon, SupportIcon, TemplateIcon, WebsiteIcon } from "@/components/MenuIcons";
+import { AgentIcon, BoardIcon, OrdersIcon, BroadcastIcon, ChatIcon, ClientsIcon, ExitIcon, FlowIcon, GaugeIcon, HomeIcon, NewsIcon, PlugIcon, ProfitIcon, SocialIcon, SparkIcon, SupportIcon, TemplateIcon, WebsiteIcon } from "@/components/MenuIcons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SUPPORT_WHATSAPP_LINK } from "@/lib/constants";
 import { NAV_PINNED_KEY, navPinned } from "@/lib/theme";
@@ -114,6 +114,7 @@ function NavLinks({
   primaryBusinessId,
   pathname,
   unreadChats,
+  hasStore,
   onSignOut,
   initials,
   bell,
@@ -126,6 +127,8 @@ function NavLinks({
   /** The notifications row (desktop only: on a phone the bell lives in the top bar). */
   bell?: React.ReactNode;
   unreadChats: number | Promise<number>;
+  /** The open business has an online store. */
+  hasStore: boolean;
   onSignOut: () => Promise<void>;
 }) {
   const isActive = (href: string) => (href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href));
@@ -155,6 +158,7 @@ function NavLinks({
       items: [
         biz && item(`${biz}/conversaciones`, "Conversaciones", <ChatIcon />, undefined, unreadChats),
         biz && item(`${biz}/crm`, "CRM", <BoardIcon />),
+        biz && hasStore && item(`${biz}/pedidos`, "Pedidos", <OrdersIcon />),
         isAgencyAdmin && item("/dashboard/clients", "Clientes", <ClientsIcon />),
       ].filter((x): x is NavItem => !!x),
     },
@@ -249,6 +253,7 @@ export function DashboardSidebar({
   isAgencyAdmin,
   primaryBusinessId,
   unreadChats,
+  storeBusinessIds,
   onSignOut,
   initials,
   mobileActions,
@@ -258,6 +263,7 @@ export function DashboardSidebar({
   primaryBusinessId: string | null;
   // Chats with customer messages nobody on the team has opened yet.
   unreadChats: number | Promise<number>;
+  storeBusinessIds: string[];
   onSignOut: () => Promise<void>;
   initials: string;
   // Rendered in the mobile top bar next to the menu button (e.g. the
@@ -284,6 +290,7 @@ export function DashboardSidebar({
   const navBusinessId = seenBusinessId ?? lastBusinessId ?? primaryBusinessId;
   // The unread badge is counted for the first business only.
   const navUnread = navBusinessId === primaryBusinessId ? unreadChats : 0;
+  const hasStore = !!navBusinessId && storeBusinessIds.includes(navBusinessId);
 
   // Route changed: close the drawer and drop the optimistic highlight
   // (adjusted during render, React's pattern for state derived from props).
@@ -351,7 +358,7 @@ export function DashboardSidebar({
                 <CloseIcon />
               </button>
             </div>
-            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} initials={initials} />
+            <NavLinks isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} hasStore={hasStore} onSignOut={onSignOut} initials={initials} />
           </aside>
         </div>
       )}
@@ -367,7 +374,7 @@ export function DashboardSidebar({
             </Link>
             <PinButton atTop />
           </div>
-          <NavLinks bell={menuBell} isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} onSignOut={onSignOut} initials={initials} />
+          <NavLinks bell={menuBell} isAgencyAdmin={isAgencyAdmin} primaryBusinessId={navBusinessId} pathname={pathname} unreadChats={navUnread} hasStore={hasStore} onSignOut={onSignOut} initials={initials} />
           <div className="fl-nav-pin-touch">
             <PinButton />
           </div>

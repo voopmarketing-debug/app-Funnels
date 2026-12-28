@@ -26,6 +26,9 @@ type Swap = { k?: unknown; u?: unknown; t?: unknown };
 export function pageThumb(page: { content: unknown; aiImageUrl?: string | null; logoUrl?: string | null }, templatePicture: string | null = null): string | null {
   const content = page.content as { fullHtml?: unknown; sections?: { type?: string; code?: unknown; swaps?: Swap[] }[] } | null;
   const html = content?.fullHtml ? content.sections?.find((s) => s.type === "html" && typeof s.code === "string" && s.code) : undefined;
+  // An online store: the picture of its cover (the templates' ones are ours).
+  const store = page.content as { store?: unknown; hero?: { image?: unknown } } | null;
+  if (store?.store === 1) return typeof store.hero?.image === "string" ? store.hero.image : null;
   if (html) {
     const url = firstInCode(html.code as string);
     const swap = url && Array.isArray(html.swaps) ? html.swaps.find((s) => s.u === url && typeof s.t === "string" && !/\.(mp4|webm|mov|m4v)(\?|$)/i.test(s.t)) : undefined;

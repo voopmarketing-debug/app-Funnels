@@ -1,5 +1,8 @@
 "use server";
 
+import { phoneDigits } from "@/lib/buttonTargets";
+import { storeOfCard } from "@/lib/store/cards";
+import { buildStoreContent } from "@/lib/store/templates";
 import { labelFromFilename } from "@/lib/agentMediaLabel";
 import { safeMessage } from "@/lib/safeError";
 import crypto from "node:crypto";
@@ -3488,6 +3491,24 @@ export async function createWebsiteFromTemplate(
     if (!session?.user?.id) throw new Error("Tu sesión expiró, vuelve a iniciar sesión");
     await requireBusinessMembership(session.user.id, businessId);
     await requireActiveAccount(session.user.id, businessId);
+
+    // An online store: its own kind of page (products, cart, payment).
+    const store = storeOfCard(input.templateId);
+    if (store) {
+      const phoneError = await rememberWhatsappNumber(businessId, input.whatsappNumber);
+      if (phoneError) return { ok: false, error: phoneError };
+      const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, select: { name: true } });
+      // A store sells without WhatsApp: its number can come later, from its settings.
+      const displayNumber = await resolveWhatsappNumberForBusiness(businessId).then((r) => phoneDigits(r.displayNumber) ?? "", () => "");
+      const existingCount = await prisma.website.count({ where: { businessId } });
+      const name = input.name?.trim().slice(0, 80) || "Tienda";
+      const slug = await generateUniqueWebsiteSlug(business.name, name, existingCount === 0);
+      const created = await prisma.website.create({
+        data: { businessId, name, slug, pageType: "store", content: buildStoreContent(store, business), whatsappNumber: displayNumber, model: `template:${input.templateId}`, published: false },
+      });
+      revalidatePath(`/dashboard/businesses/${businessId}`, "layout");
+      return { ok: true, id: created.id, draft: true };
+    }
 
     // A funnel template, or a page for a kind of business.
     const funnel = getFunnelTemplate(input.templateId);

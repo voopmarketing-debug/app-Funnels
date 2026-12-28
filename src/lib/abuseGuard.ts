@@ -35,7 +35,7 @@ const PUBLIC_FORM_WINDOW_MS = 60 * 60 * 1000;
  * caller pretends it worked and saves nothing), "limited" when this IP
  * already sent too many to this page, null when it may go through.
  */
-export async function publicFormBlock(formData: FormData, headers: Headers, websiteId: string, kind: "lead" | "booking"): Promise<"bot" | "limited" | null> {
+export async function publicFormBlock(formData: FormData, headers: Headers, websiteId: string, kind: "lead" | "booking" | "order"): Promise<"bot" | "limited" | null> {
   if (isHoneypotFilled(formData)) return "bot";
   if (await overLimit(`${kind}:${websiteId}:${clientIpFrom(headers)}`, PUBLIC_FORM_MAX, PUBLIC_FORM_WINDOW_MS)) return "limited";
   return null;

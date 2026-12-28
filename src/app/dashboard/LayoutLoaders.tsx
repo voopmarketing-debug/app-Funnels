@@ -30,7 +30,9 @@ const loadNotifications = cache(async (userId: string): Promise<{ notifications:
     // conversation, so they go to the KPIs page; stock alerts go to Inventario.
     href: n.conversationId
       ? `/dashboard/businesses/${n.businessId}/conversations/${n.conversationId}`
-      : n.type === "LOW_STOCK" || n.type === "OUT_OF_STOCK"
+      : n.type === "ORDER"
+        ? `/dashboard/businesses/${n.businessId}/pedidos`
+        : n.type === "LOW_STOCK" || n.type === "OUT_OF_STOCK"
         ? `/dashboard/businesses/${n.businessId}/inventario`
         : `/dashboard/businesses/${n.businessId}/analytics`,
     businessName: n.business.name,

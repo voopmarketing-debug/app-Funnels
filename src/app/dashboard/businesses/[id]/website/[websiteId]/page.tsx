@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { readStoreContent } from "@/lib/store/content";
+import { StoreEditor } from "./StoreEditor";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { WebsiteContentSchema } from "@/lib/websiteContent";
@@ -40,6 +42,31 @@ export default async function WebsiteEditorPage({
   if (!website) notFound();
 
   const appHost = process.env.APP_HOST ?? "agente.funnelslabs.app";
+
+  if (website.pageType === "store") {
+    const content = readStoreContent(website.content);
+    if (!content) notFound();
+    const [products, selling] = await Promise.all([
+      prisma.product.count({ where: { businessId: id, active: true } }),
+      prisma.storeSettings.findUnique({ where: { businessId: id }, select: { mpAccessToken: true, cashOnDelivery: true, transfer: true } }),
+    ]);
+    return (
+      <StoreEditor
+        businessId={id}
+        websiteId={websiteId}
+        name={website.name}
+        slug={website.slug}
+        publicUrl={`https://${appHost}/sitio/${website.slug}`}
+        initial={content}
+        initialWhatsapp={website.whatsappNumber}
+        published={website.published}
+        products={products}
+        canCharge={!!selling && (!!selling.mpAccessToken || selling.cashOnDelivery || selling.transfer)}
+        customDomain={website.customDomain}
+        tracking={{ metaPixelId: website.metaPixelId, googleTagId: website.googleTagId }}
+      />
+    );
+  }
 
   if (website.pageType === "agenda") {
     const monthStr = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? monthParam : getCurrentMonthStr();

@@ -135,6 +135,10 @@ export type AgentCatalogItem = {
   description: string;
   soldOut: boolean;
   isService?: boolean;
+  /** What the buyer picks: "Talla": S, M… */
+  options?: { name: string; values: string[] }[];
+  /** The combinations that ran out ("M, Rojo") while others are left. */
+  missing?: string[];
 };
 
 function catalogPrice(value: number, currency: string): string {
@@ -145,7 +149,7 @@ function catalogPrice(value: number, currency: string): string {
 // lib/inventory.ts), part of the cached block: it only changes when the
 // catalog is edited or a product sells out or comes back — never with each
 // sale, since the exact units are deliberately left out.
-function buildCatalogBlock(catalog?: AgentCatalogItem[]): string {
+function buildCatalogBlock(catalog?: AgentCatalogItem[], storeUrl?: string | null): string {
   if (!catalog || catalog.length === 0) return "";
   const lines = catalog.map((p) => {
     const price =
@@ -153,9 +157,10 @@ function buildCatalogBlock(catalog?: AgentCatalogItem[]): string {
         ? "precio a consultar"
         : `${catalogPrice(p.price, p.currency)}${p.compareAtPrice && p.compareAtPrice > p.price ? ` (antes ${catalogPrice(p.compareAtPrice, p.currency)})` : ""}`;
     const desc = p.description.replace(/\s+/g, " ").trim().slice(0, 140);
-    return `- ${p.isService ? "[servicio] " : ""}${p.name} — ${price}${p.category ? ` · ${p.category}` : ""}${desc ? ` · ${desc}` : ""}${p.soldOut ? " · AGOTADO" : ""}`;
+    return `- ${p.isService ? "[servicio] " : ""}${p.name} — ${price}${p.category ? ` · ${p.category}` : ""}${desc ? ` · ${desc}` : ""}${p.options?.length ? ` · ${p.options.map((o) => `${o.name}: ${o.values.join(", ")}`).join(" · ")}` : ""}${p.soldOut ? " · AGOTADO" : p.missing?.length ? ` · agotado en: ${p.missing.slice(0, 12).join("; ")}` : ""}`;
   });
-  return `\n\nCATÁLOGO DE PRODUCTOS Y SERVICIOS (precios oficiales del negocio):\n${lines.join("\n")}\n\nReglas del catálogo: usa estos precios tal cual y no inventes productos ni precios que no estén aquí. Lo marcado [servicio] se agenda (cita, sesión, clase), no se envía: guía al cliente a elegir fecha y hora. Si algo está AGOTADO, dilo con amabilidad y ofrece una alternativa disponible parecida. Nunca menciones cuántas unidades hay en inventario.`;
+  const store = storeUrl ? ` La tienda en línea del negocio es ${storeUrl}: ahí el cliente elige, compra y paga. Cuando quiera comprar un producto con precio, envíale ese link tal cual; no tomes pagos por el chat ni inventes otros links.` : "";
+  return `\n\nCATÁLOGO DE PRODUCTOS Y SERVICIOS (precios oficiales del negocio):\n${lines.join("\n")}\n\nReglas del catálogo: usa estos precios tal cual y no inventes productos ni precios que no estén aquí. Lo marcado [servicio] se agenda (cita, sesión, clase), no se envía: guía al cliente a elegir fecha y hora. Si algo está AGOTADO, dilo con amabilidad y ofrece una alternativa disponible parecida. Nunca menciones cuántas unidades hay en inventario.${store}`;
 }
 
 export type OwnerContext = {
@@ -226,6 +231,7 @@ function buildSystemPrompt(
   history: AgentHistoryMessage[],
   owner?: OwnerContext,
   catalog?: AgentCatalogItem[],
+  storeUrl?: string | null,
 ): Anthropic.TextBlockParam[] {
   const toneInstruction = TONE_INSTRUCTIONS[tone] ?? TONE_INSTRUCTIONS.cercano;
   const lengthInstruction = LENGTH_INSTRUCTIONS[replyLength] ?? LENGTH_INSTRUCTIONS.breve;
@@ -265,7 +271,7 @@ function buildSystemPrompt(
     ? ""
     : "\n\nRecordatorio final: no preguntes nada que el cliente ya te haya dicho en los mensajes anteriores, y no saludes (salvo que hayan pasado más de 24 horas) ni te disculpes por demoras, pero mantén la calidez.";
 
-  const cacheableBlock = `CÓMO ENTENDER AL CLIENTE:\n${COMPREHENSION_RULES}\n\nESTILO DE RESPUESTA:\n${styleRules}\n\nCONTEXTO DEL NEGOCIO:\n- Rubro: ${industryLabel}. Adapta ejemplos, vocabulario y prioridades a este tipo de negocio.${buildOwnerContextBlock(owner)}\n\nINSTRUCCIONES ESPECÍFICAS DE ESTE NEGOCIO:\n${basePrompt}${buildCatalogBlock(catalog)}`;
+  const cacheableBlock = `CÓMO ENTENDER AL CLIENTE:\n${COMPREHENSION_RULES}\n\nESTILO DE RESPUESTA:\n${styleRules}\n\nCONTEXTO DEL NEGOCIO:\n- Rubro: ${industryLabel}. Adapta ejemplos, vocabulario y prioridades a este tipo de negocio.${buildOwnerContextBlock(owner)}\n\nINSTRUCCIONES ESPECÍFICAS DE ESTE NEGOCIO:\n${basePrompt}${buildCatalogBlock(catalog, storeUrl)}`;
   const dynamicBlock = `${buildConversationState(history)}${isFirstMessage ? FIRST_CONTACT_GUIDE : ""}${closingReminder}`;
 
   return [
@@ -452,6 +458,8 @@ export async function generateAgentReply(params: {
   owner?: OwnerContext;
   availableMedia?: AvailableMedia[];
   catalog?: AgentCatalogItem[];
+  /** The business's published online store. */
+  storeUrl?: string | null;
   funnel?: LeadFunnel;
   turn?: TurnContext;
 }): Promise<{ text: string; usage: AgentReplyUsage; sendMediaId?: string; appointment?: DetectedAppointment; stage?: string }> {
@@ -467,6 +475,7 @@ export async function generateAgentReply(params: {
     params.history,
     params.owner,
     params.catalog,
+    params.storeUrl,
   );
   if (availableMedia.length > 0) {
     system[system.length - 1].text += buildAvailableMediaBlock(availableMedia);

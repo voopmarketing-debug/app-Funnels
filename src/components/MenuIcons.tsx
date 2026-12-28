@@ -38,6 +38,15 @@ export const ChatIcon = () => (
   </Icon>
 );
 
+/** The bag of the store, with its label. */
+export const OrdersIcon = () => (
+  <Icon>
+    <path d="M6.2 8.2h11.600l1.300 10a2.400 2.400 0 0 1-2.400 2.700H7.300a2.400 2.400 0 0 1-2.400-2.700Z" />
+    <path d="M8.800 10.500V7a3.200 3.200 0 0 1 6.400 0v3.500" />
+    <rect x="8.500" y="13.600" width="7" height="3.600" rx="1.800" fill={lima} stroke="none" />
+  </Icon>
+);
+
 /** One message that reaches many. */
 export const BroadcastIcon = () => (
   <Icon>

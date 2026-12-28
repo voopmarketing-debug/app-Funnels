@@ -1,0 +1,265 @@
+/* El editor de la tienda (StoreEditor.tsx) */
+.te-todo {
+  display: grid;
+  gap: 1rem;
+}
+.te-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+.te-cabeza h1 {
+  min-width: 0;
+  flex: 1;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+.te-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.te-falta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.75rem;
+}
+.te-falta a {
+  display: grid;
+  height: 100%;
+  gap: 0.2rem;
+}
+.te-falta b {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.te-mesa {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.te-panel {
+  display: grid;
+  gap: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 1.4rem;
+  padding: 1rem;
+  background: var(--surface);
+}
+.te-partes {
+  overflow-x: auto;
+}
+.te-partes .fl-seg-item {
+  flex: 1 0 auto;
+  padding-inline: 0.65rem;
+}
+.te-campos {
+  display: grid;
+  gap: 1rem;
+}
+.te-campos h2 {
+  margin-top: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.te-campo {
+  display: grid;
+  gap: 0.4rem;
+}
+.te-campo > span {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.te-campo small,
+.te-nota {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.te-panel :is(input:not([type="color"]), textarea, select) {
+  width: 100%;
+  min-width: 0;
+  border: 1.5px solid transparent;
+  border-radius: 0.9rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  outline: none;
+}
+.te-panel :is(input, textarea, select):focus {
+  border-color: var(--ink);
+}
+.te-foto {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.te-foto > button {
+  display: grid;
+  width: 5.5rem;
+  height: 4.2rem;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: var(--surface-2);
+}
+.te-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.te-foto b {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 500;
+}
+.te-grupo {
+  display: grid;
+  gap: 0.4rem;
+  border-radius: 1.1rem;
+  padding: 0.6rem;
+  background: var(--surface-3);
+}
+.te-fila {
+  display: flex;
+  gap: 0.4rem;
+}
+.te-fila select {
+  width: 7.2rem !important;
+  flex: none;
+}
+.te-fila input {
+  flex: 1;
+}
+.te-mas {
+  justify-self: start;
+}
+.te-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 500;
+}
+.te-estilos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.te-estilos button {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1.5px solid var(--border-strong);
+  padding: 0.65rem 0.75rem;
+  font-weight: 600;
+}
+.te-estilos i {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+.te-estilos i + i {
+  margin-right: 0.35rem;
+}
+.te-colores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.te-color {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 0.9rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.te-color input {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.te-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.te-ops button {
+  border-radius: 99px;
+  padding: 0.5rem 0.95rem;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.te-ops button[aria-checked="true"] {
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.te-guardar {
+  position: sticky;
+  z-index: 5;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 -0.3rem -0.3rem;
+  border-radius: 1.2rem;
+  padding: 0.6rem;
+  background: var(--surface);
+  font-size: 0.92rem;
+}
+.te-guardar[data-pendiente] {
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.te-vista {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+.te-marco {
+  width: 100%;
+  height: calc(100dvh - 9.5rem);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.4rem;
+  background: var(--surface-2);
+}
+.te-marco iframe {
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}
+@media (max-width: 767px) {
+  .te-cabeza h1 {
+    flex-basis: calc(100% - 4rem);
+  }
+}
+@media (max-width: 1023px) {
+  .te-mesa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .te-vista {
+    position: static;
+    order: -1;
+  }
+  .te-marco {
+    height: 60dvh;
+  }
+}

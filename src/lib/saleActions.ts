@@ -119,11 +119,11 @@ export async function registerSale(
 
 export async function deleteSale(businessId: string, saleId: string): Promise<Result> {
   if (!(await sessionMember(businessId))) return { ok: false, error: "No tienes acceso a este negocio" };
-  const sale = await prisma.sale.findFirst({ where: { id: saleId, businessId }, select: { productId: true, quantity: true } });
+  const sale = await prisma.sale.findFirst({ where: { id: saleId, businessId }, select: { productId: true, quantity: true, orderId: true } });
   const { count } = await prisma.sale.deleteMany({ where: { id: saleId, businessId } });
   if (count === 0) return { ok: false, error: "Esa venta ya no existe" };
-  // A deleted sale gives its units back.
-  if (sale?.productId) await changeStock(businessId, sale.productId, sale.quantity);
+  // A deleted sale gives its units back (the ones of a store order go back when the order is cancelled).
+  if (sale?.productId && !sale.orderId) await changeStock(businessId, sale.productId, sale.quantity);
   revalidatePath(`/dashboard/businesses/${businessId}/analytics`);
   revalidatePath(`/dashboard/businesses/${businessId}/inventario`);
   return { ok: true };

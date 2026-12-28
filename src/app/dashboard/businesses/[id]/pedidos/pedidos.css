@@ -1,0 +1,328 @@
+/* Pedidos de la tienda */
+.pd-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pd-barra .fl-seg {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.pd-n {
+  margin-left: 0.3rem;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.pd-lista {
+  display: grid;
+  gap: 0.5rem;
+}
+.pd-lista button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto 9rem 10.5rem;
+  align-items: center;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 1.2rem;
+  padding: 0.85rem 1.1rem;
+  background: var(--surface);
+  text-align: left;
+}
+.pd-lista button:is(:hover, :focus-visible) {
+  border-color: var(--border-strong);
+}
+.pd-lista button[data-alerta] {
+  border-color: #ff6b4a;
+}
+.pd-num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pd-quien b,
+.pd-quien small,
+.pd-total b,
+.pd-total small {
+  display: block;
+}
+.pd-quien {
+  min-width: 0;
+}
+.pd-quien b {
+  font-weight: 600;
+}
+.pd-lista small {
+  color: var(--ink-muted);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.pd-estado {
+  color: var(--ink-muted);
+}
+.pd-total {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pd-total small {
+  white-space: nowrap;
+}
+.pd-total b {
+  font-weight: 600;
+}
+.pd-ficha[open] {
+  display: grid;
+  width: min(40rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  gap: 1.1rem;
+  overflow-y: auto;
+}
+.pd-ficha header p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.pd-ojo {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  border-radius: 1.1rem;
+  padding: 1rem;
+  background: #ff6b4a;
+  color: #0b0d0b;
+  font-weight: 500;
+}
+.pd-items {
+  display: grid;
+  gap: 0.7rem;
+}
+.pd-items li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.pd-items img,
+.pd-items li > span:first-child {
+  display: grid;
+  width: 3.2rem;
+  height: 3.2rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--surface-2);
+  object-fit: cover;
+}
+.pd-items b {
+  font-weight: 600;
+}
+.pd-items small {
+  display: block;
+  color: var(--ink-muted);
+}
+.pd-cuentas {
+  border-top: 1px solid var(--border);
+  padding-top: 0.8rem;
+}
+.pd-cuentas > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.pd-cuentas dt {
+  color: var(--ink-muted);
+}
+.pd-cuentas .pd-suma {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.pd-suma dt {
+  color: inherit;
+}
+.pd-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1rem;
+  border-radius: 1.1rem;
+  padding: 1rem;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.pd-ficha footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+/* Cobros y envíos */
+.pd-form {
+  display: grid;
+  max-width: 46rem;
+  gap: 1rem;
+}
+.pd-form .pn-card {
+  display: grid;
+  gap: 0.9rem;
+}
+.pd-mp {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.pd-mp p {
+  margin-top: 0.3rem;
+}
+.pd-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.pd-toggle b,
+.pd-toggle small,
+.pd-modos b,
+.pd-modos small {
+  display: block;
+}
+.pd-toggle b {
+  font-weight: 600;
+}
+.pd-toggle small,
+.pd-modos small,
+.pd-campo small {
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+}
+.pd-campo {
+  display: grid;
+  gap: 0.35rem;
+}
+.pd-campo > span {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+.pd-form :is(input:not([type="radio"]), textarea) {
+  width: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  outline: none;
+}
+.pd-form :is(input, textarea):focus {
+  border-color: var(--ink);
+}
+.pd-modos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.pd-modos label {
+  border: 1.5px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.8rem 0.95rem;
+  cursor: pointer;
+}
+.pd-modos label:hover {
+  border-color: var(--border-strong);
+}
+.pd-modos label:has(:checked) {
+  border-color: #0b0d0b;
+  background: #b5ff2b;
+  color: #0b0d0b;
+}
+.pd-modos label:has(:checked) small {
+  color: inherit;
+}
+.pd-modos label:has(:focus-visible) {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+.pd-zonas {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.pd-zonas > div {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) 8rem auto;
+  gap: 0.5rem;
+}
+.pd-pasos {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+.pd-pasos a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pd-token {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.pd-guardar {
+  position: sticky;
+  z-index: 10;
+  bottom: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 1.3rem;
+  padding: 0.8rem;
+  background: var(--surface);
+}
+.pd-guardar[data-pendiente] {
+  border-color: var(--ink);
+}
+@media (max-width: 767px) {
+  .pd-lista button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.8rem;
+  }
+  .pd-num {
+    grid-row: 1;
+  }
+  .pd-quien {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .pd-lista .pn-chip {
+    justify-self: end;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .pd-estado {
+    display: none;
+  }
+  .pd-total {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .pd-ficha footer > * {
+    flex: 1 1 45%;
+    justify-content: center;
+  }
+  .pd-mp {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .pd-modos,
+  .pd-token {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-zonas > div {
+    grid-template-columns: minmax(0, 1fr) 6.5rem auto;
+  }
+}
