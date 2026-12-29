@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ENOUGH_TO_JUDGE } from "@/lib/customerFunnel";
 import type { SalesSummary } from "@/lib/salesMetrics";
 import { formatMoney } from "@/lib/websiteContentV2";
 import { Card, Donut, KpiTile, Legend } from "../redes/DashboardParts";
@@ -38,7 +39,7 @@ export function SalesSection({ businessId, summary }: { businessId: string; summ
   const money = (v: number) => formatMoney(v, summary.currency);
   const crmHref = `/dashboard/businesses/${businessId}/crm`;
   const aiShare = summary.revenue > 0 ? Math.round((summary.aiRevenue / summary.revenue) * 100) : 0;
-  const closeLevel = closeRateLevel(summary.closeRate);
+  const closeLevel = summary.newContacts >= ENOUGH_TO_JUDGE ? closeRateLevel(summary.closeRate) : null;
 
   return (
     <section className="space-y-3" aria-label="Ventas">
@@ -94,8 +95,13 @@ export function SalesSection({ businessId, summary }: { businessId: string; summ
               label="Tasa de cierre"
               value={summary.closeRate === null ? "—" : `${Math.round(summary.closeRate)}%`}
               icon={<FunnelIcon />}
-              hint="De cada 100 clientes nuevos, cuántos compran. Meta: 15% o más"
-              footer={closeLevel ? <LevelPill level={closeLevel} /> : undefined}
+              hint="De los clientes que te escribieron por primera vez en el período, cuántos compraron. Meta: 15% o más"
+              footer={
+                <span className="flex flex-wrap items-center gap-2 text-ink-muted">
+                  {summary.newContacts > 0 ? `${summary.newBuyers.toLocaleString("es-CO")} de ${summary.newContacts.toLocaleString("es-CO")} clientes nuevos` : "sin clientes nuevos"}
+                  {closeLevel && <LevelPill level={closeLevel} />}
+                </span>
+              }
             />
           </div>
 

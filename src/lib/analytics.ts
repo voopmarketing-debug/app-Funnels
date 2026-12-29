@@ -57,10 +57,14 @@ export type BusinessAnalytics = {
   // above — "is this actually turning into business," not just "is the
   // agent behaving." appointmentsBooked counts conversations whose
   // appointmentAt (manually recorded, see schema.prisma) falls inside this
-  // range; appointmentConversionRate is that over newConversations in the
-  // same range (null when there were no new conversations to convert).
+  // range, whoever they are. appointmentConversionRate only looks at the
+  // people who wrote for the first time in the range: how many of THEM have
+  // an appointment (newConversationsBooked). Dividing every appointment by
+  // the new customers mixed in the old ones and gave figures like "71 of
+  // 100" (or more than 100). Same count as the funnel in customerFunnel.ts.
   // websiteLeads reuses WebsiteLead the same way clicks reuse WebsiteEvent.
   appointmentsBooked: number;
+  newConversationsBooked: number;
   appointmentConversionRate: number | null;
   websiteLeads: number;
 };
@@ -156,7 +160,7 @@ export async function getBusinessAnalytics(
     prisma.conversation.count({ where: { businessId, createdAt: { gte: since, lt: until } } }),
     prisma.conversation.findMany({
       where: { businessId, createdAt: { gte: since, lt: until } },
-      select: { createdAt: true },
+      select: { createdAt: true, appointmentAt: true },
     }),
     prisma.message.findMany({
       where: { conversation: { businessId }, createdAt: { gte: since, lt: until } },
@@ -205,6 +209,7 @@ export async function getBusinessAnalytics(
     }),
   ]);
 
+  const newConversationsBooked = recentConversations.filter((c) => c.appointmentAt).length;
   const dayKeys = buildDayKeys(rangeKey, now);
 
   const conversationsByDay = new Map(dayKeys.map((k) => [k, 0]));
@@ -328,7 +333,8 @@ export async function getBusinessAnalytics(
     websiteClicksWhatsapp,
     websiteClicksAgenda,
     appointmentsBooked,
-    appointmentConversionRate: newConversations === 0 ? null : (appointmentsBooked / newConversations) * 100,
+    newConversationsBooked,
+    appointmentConversionRate: recentConversations.length === 0 ? null : (newConversationsBooked / recentConversations.length) * 100,
     websiteLeads,
   };
 }

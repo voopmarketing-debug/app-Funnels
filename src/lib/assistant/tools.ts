@@ -352,6 +352,7 @@ export async function runReadTool(name: string, input: unknown, scope: ToolScope
         automationRate: a.automationRate,
         awaitingReply: a.awaitingReply,
         appointmentsBooked: a.appointmentsBooked,
+        newConversationsBooked: a.newConversationsBooked,
         appointmentConversionRate: a.appointmentConversionRate,
         websiteViews: a.websiteViews,
         websiteClicksWhatsapp: a.websiteClicksWhatsapp,

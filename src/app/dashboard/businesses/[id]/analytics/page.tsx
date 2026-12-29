@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getBusinessAnalytics, isDateRangeKey, type DateRangeKey } from "@/lib/analytics";
 import { getSalesSummary } from "@/lib/salesMetrics";
-import { getCustomerFunnel } from "@/lib/customerFunnel";
+import { ENOUGH_TO_JUDGE, getCustomerFunnel } from "@/lib/customerFunnel";
 import { getAppointmentsList } from "@/lib/appointmentsList";
 import { PageHead } from "@/app/dashboard/PageHead";
 import { CustomerFunnel, FunnelTip } from "./CustomerFunnel";
@@ -150,7 +150,9 @@ export default async function AnalyticsPage({
     { label: "IA", value: messages.ia, color: "#b5ff2b" },
     { label: "Tu equipo", value: messages.humano, color: "#7d857a" },
   ];
-  const conversion = analytics.appointmentConversionRate;
+  // The same people as the funnel at the top: the ones who wrote for the first time in the period.
+  const newCustomers = analytics.newConversations;
+  const conversion = newCustomers >= ENOUGH_TO_JUDGE ? analytics.appointmentConversionRate : null;
   const views = analytics.websiteViews;
   return (
     <div className="pn-pagina">
@@ -192,7 +194,7 @@ export default async function AnalyticsPage({
           <SummaryList
             rows={[
               { label: "Citas en el período", value: n0(analytics.appointmentsBooked), icon: <CalendarCheckIcon />, change: null },
-              { label: "De cada 100, agendan", value: conversion === null ? "—" : `${Math.round(conversion)}`, icon: <FunnelIcon />, change: pill(conversionStatus(conversion)) },
+              { label: "Clientes nuevos que agendaron", value: newCustomers === 0 ? "—" : `${n0(analytics.newConversationsBooked)} de ${n0(newCustomers)}`, icon: <FunnelIcon />, change: pill(conversionStatus(conversion)) },
               { label: "Fallas técnicas", value: formatPercent(analytics.errorRate), icon: <AlertIcon />, change: pill(errorStatus(analytics.errorRate)) },
               { label: "Clientes en total", value: n0(analytics.totalConversations), icon: <ChatIcon />, change: null },
               { label: "Activos en 24 h", value: n0(analytics.activeLast24h), icon: <MessageIcon />, change: null },

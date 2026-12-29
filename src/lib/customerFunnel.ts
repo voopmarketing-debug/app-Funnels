@@ -20,6 +20,9 @@ export function funnelSteps(contacts: Contact[]): FunnelStep[] {
   ];
 }
 
+/** With fewer people than this, one more or less changes the percentage too much to call it good or bad. */
+export const ENOUGH_TO_JUDGE = 10;
+
 /** The step where most people stay behind, or null when nobody does. */
 export function biggestDrop(steps: FunnelStep[]): { from: FunnelStep; to: FunnelStep; lost: number } | null {
   let worst: { from: FunnelStep; to: FunnelStep; lost: number } | null = null;

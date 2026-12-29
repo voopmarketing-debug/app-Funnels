@@ -14,7 +14,10 @@ export type SalesSummary = {
   revenue: number;
   count: number;
   avgTicket: number | null;
-  // Sales in the period over new contacts in the period.
+  // Of the people who wrote for the first time in the period, how many bought (people, not sales: an old customer or
+  // one who bought twice does not raise it). Same count as the funnel in customerFunnel.ts.
+  newContacts: number;
+  newBuyers: number;
   closeRate: number | null;
   aiRevenue: number;
   aiCount: number;
@@ -40,7 +43,7 @@ export async function getSalesSummary(businessId: string, rangeKey: DateRangeKey
   const length = until.getTime() - since.getTime();
   const previousSince = new Date(since.getTime() - length);
 
-  const [allSales, newContacts, clicks] = await Promise.all([
+  const [allSales, newContacts, newBuyers, clicks] = await Promise.all([
     prisma.sale.findMany({
       where: { businessId, closedAt: { gte: since, lt: until } },
       orderBy: { closedAt: "desc" },
@@ -57,6 +60,7 @@ export async function getSalesSummary(businessId: string, rangeKey: DateRangeKey
       },
     }),
     prisma.conversation.count({ where: { businessId, createdAt: { gte: since, lt: until } } }),
+    prisma.conversation.count({ where: { businessId, createdAt: { gte: since, lt: until }, sales: { some: {} } } }),
     prisma.websiteEvent.groupBy({
       by: ["label"],
       where: { type: "cta_click", label: { startsWith: "pedido:" }, createdAt: { gte: since, lt: until }, website: { businessId } },
@@ -97,7 +101,9 @@ export async function getSalesSummary(businessId: string, rangeKey: DateRangeKey
     revenue,
     count: sales.length,
     avgTicket: sales.length ? Math.round(revenue / sales.length) : null,
-    closeRate: newContacts ? (sales.length / newContacts) * 100 : null,
+    newContacts,
+    newBuyers,
+    closeRate: newContacts ? (newBuyers / newContacts) * 100 : null,
     aiRevenue: ai.reduce((sum, s) => sum + s.amount, 0),
     aiCount: ai.length,
     previousRevenue: previous._sum.amount ?? 0,
